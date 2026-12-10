@@ -93,8 +93,8 @@ final class JournalPack implements Listener, AutoCloseable {
             portraits.put("portrait_" + i, new BitmapFont.SheetGlyph(file, 8, 8, 1, 1, 0xe710 + i, 52, 7, 8, 8));
         }
         catalog = BitmapFont.referenceCells("viewel", BitmapFont.plates("viewel", compiled, plates), portraits);
-        catalog.glyphs().forEach((name, g) -> symbols.put(name, Component.text(g.text()).font(Key.key("viewel:journal"))));
-        var font = Key.key("viewel:journal");
+        catalog.glyphs().forEach((name, g) -> symbols.put(name, Component.text(g.text()).font(Key.key("viewel", "journal"))));
+        var font = Key.key("viewel", "journal");
         symbols.put("rename_panel", Component.empty()
             .append(Component.text(BitmapFont.space(-60)).font(font))
             .append(glyph("rename_border"))
@@ -175,7 +175,7 @@ final class JournalPack implements Listener, AutoCloseable {
         var advances = new HashMap<String, Integer>();
         catalog.glyphs().values().forEach(glyph -> advances.put(glyph.text(), glyph.advance()));
         var largeIcons = new HashMap<String, Component>();
-        catalog.glyphs().forEach((name, g) -> {
+        catalog.glyphs().forEach((name, _) -> {
             int split = name.lastIndexOf('_');
             if (split > 0) {
                 var source = catalog.glyphs().get(name.substring(0, split));
@@ -192,8 +192,7 @@ final class JournalPack implements Listener, AutoCloseable {
                 case PLAYER_HEAD -> "head";
                 case DIAMOND_SWORD -> "attack";
                 case DIAMOND_CHESTPLATE, LEATHER_HELMET -> "armor";
-                case DIAMOND -> "gem";
-                case EMERALD, GOLD_INGOT, QUARTZ -> "gem";
+                case DIAMOND, EMERALD, GOLD_INGOT, QUARTZ -> "gem";
                 case AMETHYST_SHARD -> "timer";
                 case GRAY_STAINED_GLASS_PANE -> "empty";
                 default -> "slot";
@@ -201,7 +200,9 @@ final class JournalPack implements Listener, AutoCloseable {
         };
         return new io.github.toxicity188.viewel.paper.PaperCanvas(hash, p -> ready.contains(p.getUniqueId()), new io.github.toxicity188.viewel.paper.PaperCanvas.SpriteCatalog() {
             @Override
-            public Key buttonFont() { return Key.key("viewel:caption"); }
+            public Key buttonFont() {
+                return Key.key("viewel", "caption");
+            }
 
             public boolean contains(String name) {
                 return symbols.containsKey(name);
@@ -211,7 +212,7 @@ final class JournalPack implements Listener, AutoCloseable {
                 return glyph(name);
             }
         },
-            px -> spaces.computeIfAbsent(px, n -> Component.text(BitmapFont.space(n)).font(Key.key("viewel:journal"))), resolver,
+            px -> spaces.computeIfAbsent(px, n -> Component.text(BitmapFont.space(n)).font(Key.key("viewel", "journal"))), resolver,
             icon -> icon instanceof net.kyori.adventure.text.TextComponent text ? advances.get(text.content()) : 9,
             (item, height) -> {
                 if (height == 52 && item.getItemMeta() instanceof org.bukkit.inventory.meta.SkullMeta head && head.getOwningPlayer() != null) {
@@ -244,8 +245,8 @@ final class JournalPack implements Listener, AutoCloseable {
                         plugin.getLogger().info("Glyph probe callback " + index + " " + sender.getName());
                     }
                 }));
-            var offset = Component.text(BitmapFont.space(i == 0 ? -30 : 30)).font(Key.key("viewel:journal"));
-            body.add(DialogBody.plainMessage(offset.append(icon).append(Component.text(BitmapFont.space(i == 0 ? 30 : -30)).font(Key.key("viewel:journal"))), 200));
+            var offset = Component.text(BitmapFont.space(i == 0 ? -30 : 30)).font(Key.key("viewel", "journal"));
+            body.add(DialogBody.plainMessage(offset.append(icon).append(Component.text(BitmapFont.space(i == 0 ? 30 : -30)).font(Key.key("viewel", "journal"))), 200));
         }
         p.showDialog(Dialog.create(factory -> factory.empty().base(DialogBase.builder(Component.text("Glyph probe")).body(body).build()).type(DialogType.notice())));
     }

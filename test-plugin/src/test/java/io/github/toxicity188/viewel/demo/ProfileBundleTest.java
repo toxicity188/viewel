@@ -31,21 +31,21 @@ class ProfileBundleTest {
             var lexel = Lexel.<Locale>builder().localeProvider(locale -> locale).create();
             var texts = new HashMap<String, Function<YamlElement, ComponentTemplate<Locale>>>();
             for (var id : List.of("name", "vitals", "attribute", "progress", "frame", "status")) {
-                texts.put("demo:" + id, node -> (p, c) -> Component.text(id));
+                texts.put("demo:" + id, _ -> (_, _) -> Component.text(id));
             }
             var items = new HashMap<String, Function<YamlElement, ItemTemplate<Locale, String>>>();
             for (var id : List.of("head", "equipment", "frame-item")) {
-                items.put("demo:" + id, node -> (p, c) -> id);
+                items.put("demo:" + id, _ -> (_, _) -> id);
             }
             var callbacks = new HashMap<String, ViewAction<Locale>>();
             for (var id : List.of("equip", "save", "pause", "restart", "stop", "load", "fail")) {
-                callbacks.put("demo:" + id, action -> {
+                callbacks.put("demo:" + id, _ -> {
                 });
             }
             var context = Context.builder().put("nickname", "Tester").put("account", "Tester").put("changesLabel", "0")
                 .put("names", List.of("One", "Two")).build();
             var views = new ViewCompiler<>(lexel, texts, Map.of(), items, UnaryOperator.identity(),
-                Map.of("anvil", settings -> request -> io.github.toxicity188.viewel.render.Renderer.Handle.NONE), callbacks, ignored -> net.kyori.adventure.audience.Audience.empty()).compile(bundle);
+                Map.of("anvil", _ -> _ -> io.github.toxicity188.viewel.render.Renderer.Handle.NONE), callbacks, ignored -> net.kyori.adventure.audience.Audience.empty()).compile(bundle);
             for (var entry : views.entrySet()) {
                 var template = entry.getValue();
                 var en = template.render(Locale.US, context);

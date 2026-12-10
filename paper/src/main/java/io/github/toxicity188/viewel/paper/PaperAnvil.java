@@ -7,6 +7,7 @@ import io.github.toxicity188.viewel.render.Presentation;
 import io.github.toxicity188.viewel.render.Renderer;
 import io.github.toxicity188.viewel.view.ViewContent;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
 import net.wesjd.anvilgui.AnvilGUI;
 import org.bukkit.Bukkit;
@@ -15,6 +16,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 
@@ -25,7 +27,19 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
 
 final class PaperAnvil implements Renderer<Player, ItemStack> {
-    record Options(@YamlNullable String theme, @YamlNullable String background) {}
+    /**
+     * Selects the optional pack decoration for an Anvil presentation.
+     * Supply both fields together to request a themed title.
+     *
+     * @param theme      matching Canvas pack theme, or null for an undecorated title
+     * @param background sprite ID in the matching pack, or null when no theme is supplied
+     * @since 1.0.0
+     */
+    record Options(
+        @YamlNullable String theme,
+        @YamlNullable String background
+    ) {
+    }
 
     private final Plugin plugin;
     private final PlayerScheduler scheduler;
@@ -43,8 +57,9 @@ final class PaperAnvil implements Renderer<Player, ItemStack> {
 
     static PaperAnvil compile(Plugin plugin, PlayerScheduler scheduler, PaperCanvas pack, Presentation.Extension<Player> settings,
                               Predicate<Request<Player, ItemStack>> current) {
-        var options = settings.payload() == null ? new Options(null, null)
-            : Objects.requireNonNull(new GamlBuilder().create().fromYamlTree(settings.payload(), Options.class));
+        var payload = settings.payload();
+        var options = payload == null ? new Options(null, null)
+            : Objects.requireNonNull(new GamlBuilder().create().fromYamlTree(payload, Options.class));
         if ((options.theme() == null) != (options.background() == null)) {
             throw new IllegalArgumentException("Anvil theme and background must be supplied together");
         }
@@ -87,7 +102,7 @@ final class PaperAnvil implements Renderer<Player, ItemStack> {
             var input = (ViewContent.TextInput) form.inputs().getFirst();
             var title = form.title();
             if (pack != null && request.pack().ready() && pack.revision().equals(request.pack().revision())) {
-                title = Component.empty().append(decoration.color(net.kyori.adventure.text.format.NamedTextColor.WHITE)).append(Component.space()).append(title);
+                title = Component.empty().append(decoration.color(NamedTextColor.WHITE)).append(Component.space()).append(title);
             }
             var draft = request.drafts().get(input.id());
             Bukkit.getPluginManager().registerEvents(this, plugin);
@@ -102,7 +117,8 @@ final class PaperAnvil implements Renderer<Player, ItemStack> {
                         return CompletableFuture.completedFuture(List.of());
                     }
                     // Finish the inventory click transaction before closing the owned menu.
-                    return scheduler.next(request.player(), () -> {}).thenApply(ignored -> List.of((anvil, player) -> {
+                    return scheduler.next(request.player(), () -> {
+                    }).thenApply(ignored -> List.of((anvil, _) -> {
                         if (!ownsInventory() || !current.test(request)) return;
                         submitting = true;
                         anvil.closeInventory();
@@ -123,7 +139,7 @@ final class PaperAnvil implements Renderer<Player, ItemStack> {
         private void schedule(ActionIntent intent, Map<String, ?> fields) {
             scheduler.next(request.player(), () -> {
                 if (disposed || !request.player().isOnline()
-                    || request.player().getOpenInventory().getTopInventory().getType() != org.bukkit.event.inventory.InventoryType.CRAFTING) return;
+                    || request.player().getOpenInventory().getTopInventory().getType() != InventoryType.CRAFTING) return;
                 request.submit().accept(request.player(), PaperViewel.buttonWithIntent(request.content(), intent), fields, null);
             });
         }
@@ -134,7 +150,9 @@ final class PaperAnvil implements Renderer<Player, ItemStack> {
         }
 
         @Override
-        public boolean editing() { return !disposed; }
+        public boolean editing() {
+            return !disposed;
+        }
 
         @Override
         public void dispose() {

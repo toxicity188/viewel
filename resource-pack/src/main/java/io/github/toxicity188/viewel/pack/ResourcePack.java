@@ -51,37 +51,89 @@ public final class ResourcePack {
      * @since 1.0.0
      */
     public enum Target {
-        /** Minecraft 1.21.6. */
+        /**
+         * Minecraft 1.21.6.
+         *
+         * @since 1.0.0
+         */
         MC_1_21_6("1.21.6", 63, 0),
-        /** Minecraft 1.21.7. */
+        /**
+         * Minecraft 1.21.7.
+         *
+         * @since 1.0.0
+         */
         MC_1_21_7("1.21.7", 64, 0),
-        /** Minecraft 1.21.8. */
+        /**
+         * Minecraft 1.21.8.
+         *
+         * @since 1.0.0
+         */
         MC_1_21_8("1.21.8", 64, 0),
-        /** Minecraft 1.21.9. */
+        /**
+         * Minecraft 1.21.9.
+         *
+         * @since 1.0.0
+         */
         MC_1_21_9("1.21.9", 69, 0),
-        /** Minecraft 1.21.10. */
+        /**
+         * Minecraft 1.21.10.
+         *
+         * @since 1.0.0
+         */
         MC_1_21_10("1.21.10", 69, 0),
-        /** Minecraft 1.21.11. */
+        /**
+         * Minecraft 1.21.11.
+         *
+         * @since 1.0.0
+         */
         MC_1_21_11("1.21.11", 75, 0),
-        /** Minecraft 26.1. */
+        /**
+         * Minecraft 26.1.
+         *
+         * @since 1.0.0
+         */
         MC_26_1("26.1", 84, 0),
-        /** Minecraft 26.1.1. */
+        /**
+         * Minecraft 26.1.1.
+         *
+         * @since 1.0.0
+         */
         MC_26_1_1("26.1.1", 84, 0),
-        /** Minecraft 26.1.2. */
+        /**
+         * Minecraft 26.1.2.
+         *
+         * @since 1.0.0
+         */
         MC_26_1_2("26.1.2", 84, 0),
-        /** Minecraft 26.2. */
+        /**
+         * Minecraft 26.2.
+         *
+         * @since 1.0.0
+         */
         MC_26_2("26.2", 88, 0),
-        /** Minecraft 26.3. */
+        /**
+         * Minecraft 26.3.
+         *
+         * @since 1.0.0
+         */
         MC_26_3("26.3", 97, 1),
-        /** Minecraft 26.4. */
+        /**
+         * Minecraft 26.4.
+         *
+         * @since 1.0.0
+         */
         MC_26_4("26.4", 104, 0);
+
         private final String version;
-        private final int major, minor;
+        private final int major;
+        private final int minor;
+
         Target(String version, int major, int minor) {
             this.version = version;
             this.major = major;
             this.minor = minor;
         }
+
         /**
          * Looks up an exact Minecraft release identifier.
          *
@@ -208,7 +260,7 @@ public final class ResourcePack {
     /**
      * Creates a standalone pack with a literal description.
      *
-     * @param target client pack format
+     * @param target      client pack format
      * @param description non-null plain text for the client pack list
      * @return fresh ZIP bytes
      * @throws IOException if ZIP generation fails
@@ -221,9 +273,13 @@ public final class ResourcePack {
             : "\"min_format\":" + version + ",\"max_format\":" + version;
         var escaped = new StringBuilder();
         for (char c : description.toCharArray()) {
-            if (c == '"' || c == '\\') escaped.append('\\').append(c);
-            else if (c < 32 || Character.isSurrogate(c)) escaped.append(String.format(Locale.ROOT, "\\u%04x", (int) c));
-            else escaped.append(c);
+            if (c == '"' || c == '\\') {
+                escaped.append('\\').append(c);
+            } else if (c < 32 || Character.isSurrogate(c)) {
+                escaped.append(String.format(Locale.ROOT, "\\u%04x", (int) c));
+            } else {
+                escaped.append(c);
+            }
         }
         String meta = "{\"pack\":{\"description\":\"" + escaped + "\"," + format + "}}";
         try (var zip = new ZipOutputStream(out)) {

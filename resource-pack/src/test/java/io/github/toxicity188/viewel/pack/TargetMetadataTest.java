@@ -24,7 +24,9 @@ class TargetMetadataTest {
             var bytes = pack.zip(target, "A\"\\\n");
             assertArrayEquals(bytes, pack.zip(target, "A\"\\\n"));
             try (var zip = new ZipInputStream(new ByteArrayInputStream(bytes))) {
-                assertEquals("pack.mcmeta", zip.getNextEntry().getName());
+                var entry = zip.getNextEntry();
+                assertNotNull(entry, "Missing pack metadata entry");
+                assertEquals("pack.mcmeta", entry.getName());
                 var metadata = new String(zip.readAllBytes(), StandardCharsets.UTF_8);
                 String format = "[" + major.get(i) + "," + (i == 10 ? 1 : 0) + "]";
                 String fields = i < 3 ? "\"pack_format\":" + major.get(i)

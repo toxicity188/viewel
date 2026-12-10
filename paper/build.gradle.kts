@@ -2,13 +2,22 @@ plugins {
     id("viewel.publication")
     alias(libs.plugins.shadow)
 }
-val embedded by configurations.creating
+
+val embedded = configurations.create("embedded")
 
 dependencies {
-    embedded(libs.folialib) { isTransitive = false }
-    compileOnly(libs.folialib) { isTransitive = false }
-    embedded(libs.anvilgui) { isTransitive = false }
-    compileOnly(libs.anvilgui) { isTransitive = false }
+    embedded(libs.folialib) {
+        isTransitive = false
+    }
+    compileOnly(libs.folialib) {
+        isTransitive = false
+    }
+    embedded(libs.anvilgui) {
+        isTransitive = false
+    }
+    compileOnly(libs.anvilgui) {
+        isTransitive = false
+    }
     api(project(":api"))
     compileOnly(if (providers.gradleProperty("mctest26_3").isPresent) libs.clientTestPaper else libs.paper)
 }
@@ -20,12 +29,22 @@ tasks.shadowJar {
     relocate("com.tcoded.folialib", "io.github.toxicity188.viewel.paper.internal.folialib")
     relocate("net.wesjd.anvilgui", "io.github.toxicity188.viewel.paper.internal.anvilgui")
 }
+
 tasks.jar {
     val compiledClasses = sourceSets.main.get().output.classesDirs.files
     eachFile {
-        if ((name.startsWith("PaperAnvil") || name.startsWith("PlayerScheduler")) && compiledClasses.any { file.startsWith(it) }) exclude()
+        if ((name.startsWith("PaperAnvil") || name.startsWith("PlayerScheduler"))
+            && compiledClasses.any { file.startsWith(it) }
+        ) {
+            exclude()
+        }
     }
     from(tasks.shadowJar.map { zipTree(it.archiveFile.get().asFile) }) {
-        include("io/github/toxicity188/viewel/paper/PlayerScheduler*.class", "io/github/toxicity188/viewel/paper/internal/folialib/**", "io/github/toxicity188/viewel/paper/PaperAnvil*.class", "io/github/toxicity188/viewel/paper/internal/anvilgui/**")
+        include(
+            "io/github/toxicity188/viewel/paper/PlayerScheduler*.class",
+            "io/github/toxicity188/viewel/paper/internal/folialib/**",
+            "io/github/toxicity188/viewel/paper/PaperAnvil*.class",
+            "io/github/toxicity188/viewel/paper/internal/anvilgui/**"
+        )
     }
 }

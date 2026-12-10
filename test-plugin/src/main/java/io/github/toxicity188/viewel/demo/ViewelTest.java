@@ -32,6 +32,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
+import java.util.stream.Stream;
 
 /**
  * Permission-gated native Dialog reference consumer.
@@ -64,7 +65,7 @@ public final class ViewelTest extends JavaPlugin implements Listener {
         }
         var lexel = Lexel.<Player>builder().localeProvider(Player::locale).create();
         var itemel = PaperItemel.builder(lexel).create();
-        var frames = List.of("emerald", "amethyst_shard", "diamond", "gold_ingot", "iron_ingot", "lapis_lazuli", "redstone", "quartz").stream().map(material ->
+        var frames = Stream.of("emerald", "amethyst_shard", "diamond", "gold_ingot", "iron_ingot", "lapis_lazuli", "redstone", "quartz").map(material ->
             itemel.itemBuilder().material("minecraft:" + material).name("<gold>[context:nickname]").lore("<gray>Character journal").build()).toList();
         var emptySlot = itemel.itemBuilder().material("minecraft:gray_stained_glass_pane").name("<gray>Empty slot").lore("<dark_gray>Equipment").build();
         var builder = PaperViewel.builder(this, lexel, itemel)
@@ -76,13 +77,13 @@ public final class ViewelTest extends JavaPlugin implements Listener {
                 c -> Objects.requireNonNullElse(c.get("page", Integer.class), 0) > 0))
             .computed(new ComputedState.Value<>(new StateKey<>("hasNext", Boolean.class), List.of("names", "page"),
                 c -> c.get("names") instanceof List<?> names && (long) (Objects.requireNonNullElse(c.get("page", Integer.class), 0) + 1) * 5 < names.size()))
-            .textProvider("demo:name", node -> (p, c) -> {
+            .textProvider("demo:name", _ -> (p, c) -> {
                 var alias = Objects.requireNonNullElse(c.get("nickname", String.class), p.getName());
                 return Component.text(alias.equals(p.getName()) ? alias : alias + " · " + p.getName());
             })
             .computed(new ComputedState.Value<>(new StateKey<>("changesLabel", String.class), List.of("changes"),
                 c -> String.valueOf(Objects.requireNonNullElse(c.get("changes", Integer.class), 0))))
-            .textProvider("demo:vitals", node -> (p, c) -> Component.text(String.format(Locale.ROOT,
+            .textProvider("demo:vitals", _ -> (p, _) -> Component.text(String.format(Locale.ROOT,
                 local(p, "Health %.1f / %.1f   •   Level %d   •   XP %.0f%%", "체력 %.1f / %.1f   •   레벨 %d   •   경험치 %.0f%%"),
                 p.getHealth(), attribute(p, Attribute.MAX_HEALTH), p.getLevel(), 100.0 * p.getExp())))
             .textProvider("demo:attribute", node -> {
@@ -90,20 +91,20 @@ public final class ViewelTest extends JavaPlugin implements Listener {
                 return (p, c) -> Component.text(local(p, stat.english, stat.korean) + "   " +
                     String.format(Locale.ROOT, "%.3f", c.get(stat.key().name(), Double.class)));
             })
-            .textProvider("demo:progress", node -> (p, c) -> {
+            .textProvider("demo:progress", _ -> (p, c) -> {
                 long tick = elapsed(c);
                 double progress = Timeline.interpolate(0, 100, Math.min(tick, 159) / 159.0, true);
                 return Component.text(local(p, "Progress", "진행률") + "   " + Math.round(progress) + "%");
             })
-            .textProvider("demo:frame", node -> (p, c) -> Component.text(local(p, "Frame ", "프레임 ") +
+            .textProvider("demo:frame", _ -> (p, c) -> Component.text(local(p, "Frame ", "프레임 ") +
                 (1 + FRAMES.at(elapsed(c))) + " / 8 · " + Math.min(160, elapsed(c)) + " ticks"))
-            .textProvider("demo:status", node -> (p, c) -> Component.text(switch (Objects.requireNonNullElse(c.get("status", String.class), "idle")) {
+            .textProvider("demo:status", _ -> (p, c) -> Component.text(switch (Objects.requireNonNullElse(c.get("status", String.class), "idle")) {
                 case "loading" -> local(p, "Loading…", "불러오는 중…");
                 case "ready" -> local(p, "Ready", "준비 완료");
                 case "error" -> local(p, "Error — retry available", "오류 — 재시도 가능");
                 default -> local(p, "Idle", "대기");
             }))
-            .itemProvider("demo:head", node -> (p, c) -> {
+            .itemProvider("demo:head", _ -> (p, _) -> {
                 var head = ItemStack.of(Material.PLAYER_HEAD);
                 head.editMeta(SkullMeta.class, meta -> meta.setOwningPlayer(p));
                 return head;
@@ -118,7 +119,7 @@ public final class ViewelTest extends JavaPlugin implements Listener {
                     return empty;
                 };
             })
-            .itemProvider("demo:frame-item", node -> (p, c) -> frames.get(FRAMES.at(elapsed(c))).build(p, c))
+            .itemProvider("demo:frame-item", _ -> (p, c) -> frames.get(FRAMES.at(elapsed(c))).build(p, c))
             .callback("demo:equip", allowed(this::toggleGear))
             .callback("demo:save", allowed(a -> {
                 var name = a.inputs().get("nickname", String.class).orElseThrow().strip();

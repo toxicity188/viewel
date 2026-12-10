@@ -37,20 +37,23 @@ import io.github.toxicity188.viewel.state.LoadResult;
 import io.github.toxicity188.viewel.state.ViewState;
 import io.github.toxicity188.viewel.view.ViewContent;
 import io.github.toxicity188.viewel.view.ViewTemplate;
+import io.papermc.paper.event.entity.EntityEquipmentChangedEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerLocaleChangeEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.server.PluginDisableEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
-
+import org.jetbrains.annotations.NotNull;
 
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -122,7 +125,7 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
      * @since 1.0.0
      */
     public static final class Builder {
-        private BiFunction<Player, Context, Context> renderContext = (player, state) -> state;
+        private BiFunction<Player, Context, Context> renderContext = (_, state) -> state;
 
         /**
          * Samples host-owned values once per logical render on the Paper thread, before computed values.
@@ -193,7 +196,7 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
         private final Itemel<Player, ItemStack> itemel;
         private final Map<String, ViewTemplate<Player, ItemStack>> views = new HashMap<>();
         private final List<ComputedState.Value<?>> computed = new ArrayList<>();
-        private ViewLifecycle<Player> lifecycle = (session, event, reason) -> {
+        private ViewLifecycle<Player> lifecycle = (_, _, _) -> {
         };
 
         /**
@@ -374,7 +377,7 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
 
     private Map<String, RendererProvider<Player, ItemStack>> rendererRegistry(PaperCanvas style) {
         var providers = new HashMap<>(rendererProviders);
-        providers.put("native", settings -> PaperDialogRenderers.NATIVE);
+        providers.put("native", _ -> PaperDialogRenderers.NATIVE);
         providers.put("canvas", settings -> new PaperDialogRenderers.Canvas((Presentation.Canvas<Player>) settings, style));
         providers.put("anvil", settings -> PaperAnvil.compile(plugin, scheduler, style, (Presentation.Extension<Player>) settings,
             request -> !closed && session(request.player()).filter(s -> s.id().equals(request.sessionId()) && s.revision() == request.revision()).isPresent()));
@@ -408,17 +411,19 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
 
     /**
      * Atomically publishes definitions and their font mapping. Existing sessions pin both.
+     * This method does not present views or interact with player entities.
      *
      * @param bundle         complete candidate bundle
      * @param candidateStyle candidate pack mapping, or null to disable Canvas
+     * @throws IllegalStateException    if the engine is closed or this is called from a lifecycle hook
+     * @throws IllegalArgumentException if the candidate bundle cannot be compiled
      * @since 1.0.0
      */
     public synchronized void reload(ViewBundle bundle, PaperCanvas candidateStyle) {
         mutationAllowed();
         if (closed) throw new IllegalStateException("Closed engine");
         var candidateCompiler = compiler(candidateStyle);
-        var candidate = candidateCompiler.compile(bundle);
-        views = candidate;
+        views = candidateCompiler.compile(bundle);
         canvas = candidateStyle;
         compiler = candidateCompiler;
     }
@@ -506,7 +511,7 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
      * @since 1.0.0
      */
     @EventHandler
-    public void onEquipment(io.papermc.paper.event.entity.EntityEquipmentChangedEvent event) {
+    public void onEquipment(EntityEquipmentChangedEvent event) {
         if (event.getEntity() instanceof Player player) {
             invalidate(player, "equipment");
         }
@@ -519,7 +524,7 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
      * @since 1.0.0
      */
     @EventHandler
-    public void onLocale(org.bukkit.event.player.PlayerLocaleChangeEvent event) {
+    public void onLocale(PlayerLocaleChangeEvent event) {
         invalidate(event.getPlayer(), "locale");
     }
 
@@ -551,7 +556,7 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
                 if (plugin.isEnabled()) {
                     try {
                         scheduler.next(session.entity, () -> session.end(ViewLifecycle.Reason.ENGINE_CLOSE));
-                    } catch (java.util.concurrent.RejectedExecutionException retired) {
+                    } catch (RejectedExecutionException retired) {
                         // Logical state is detached. A retired owner cannot dispose an inventory.
                         plugin.getLogger().fine("Session owner unavailable during shutdown: " + session.id);
                     }
@@ -626,7 +631,8 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
             return new SessionDiagnostics(invalidations, renders, sends, revision, isActive(), isSuspended(), lastError);
         }
 
-        Runnable cancelTask = () -> {};
+        Runnable cancelTask = () -> {
+        };
         long ticks;
         boolean dirty;
         boolean interval;
@@ -634,18 +640,28 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
         private void updateDirty() {
             if (!isActive() || closed) return;
             ticks += 5;
-            if (ticks >= 6000) { end(ViewLifecycle.Reason.TIMEOUT); return; }
+            if (ticks >= 6000) {
+                end(ViewLifecycle.Reason.TIMEOUT);
+                return;
+            }
             var done = pending.get();
             if (done != null && done.isDone() && pending.compareAndSet(done, null)) {
-                try { done.join().run(); }
-                catch (RuntimeException failure) { plugin.getLogger().warning("View load failed for " + id); }
+                try {
+                    done.join().run();
+                } catch (RuntimeException failure) {
+                    plugin.getLogger().warning("View load failed for " + id);
+                }
             }
             if (!isActive() || suspended || !(dirty || interval)) return;
             if (ticks - lastEvaluation < stack.element().template.refreshPolicy().intervalTicks()) return;
             dirty = false;
-            try { evaluate(stack.element()); }
-            catch (RuntimeException failure) { lastError = failure.getClass().getName(); }
+            try {
+                evaluate(stack.element());
+            } catch (RuntimeException failure) {
+                lastError = failure.getClass().getName();
+            }
         }
+
         long loadGeneration;
         final java.util.concurrent.atomic.AtomicReference<CompletableFuture<Runnable>> pending =
             new java.util.concurrent.atomic.AtomicReference<>();
@@ -748,7 +764,7 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
                     notifyHook(ViewLifecycle.Event.RESUME, ViewLifecycle.Reason.INPUT);
                     if (error != null) {
                         receive.accept(new InputProvider.Result.Failure<>(error));
-                    } else if (result == null || result instanceof InputProvider.Result.Success<T> success && !request.type().isInstance(success.value())) {
+                    } else if (result == null || result instanceof InputProvider.Result.Success<T>(var value) && !request.type().isInstance(value)) {
                         receive.accept(new InputProvider.Result.Failure<>(new IllegalArgumentException("Invalid input result")));
                     } else {
                         receive.accept(result);
@@ -930,11 +946,7 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
             shownRenderer = renderer;
             sentAt = ticks;
             sends++;
-            if (frame.template.refreshPolicy().mode() == RefreshPolicy.Mode.INTERVAL) {
-                interval = true;
-            } else {
-                interval = false;
-            }
+            interval = frame.template.refreshPolicy().mode() == RefreshPolicy.Mode.INTERVAL;
             shown = content;
             displayed = snapshot;
             dirty = false;
@@ -961,7 +973,7 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
         }
 
 
-        private void dispatch(Frame frame, long next, int index, Player sender, Map<String, ?> fields, Predicate<Context> guard,
+        private void dispatch(@NotNull Frame frame, long next, int index, Player sender, Map<String, ?> fields, Predicate<Context> guard,
                               Renderer<Player, ItemStack> renderer) {
             if (sender == null || !scheduler.owns(sender) || presenting || !sender.getUniqueId().equals(owner) || !isActive() || suspended || revision != next
                 || stack.peek() != frame || index < 0 || index >= shown.buttons().size()) {

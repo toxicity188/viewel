@@ -4,12 +4,14 @@ import io.github.toxicity188.lexel.context.Context;
 import io.github.toxicity188.viewel.layout.CanvasLayout;
 import io.github.toxicity188.viewel.view.ViewContent;
 import io.papermc.paper.registry.data.dialog.body.DialogBody;
+import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 import java.util.function.*;
@@ -68,7 +70,7 @@ public record PaperCanvas(
      */
     public PaperCanvas(String revision, Predicate<Player> applied, Function<String, Component> sprite, IntFunction<Component> space,
                        Function<ItemStack, Component> itemIcon, ToIntFunction<Component> iconAdvance) {
-        this(revision, applied, sprite, space, itemIcon, iconAdvance, (item, height) -> itemIcon.apply(item));
+        this(revision, applied, sprite, space, itemIcon, iconAdvance, (item, _) -> itemIcon.apply(item));
     }
 
     /**
@@ -95,7 +97,7 @@ public record PaperCanvas(
         Objects.requireNonNull(sizedItemIcon);
     }
 
-    List<DialogBody> paint(CanvasLayout layout, ViewContent<Player, ItemStack> view, Context context, IntFunction<ClickEvent> bind, Function<String, Component> caption) {
+    List<DialogBody> paint(CanvasLayout layout, ViewContent<Player, ItemStack> view, Context context, IntFunction<ClickEvent<?>> bind, Function<String, Component> caption) {
         if (!layout.elements().isEmpty()) return List.of(scene(layout, view, context, bind, caption));
         var body = new ArrayList<DialogBody>();
         int width = layout.width();
@@ -154,8 +156,15 @@ public record PaperCanvas(
          */
         boolean contains(String name);
 
-        /** @return an optional font whose ink is centered in the first line of an 18-pixel button */
-        default net.kyori.adventure.key.@org.jetbrains.annotations.Nullable Key buttonFont() { return null; }
+        /**
+         * Supplies the caption font for the first line of an 18-pixel Canvas button.
+         *
+         * @return the font key, or null to keep the caption's existing font
+         * @since 1.0.0
+         */
+        default @Nullable Key buttonFont() {
+            return null;
+        }
 
         /**
          * Selects an available height-specific sprite or the base sprite.
@@ -190,7 +199,7 @@ public record PaperCanvas(
         return width;
     }
 
-    private DialogBody scene(CanvasLayout layout, ViewContent<Player, ItemStack> view, Context context, IntFunction<ClickEvent> bind, Function<String, Component> caption) {
+    private DialogBody scene(CanvasLayout layout, ViewContent<Player, ItemStack> view, Context context, IntFunction<ClickEvent<?>> bind, Function<String, Component> caption) {
         var lines = new TreeMap<Integer, List<Run>>();
         for (var e : layout.elements()) {
             if (!e.shown(context)) continue;
@@ -257,9 +266,10 @@ public record PaperCanvas(
                     face = Component.empty().append(tile(progress.sprite() == null ? "progress" : progress.sprite(), fill)).append(tile("track", r.width() - fill));
                     advance = r.width();
                 }
-                case CanvasLayout.ItemSlot slot -> {
-                    if (slot.bodyIndex() >= view.body().size() || !(view.body().get(slot.bodyIndex()) instanceof ViewContent.Item<ItemStack> item)) continue;
-                    var stack = item.value();
+                case CanvasLayout.ItemSlot(_, int index) -> {
+                    if (index >= view.body().size() || !(view.body().get(index) instanceof ViewContent.Item<ItemStack>(var stack))) {
+                        continue;
+                    }
                     if (stack.isEmpty()) throw new IllegalArgumentException("Empty item body");
                     var count = stack.getAmount() > 1 ? Component.text(" ×" + stack.getAmount()) : Component.empty();
                     var owned = stack.clone();
@@ -274,11 +284,11 @@ public record PaperCanvas(
                     advance = iconAdvance.applyAsInt(icon) + measure(count);
                 }
                 case CanvasLayout.Text text -> {
-                    if (text.source() instanceof CanvasLayout.Caption named) {
-                        face = named.key().equals("title") ? view.title() : caption.apply(named.key());
-                    } else if (text.source() instanceof CanvasLayout.BodyText body && body.bodyIndex() < view.body().size()
-                        && view.body().get(body.bodyIndex()) instanceof ViewContent.Text<ItemStack> line) {
-                        face = line.component();
+                    if (text.source() instanceof CanvasLayout.Caption(var key)) {
+                        face = key.equals("title") ? view.title() : caption.apply(key);
+                    } else if (text.source() instanceof CanvasLayout.BodyText(var index) && index < view.body().size()
+                        && view.body().get(index) instanceof ViewContent.Text<ItemStack>(var component)) {
+                        face = component;
                     } else {
                         continue;
                     }

@@ -59,8 +59,16 @@ public interface Renderer<P, I> {
          */
         void dispose();
 
-        /** @return whether replacing this presentation would discard an active edit */
-        default boolean editing() { return false; }
+        /**
+         * Reports whether the renderer still owns an active editing operation.
+         * The engine checks this on the player's owner thread before replacing the presentation.
+         *
+         * @return whether replacement would interrupt an active edit
+         * @since 1.0.0
+         */
+        default boolean editing() {
+            return false;
+        }
     }
 
     /**
