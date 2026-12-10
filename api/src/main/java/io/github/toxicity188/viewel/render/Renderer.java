@@ -58,6 +58,9 @@ public interface Renderer<P, I> {
          * @since 1.0.0
          */
         void dispose();
+
+        /** @return whether replacing this presentation would discard an active edit */
+        default boolean editing() { return false; }
     }
 
     /**

@@ -26,3 +26,7 @@ Required original routes and bindings:
 - `list`: repeat source `names`, `[context:item]`, page-size 5; previous-page, next-page, `return`. Render five data rows, correct page bounds and disabled/hide boundary behavior.
 
 Create original reusable pixel-style RPG PNG assets: ornamental panel frame, background, normal/selected/disabled buttons, 6 slot frames, attribute icons, progress track/fill, navigation glyphs and optional frame sprites. Use an original restrained dark/brass theme consistent with references; readable Korean and English, legible text contrast. Export actual resource-pack ZIP from test plugin project resources and deliver locally to real client. Verify existing native routes and all provider/callback IDs still work. Explicit permission gates on demo gear changes; no production inventory modifications. Include screenshots of actual client and reproducible asset compiler inputs; do not present supplied design mockups as actual screenshots.
+
+## Integrated renderer fixture
+
+The rename route selects the Paper anvil provider. The journal supplies a revision-scoped title ornament. Keep adapter imports and relocation out of this module.

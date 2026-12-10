@@ -45,7 +45,7 @@ class ProfileBundleTest {
             var context = Context.builder().put("nickname", "Tester").put("account", "Tester").put("changesLabel", "0")
                 .put("names", List.of("One", "Two")).build();
             var views = new ViewCompiler<>(lexel, texts, Map.of(), items, UnaryOperator.identity(),
-                Map.of(), callbacks, ignored -> net.kyori.adventure.audience.Audience.empty()).compile(bundle);
+                Map.of("anvil", settings -> request -> io.github.toxicity188.viewel.render.Renderer.Handle.NONE), callbacks, ignored -> net.kyori.adventure.audience.Audience.empty()).compile(bundle);
             for (var entry : views.entrySet()) {
                 var template = entry.getValue();
                 var en = template.render(Locale.US, context);

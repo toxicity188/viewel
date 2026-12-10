@@ -14,7 +14,8 @@ const images=[];
 const visual=[];
 for(const name of (await readdir(refs)).filter(f=>f.endsWith(".svg")).sort()) {
   const id=name.slice(0,-4),s=JSON.parse(await readFile(raw+id+".json","utf8"));
-  const ref=await sharp(await readFile(refs+name)).png().toBuffer();
+  const editor=id==="04-rename";
+  const ref=await sharp(await readFile(editor?refs+"anvil/rename.svg":refs+name)).resize(1056,672,{fit:"contain",background:"#201b20"}).png().toBuffer();
   const {width,height}=await sharp(ref).metadata(); assert.equal(width,1056); assert.equal(height,672);
   await writeFile(out+id+"-svg.png",ref);
   const original=raw+id+".png";
@@ -22,7 +23,10 @@ for(const name of (await readdir(refs)).filter(f=>f.endsWith(".svg")).sort()) {
   const actual=await sharp(original).metadata(), scale=actual.width/s.gui[0];
   assert.equal(scale,actual.height/s.gui[1]);
   let scene=sharp(original);
-  if(s.scene) {
+  if(editor) {
+    assert(s.screen.endsWith("AnvilScreen"));
+    scene=scene.extract({left:(actual.width-176*scale)/2,top:(actual.height-166*scale)/2,width:176*scale,height:166*scale});
+  } else if(s.scene) {
     const [x,y,w,h]=s.scene;
     scene=scene.extract({left:x*scale,top:y*scale,width:w*scale,height:h*scale});
   }
@@ -77,7 +81,7 @@ for(const name of (await readdir(refs)).filter(f=>f.endsWith(".svg")).sort()) {
   for(let y=120;y<211;y++) for(let x=2;x<350;) {
     const color=at(x,y); let end=x+1;
     while(end<350 && at(end,y)===color) end++;
-    if(end-x>=60 && end-x<200 && at(x-1,y)!==color &&
+    if(color===0x89643c && end-x>=60 && end-x<200 && at(x-1,y)!==color &&
        at(x+4,y+1)!==color && at(end-1,y+7)===color && at(x,y+7)===color &&
        Array.from({length:end-x},(_,i)=>at(x+i,y+17)).every(c=>c===color))
       boxes.push([x,y,end-x,18]);

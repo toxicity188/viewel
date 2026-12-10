@@ -1,0 +1,248 @@
+[
+  {
+    "id": "01-profile-ko",
+    "label": "능력치",
+    "top": 6,
+    "bottom": 5
+  },
+  {
+    "id": "01-profile-ko",
+    "label": "장비",
+    "top": 6,
+    "bottom": 5
+  },
+  {
+    "id": "01-profile-ko",
+    "label": "이름 편집",
+    "top": 6,
+    "bottom": 5
+  },
+  {
+    "id": "01-profile-ko",
+    "label": "애니메이션",
+    "top": 6,
+    "bottom": 5
+  },
+  {
+    "id": "01-profile-ko",
+    "label": "비동기 데이터",
+    "top": 6,
+    "bottom": 5
+  },
+  {
+    "id": "01-profile-ko",
+    "label": "목록",
+    "top": 6,
+    "bottom": 5
+  },
+  {
+    "id": "01-profile-ko",
+    "label": "닫기",
+    "top": 6,
+    "bottom": 5
+  },
+  {
+    "id": "01-profile",
+    "label": "Stats",
+    "top": 5,
+    "bottom": 6
+  },
+  {
+    "id": "01-profile",
+    "label": "Equipment",
+    "top": 5,
+    "bottom": 5
+  },
+  {
+    "id": "01-profile",
+    "label": "Edit name",
+    "top": 5,
+    "bottom": 6
+  },
+  {
+    "id": "01-profile",
+    "label": "Animation",
+    "top": 5,
+    "bottom": 6
+  },
+  {
+    "id": "01-profile",
+    "label": "Async data",
+    "top": 5,
+    "bottom": 5
+  },
+  {
+    "id": "01-profile",
+    "label": "List",
+    "top": 5,
+    "bottom": 6
+  },
+  {
+    "id": "01-profile",
+    "label": "Close",
+    "top": 5,
+    "bottom": 6
+  },
+  {
+    "id": "02-stats",
+    "label": "Equipment",
+    "top": 5,
+    "bottom": 5
+  },
+  {
+    "id": "02-stats",
+    "label": "Refresh",
+    "top": 5,
+    "bottom": 6
+  },
+  {
+    "id": "02-stats",
+    "label": "Back",
+    "top": 5,
+    "bottom": 6
+  },
+  {
+    "id": "03-equipment",
+    "label": "Toggle test gear",
+    "top": 5,
+    "bottom": 5
+  },
+  {
+    "id": "03-equipment",
+    "label": "Refresh",
+    "top": 5,
+    "bottom": 6
+  },
+  {
+    "id": "03-equipment",
+    "label": "Back",
+    "top": 5,
+    "bottom": 6
+  },
+  {
+    "id": "05-animation",
+    "label": "Pause / resume",
+    "top": 5,
+    "bottom": 6
+  },
+  {
+    "id": "05-animation",
+    "label": "Restart",
+    "top": 5,
+    "bottom": 6
+  },
+  {
+    "id": "05-animation",
+    "label": "Stop",
+    "top": 5,
+    "bottom": 5
+  },
+  {
+    "id": "05-animation",
+    "label": "Inspect stats",
+    "top": 5,
+    "bottom": 5
+  },
+  {
+    "id": "05-animation",
+    "label": "Refresh",
+    "top": 5,
+    "bottom": 6
+  },
+  {
+    "id": "05-animation",
+    "label": "Back",
+    "top": 5,
+    "bottom": 6
+  },
+  {
+    "id": "06-async-error",
+    "label": "Load / retry",
+    "top": 5,
+    "bottom": 5
+  },
+  {
+    "id": "06-async-error",
+    "label": "Simulate failure",
+    "top": 5,
+    "bottom": 6
+  },
+  {
+    "id": "06-async-error",
+    "label": "Refresh",
+    "top": 5,
+    "bottom": 6
+  },
+  {
+    "id": "06-async-error",
+    "label": "Back",
+    "top": 5,
+    "bottom": 6
+  },
+  {
+    "id": "06-async-loading",
+    "label": "Load / retry",
+    "top": 5,
+    "bottom": 5
+  },
+  {
+    "id": "06-async-loading",
+    "label": "Simulate failure",
+    "top": 5,
+    "bottom": 6
+  },
+  {
+    "id": "06-async-loading",
+    "label": "Refresh",
+    "top": 5,
+    "bottom": 6
+  },
+  {
+    "id": "06-async-loading",
+    "label": "Back",
+    "top": 5,
+    "bottom": 6
+  },
+  {
+    "id": "06-async-ready",
+    "label": "Load / retry",
+    "top": 5,
+    "bottom": 5
+  },
+  {
+    "id": "06-async-ready",
+    "label": "Simulate failure",
+    "top": 5,
+    "bottom": 6
+  },
+  {
+    "id": "06-async-ready",
+    "label": "Refresh",
+    "top": 5,
+    "bottom": 6
+  },
+  {
+    "id": "06-async-ready",
+    "label": "Back",
+    "top": 5,
+    "bottom": 6
+  },
+  {
+    "id": "07-list",
+    "label": "Previous",
+    "top": 5,
+    "bottom": 6
+  },
+  {
+    "id": "07-list",
+    "label": "Next",
+    "top": 5,
+    "bottom": 6
+  },
+  {
+    "id": "07-list",
+    "label": "Back",
+    "top": 5,
+    "bottom": 6
+  }
+]

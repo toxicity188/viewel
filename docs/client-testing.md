@@ -135,6 +135,8 @@ Sources: [MCTest installation](https://mctest.coolerpromc.com/guide/getting-star
 
 ## Journal regression on Paper 26.4 build 58
 
-The current fixture exercises the relocated AnvilGUI editor and both locales. Earlier native-editor results above describe the native fixture. Run `node verification/mctest/anvil-scenario.mjs` in English for empty and overlength input, the exact 16-unit boundary, retry, literal Unicode text, cancel, repeated edits, session replacement, disconnect while editing and inventory conservation. The test plugin pins snapshot 1.10.13-20261012.033955-1 and includes the upstream license. Its 26_R1 adapter opened on this build. The library exposes an optional editor without an AnvilGUI dependency. [Upstream source](https://github.com/WesJD/AnvilGUI) · [Artifact repository](https://mvn.wesjd.net/)
+The current fixture exercises the relocated AnvilGUI editor and both locales. Earlier native-editor results above describe the native fixture. Run `node verification/mctest/anvil-scenario.mjs` in English for empty and overlength input, the exact 16-unit boundary, retry, literal Unicode text, cancel, repeated edits, session replacement, disconnect while editing and inventory conservation. The earlier test-plugin bridge pinned snapshot 1.10.13-20261012.033955-1 and includes the upstream license. Its 26_R1 adapter opened on this build. The library exposes an optional editor without an AnvilGUI dependency. [Upstream source](https://github.com/WesJD/AnvilGUI) · [Artifact repository](https://mvn.wesjd.net/)
 
 See the [design comparison](design-comparison/README.md) for fixtures, ten frames, coordinate extraction and the item size probe.
+
+The integrated Paper renderer accepts a revision-scoped title decoration. See [Anvil configuration and lifecycle](anvil.md).

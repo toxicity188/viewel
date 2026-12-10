@@ -8,6 +8,8 @@ Viewel compiles reusable text-and-button views and presents them as native Paper
 ## Recent issues
 - [OPEN] #0004 Isolated Windows client exited in nvoglv64.dll after successful 26.4 E2E and resource-pack reload checks [verification/mctest] (open)
   - Partial attempt: Relaunched the isolated client. Korean seven-route E2E and real failed-download recovery passed. Underlying native driver crash remains undiagnosed.
+- [DONE] #0012 Framebuffer close-ups showed bottom-aligned button captions and top-aligned stat values. First Korean caption atlas changed the width of buttons and missed the left-edge click. (fixed)
+- [DONE] #0011 Anvil title text inherited the bitmap decoration font in the first 26.4 framebuffer; letters appeared as missing glyph boxes. (fixed)
 - [DONE] #0010 Public API Javadoc lacks record component and method contracts; Javadoc emits missing comment and tag warnings. [api/src/main/java/io/github/toxicity188/viewel] (fixed)
 - [DONE] #0009 Canvas source node round-trip fails in gaml 1.0.0 for the flattened widget adapter [api/src/main/java/io/github/toxicity188/viewel/definition/ViewelGaml.java] (fixed)
 - [DONE] #0008 Typed declaration port first build failed on PowerShell UTF-8 BOM and compiler initialization insertion [api/src/main/java/io/github/toxicity188/viewel/ViewDefinition.java] (fixed)
@@ -16,7 +18,7 @@ Viewel compiles reusable text-and-button views and presents them as native Paper
 - [DONE] #0005 Canvas async Error wraps its status text and moves both button rows down 9 GUI pixels compared with Loading and Ready [docs/design-comparison/06-async-error-pair.jpg] (fixed)
 - [DONE] #0003 Oversized bitmap source cell leaves journal background invisible on Minecraft 26.4 [resource-pack/BitmapFont] (fixed)
 - [DONE] #0002 A native editor back preset validated required text and prevented cancellation after clearing the draft. [paper/src/main/java/io/github/toxicity188/viewel/paper/PaperViewel.java] (fixed)
-- [DONE] #0001 Gradle validation found that test-plugin:jar omitted build dependencies for embedded project JARs. [test-plugin/build.gradle.kts] (fixed)
+- ...and 1 older fixed issue not shown (`pjm search`, or `get_issue(issue_id)` via MCP)
 
 ## Decisions
 - Stage 1 compiles typed declarations through the engine registry and routes Native, Canvas, and extension callbacks through the existing owner-thread session. [paper/src/main/java/io/github/toxicity188/viewel/paper/PaperViewel.java]
@@ -32,6 +34,7 @@ Viewel compiles reusable text-and-button views and presents them as native Paper
 - `18.15`
 - `9.9.3`
 - `1.0.0`
+- `docs/design-comparison/anvil-26.4-en.jpg`
 
 ## Open questions
 - None logged yet.

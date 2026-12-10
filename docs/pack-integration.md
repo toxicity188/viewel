@@ -33,3 +33,5 @@ journal.writeTo { entry ->
 ```
 
 These are integration examples. Viewel has no runtime dependency on either host. The inspected source revisions were BetterModel `5d35efda`, BetterHUD `93a9c2b5` and DynamicUV `f79e56d`. Runtime integration inside these external plugins was not exercised.
+
+The integrated Paper renderer accepts a revision-scoped title decoration. See [Anvil configuration and lifecycle](anvil.md).

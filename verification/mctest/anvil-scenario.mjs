@@ -33,6 +33,16 @@ try {
     await command("vieweltest");
     const before=await inventory();
     await openEditor();
+    const experience=async()=>(await command("data get entity @s XpTotal")).output.at(-1).text;
+    const xp=await experience();
+    for(const [clickType,button] of [["QUICK_MOVE",0],["SWAP",2],["SWAP",40],["PICKUP_ALL",0]]) {
+        await read("mc_click_slot",{index:0,clickType,button});
+        assert((await snap()).screen.class.endsWith("AnvilScreen"));
+    }
+    await type("Unsent");
+    await command("vieweltest invalidate"); await command("vieweltest refresh"); await wait(500);
+    assert((await snap()).widgets.some(w=>w.type==="textbox" && w.text==="Unsent"));
+    assert.equal(await experience(),xp);
     for(const invalid of ["","12345678901234567"]) {
         await type(invalid); await read("mc_click_slot",{index:2}); await wait(350);
         assert((await snap()).screen.class.endsWith("AnvilScreen"));

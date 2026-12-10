@@ -8,7 +8,7 @@
       224
     ],
     "rgbErrorBefore": 26.68,
-    "rgbErrorAfter": 20.16,
+    "rgbErrorAfter": 20.05,
     "portraitInkBounds": [
       28,
       63,
@@ -37,7 +37,7 @@
       224
     ],
     "rgbErrorBefore": 26.71,
-    "rgbErrorAfter": 20.6,
+    "rgbErrorAfter": 20.53,
     "portraitInkBounds": [
       28,
       63,
@@ -66,7 +66,7 @@
       224
     ],
     "rgbErrorBefore": 21.52,
-    "rgbErrorAfter": 17.01
+    "rgbErrorAfter": 16.51
   },
   {
     "id": "03-equipment",
@@ -77,7 +77,7 @@
       224
     ],
     "rgbErrorBefore": 22.62,
-    "rgbErrorAfter": 18.15,
+    "rgbErrorAfter": 17.86,
     "emptySlotInkX": [
       140,
       155
@@ -92,7 +92,7 @@
       224
     ],
     "rgbErrorBefore": 26.52,
-    "rgbErrorAfter": 15.27
+    "rgbErrorAfter": 14.9
   },
   {
     "id": "06-async-error",
@@ -103,7 +103,7 @@
       224
     ],
     "rgbErrorBefore": 20.14,
-    "rgbErrorAfter": 13.4
+    "rgbErrorAfter": 13.28
   },
   {
     "id": "06-async-loading",
@@ -114,7 +114,7 @@
       224
     ],
     "rgbErrorBefore": 19.76,
-    "rgbErrorAfter": 14.46
+    "rgbErrorAfter": 14.34
   },
   {
     "id": "06-async-ready",
@@ -125,7 +125,7 @@
       224
     ],
     "rgbErrorBefore": 20.5,
-    "rgbErrorAfter": 17.93
+    "rgbErrorAfter": 17.82
   },
   {
     "id": "07-list",
@@ -136,6 +136,6 @@
       224
     ],
     "rgbErrorBefore": 14.01,
-    "rgbErrorAfter": 12.21
+    "rgbErrorAfter": 12.08
   }
 ]

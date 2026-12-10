@@ -70,26 +70,8 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
     private PaperCanvas canvas;
     private final Map<String, RendererProvider<Player, ItemStack>> rendererProviders;
     private boolean notifying;
-    private final Map<String, TextEditor> editors;
     private final BiFunction<Player, Context, Context> renderContext;
 
-    /**
-     * Platform editor for a validated single-field form. Return Cancel on a user close.
-     *
-     * @since 1.0.0
-     */
-    @FunctionalInterface
-    public interface TextEditor {
-        /**
-         * Opens the temporary editor on the Paper thread.
-         *
-         * @param player editing player
-         * @param input  validated form definition and initial text
-         * @return a stage completing with success, cancellation or failure
-         * @since 1.0.0
-         */
-        CompletionStage<InputProvider.Result<String>> open(Player player, ViewContent.TextInput input);
-    }
 
     private final Map<String, Function<YamlElement, ComponentTemplate<Player>>> texts;
     private final Map<String, Function<YamlElement, ItemTemplate<Player, ItemStack>>> items;
@@ -111,7 +93,6 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
         computed = new ComputedState(builder.computed);
         lifecycle = builder.lifecycle;
         canvas = builder.canvas;
-        editors = Map.copyOf(builder.editors);
         renderContext = builder.renderContext;
         texts = Map.copyOf(builder.texts);
         items = Map.copyOf(builder.items);
@@ -173,7 +154,6 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
      * @since 1.0.0
      */
     public static final class Builder {
-        private final Map<String, TextEditor> editors = new HashMap<>();
         private BiFunction<Player, Context, Context> renderContext = (player, state) -> state;
 
         /**
@@ -188,19 +168,6 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
             return this;
         }
 
-        /**
-         * Opts a single text field into an external editor for a two-button submit/cancel form.
-         *
-         * @param inputId text field ID opted into external editing
-         * @param editor  external editor for this field
-         * @return this builder
-         * @throws IllegalArgumentException if an editor is already registered for the field
-         * @since 1.0.0
-         */
-        public Builder textEditor(String inputId, TextEditor editor) {
-            if (editors.putIfAbsent(inputId, Objects.requireNonNull(editor)) != null) throw new IllegalArgumentException("Duplicate editor: " + inputId);
-            return this;
-        }
 
         private PaperCanvas canvas;
         private final Map<String, RendererProvider<Player, ItemStack>> renderers = new HashMap<>();
@@ -441,6 +408,7 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
         var providers = new HashMap<>(rendererProviders);
         providers.put("native", settings -> PaperDialogRenderers.NATIVE);
         providers.put("canvas", settings -> new PaperDialogRenderers.Canvas((Presentation.Canvas<Player>) settings, style));
+        providers.put("anvil", settings -> PaperAnvil.compile(plugin, style, (Presentation.Extension<Player>) settings));
         return Map.copyOf(providers);
     }
 
@@ -505,7 +473,10 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
     }
 
     private Session install(Player player, Session session, Frame frame) {
-        session.present(frame);
+        var snapshot = session.evaluate(frame);
+        var previous = sessions.get(player.getUniqueId());
+        if (previous != null && previous.presentation.editing()) previous.end(ViewLifecycle.Reason.REPLACE);
+        session.send(frame, snapshot);
         session.stack.push(frame);
         var old = sessions.put(player.getUniqueId(), session);
         if (old != null) {
@@ -602,7 +573,6 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
         final Renderer<Player, ItemStack> renderer;
         final ViewState locals;
         final Map<String, Object> draft = new HashMap<>();
-        boolean nativeEditor;
         long elapsed;
         long resumed;
 
@@ -852,6 +822,7 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
             active();
             var frame = stack.element();
             var snapshot = evaluate(frame);
+            if (presentation.editing()) return;
             if (shownRenderer == renderer(frame, player(), logical) && shownRevision == revision && (ticks - sentAt < frame.template.refreshPolicy().intervalTicks()
                 || logical.equals(shown) && sameDisplayContext(snapshot, displayed))) {
                 return;
@@ -918,11 +889,7 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
             presenting = true;
             disposePresentation();
             try {
-                if (renderer == PaperDialogRenderers.NATIVE && openEditor(frame, player, content, next)) {
-                    presentation = Renderer.Handle.NONE;
-                } else {
-                    presentation = Objects.requireNonNull(renderer.present(request), "Missing renderer handle");
-                }
+                presentation = Objects.requireNonNull(renderer.present(request), "Missing renderer handle");
             } catch (RuntimeException failure) {
                 end(ViewLifecycle.Reason.EXPLICIT);
                 throw failure;
@@ -964,33 +931,6 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
             }
         }
 
-        private boolean openEditor(Frame frame, Player player, ViewContent<Player, ItemStack> content, long next) {
-            if (frame.nativeEditor || content.inputs().size() != 1
-                || !(content.inputs().getFirst() instanceof ViewContent.TextInput input)) {
-                return false;
-            }
-            var editor = editors.get(input.id());
-            int submit = buttonWithIntent(content, ActionIntent.SUBMIT);
-            int cancel = buttonWithIntent(content, ActionIntent.CANCEL);
-            if (editor == null || submit < 0 || cancel < 0 || content.buttons().size() != 2) return false;
-            Bukkit.getScheduler().runTask(plugin, () -> {
-                if (!isActive() || revision != next || stack.peek() != frame) return;
-                var draft = frame.draft.get(input.id());
-                var field = draft instanceof String name && input.accepts(name)
-                    ? new ViewContent.TextInput(input.id(), input.label(), name, input.maxLength()) : input;
-                requestInput((p, request) -> editor.open(p, field), new InputProvider.Request<>(field.id(), String.class), result -> {
-                    if (result instanceof InputProvider.Result.Failure<String>) {
-                        frame.nativeEditor = true;
-                        present(frame);
-                    } else if (result instanceof InputProvider.Result.Success<String> success) {
-                        dispatch(frame, revision, submit, player, Map.of(field.id(), success.value()), null, null);
-                    } else {
-                        dispatch(frame, revision, cancel, player, Map.of(), null, null);
-                    }
-                });
-            });
-            return true;
-        }
 
         private void dispatch(Frame frame, long next, int index, Player sender, Map<String, ?> fields, Predicate<Context> guard,
                               Renderer<Player, ItemStack> renderer) {
@@ -1030,7 +970,7 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
         }
     }
 
-    private static int buttonWithIntent(ViewContent<Player, ItemStack> content, ActionIntent intent) {
+    static int buttonWithIntent(ViewContent<Player, ItemStack> content, ActionIntent intent) {
         int found = -1;
         for (int index = 0; index < content.buttons().size(); index++) {
             if (content.buttons().get(index).intent() != intent) continue;

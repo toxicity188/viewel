@@ -9,7 +9,6 @@ import io.github.toxicity188.viewel.action.ViewAction;
 import io.github.toxicity188.viewel.animation.Timeline;
 import io.github.toxicity188.viewel.definition.ViewBundle;
 import io.github.toxicity188.viewel.definition.ViewelGaml;
-import io.github.toxicity188.viewel.input.InputProvider;
 import io.github.toxicity188.viewel.paper.PaperViewel;
 import io.github.toxicity188.viewel.session.ViewSession;
 import io.github.toxicity188.viewel.state.ComputedState;
@@ -153,28 +152,6 @@ public final class ViewelTest extends JavaPlugin implements Listener {
             }))
             .callback("demo:load", allowed(a -> load(a.session(), false)))
             .callback("demo:fail", allowed(a -> load(a.session(), true)));
-        if (getServer().getMinecraftVersion().equals("26.4")) {
-            builder.textEditor("nickname", (player, input) -> {
-                var result = new CompletableFuture<InputProvider.Result<String>>();
-                try {
-                    new net.wesjd.anvilgui.AnvilGUI.Builder().plugin(this).title(local(player, "Profile Editor", "프로필 편집")).text(input.initial())
-                        .onClick((slot, snapshot) -> {
-                            if (slot != net.wesjd.anvilgui.AnvilGUI.Slot.OUTPUT) return List.of();
-                            String value = snapshot.getText();
-                            if (value.isBlank() || !input.accepts(value)) {
-                                player.sendPlainMessage(local(player, "Enter a name of 1 to 16 characters.", "1~16자 이름을 입력하세요."));
-                                return List.of();
-                            }
-                            result.complete(new InputProvider.Result.Success<>(value));
-                            return List.of(net.wesjd.anvilgui.AnvilGUI.ResponseAction.close());
-                        }).onClose(snapshot -> result.complete(new InputProvider.Result.Cancel<>())).open(player);
-                } catch (LinkageError | RuntimeException error) {
-                    getLogger().warning("Anvil editor unavailable: " + error);
-                    result.complete(new InputProvider.Result.Failure<>(error));
-                }
-                return result;
-            });
-        }
         engine = builder.create();
         getServer().getPluginManager().registerEvents(this, this);
         try (var reader = new InputStreamReader(Objects.requireNonNull(getResource("profile.yml")), StandardCharsets.UTF_8)) {

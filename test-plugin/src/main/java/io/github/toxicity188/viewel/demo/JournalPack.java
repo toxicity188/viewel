@@ -94,12 +94,25 @@ final class JournalPack implements Listener, AutoCloseable {
         }
         catalog = BitmapFont.referenceCells("viewel", BitmapFont.plates("viewel", compiled, plates), portraits);
         catalog.glyphs().forEach((name, g) -> symbols.put(name, Component.text(g.text()).font(Key.key("viewel:journal"))));
+        var font = Key.key("viewel:journal");
+        symbols.put("rename_panel", Component.empty()
+            .append(Component.text(BitmapFont.space(-60)).font(font))
+            .append(glyph("rename_border"))
+            .append(Component.text(BitmapFont.space(60 - catalog.glyphs().get("rename_border").advance())).font(font))
+            .append(glyph("rename_panel")));
         var target = switch (Bukkit.getMinecraftVersion()) {
             case "26.4" -> ResourcePack.Target.MC_26_4;
             case "26.3" -> ResourcePack.Target.MC_26_3;
             default -> throw new IOException("Unsupported journal pack target");
         };
-        var bytes = catalog.pack().zip(target);
+        var entries = new java.util.ArrayList<>(catalog.pack().entries());
+        for (var name : List.of("caption.json", "caption_ko.png")) {
+            try (var source = Objects.requireNonNull(plugin.getResource("journal/" + name))) {
+                var folder = name.endsWith(".json") ? "font/" : "textures/font/";
+                entries.add(new io.github.toxicity188.viewel.pack.PackEntry("assets/viewel/" + folder + name, source.readAllBytes()));
+            }
+        }
+        var bytes = new ResourcePack(entries).zip(target);
         hash = ResourcePack.sha1(bytes);
         id = UUID.nameUUIDFromBytes(hash.getBytes(StandardCharsets.US_ASCII));
         var directory = Files.createDirectories(plugin.getDataFolder().toPath());
@@ -191,6 +204,9 @@ final class JournalPack implements Listener, AutoCloseable {
             });
         };
         return new io.github.toxicity188.viewel.paper.PaperCanvas(hash, p -> ready.contains(p.getUniqueId()), new io.github.toxicity188.viewel.paper.PaperCanvas.SpriteCatalog() {
+            @Override
+            public Key buttonFont() { return Key.key("viewel:caption"); }
+
             public boolean contains(String name) {
                 return symbols.containsKey(name);
             }

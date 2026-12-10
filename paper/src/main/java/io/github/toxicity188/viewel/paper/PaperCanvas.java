@@ -154,6 +154,9 @@ public record PaperCanvas(
          */
         boolean contains(String name);
 
+        /** @return an optional font whose ink is centered in the first line of an 18-pixel button */
+        default net.kyori.adventure.key.@org.jetbrains.annotations.Nullable Key buttonFont() { return null; }
+
         /**
          * Selects an available height-specific sprite or the base sprite.
          *
@@ -203,13 +206,14 @@ public record PaperCanvas(
                     style = "selected";
                 }
                 var click = enabled ? bind.apply(action.buttonIndex()) : null;
+                var buttonFont = r.height() == 18 && sprite instanceof SpriteCatalog catalog ? catalog.buttonFont() : null;
                 for (int dy = 0; dy < r.height(); dy += 9) {
                     boolean fitted = r.height() == 18 && (sprite instanceof SpriteCatalog catalog ?
                         catalog.contains(style + "_face_" + r.width()) && catalog.contains("hit_" + r.width()) : FITTED.contains(r.width()));
                     var skin = fitted ? Component.empty().append(sprite.apply((dy == 0 ? style + "_face_" : "hit_") + r.width())).append(space.apply(-1)) : tile(style, r.width());
                     var strip = Component.text().append(skin);
-                    if (dy == (r.height() / 18) * 9) {
-                        var label = button.label();
+                    if (dy == (buttonFont == null ? (r.height() / 18) * 9 : 0)) {
+                        var label = buttonFont == null ? button.label() : Component.empty().font(buttonFont).append(button.label());
                         int labelWidth = measure(label);
                         if (action.kind() == CanvasLayout.ActionKind.ICON_BUTTON && action.sprite() != null) {
                             var icon = sprite.apply(action.sprite());

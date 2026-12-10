@@ -47,7 +47,14 @@ try {
   const yes=(await snap()).widgets.find(w=>w.type==="button" && ["예","Yes"].includes(w.text));
   if(yes) await read("mc_click_widget",{id:yes.id});
   await wait(8500); await cmd("vieweltest fixture"); await wait(350);
-  if(process.argv.includes("--korean")) {
+  if(process.argv.includes("--anvil-only")) {
+    const ko=process.argv.includes("--korean");
+    const w=body(await snap()),r=buttonRect("profile",2);
+    await read("mc_click",{x:sceneLeft(w)+r.x+8,y:w.y+4+r.y+10}); await wait(500);
+    assert((await snap()).screen.class.endsWith("AnvilScreen"));
+    await capture(ko?"anvil-ko":"anvil-en","Profile Editor",null,false);
+    await read("mc_key",{key:"escape"});
+  } else if(process.argv.includes("--korean")) {
     await capture(process.argv.includes("--wide")?"profile-wide-ko":"01-profile-ko","플레이어 프로필","Steve");
   } else {
     await capture("01-profile","Player Profile","Steve");

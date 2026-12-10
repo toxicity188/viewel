@@ -62,3 +62,10 @@ row_324_24_0: {png: row_324_24_0.png, codepoint: 58668}
 row_324_24_176: {png: row_324_24_176.png, codepoint: 58669}
 healthbar: {png: healthbar.png, codepoint: 59200}
 experience: {png: experience.png, codepoint: 59201}
+rename_panel: {png: rename-panel.png, codepoint: 59202, height: 8, ascent: 7}
+rename_border: {png: rename_border.png, codepoint: 59203, ascent: 13}
+attack_8_center: {png: attack.png, codepoint: 59204, height: 8, ascent: 2}
+armor_8_center: {png: armor.png, codepoint: 59205, height: 8, ascent: 2}
+gem_8_center: {png: gem.png, codepoint: 59206, height: 8, ascent: 2}
+timer_8_center: {png: timer.png, codepoint: 59207, height: 8, ascent: 2}
+book_8_center: {png: book.png, codepoint: 59208, height: 8, ascent: 2}

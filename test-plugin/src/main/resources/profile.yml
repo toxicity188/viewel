@@ -41,12 +41,12 @@ views:
         - {"type":"text","x":112,"y":99,"width":106,"height":9,"value":"experience","align":"start"}
         - {"type":"text","x":245,"y":99,"width":82,"height":9,"value":"xp","align":"end"}
         - {"type":"progress","x":112,"y":117,"width":214,"height":8,"value":"xp","sprite":"experience"}
-        - {"type":"icon-button","x":14,"y":144,"width":104,"height":18,"index":0,"sprite":"attack_8"}
-        - {"type":"icon-button","x":124,"y":144,"width":104,"height":18,"index":1,"sprite":"armor_8"}
-        - {"type":"icon-button","x":234,"y":144,"width":104,"height":18,"index":2,"sprite":"book_8"}
-        - {"type":"icon-button","x":14,"y":162,"width":104,"height":18,"index":3,"sprite":"gem_8"}
-        - {"type":"icon-button","x":124,"y":162,"width":104,"height":18,"index":4,"sprite":"timer_8"}
-        - {"type":"icon-button","x":234,"y":162,"width":104,"height":18,"index":5,"sprite":"book_8"}
+        - {"type":"icon-button","x":14,"y":144,"width":104,"height":18,"index":0,"sprite":"attack_8_center"}
+        - {"type":"icon-button","x":124,"y":144,"width":104,"height":18,"index":1,"sprite":"armor_8_center"}
+        - {"type":"icon-button","x":234,"y":144,"width":104,"height":18,"index":2,"sprite":"book_8_center"}
+        - {"type":"icon-button","x":14,"y":162,"width":104,"height":18,"index":3,"sprite":"gem_8_center"}
+        - {"type":"icon-button","x":124,"y":162,"width":104,"height":18,"index":4,"sprite":"timer_8_center"}
+        - {"type":"icon-button","x":234,"y":162,"width":104,"height":18,"index":5,"sprite":"book_8_center"}
         - {"type":"button","x":250,"y":198,"width":88,"height":18,"index":6,"sprite":"danger"}
     layout: {type: multi-action, columns: 2}
     title: {"value":"<#f0e0bd><bold>Player Profile","lang":{"ko":{"value":"<#f0e0bd><bold>플레이어 프로필"}}}
@@ -74,16 +74,16 @@ views:
         folio: {"value":"<#b8a98e>02 / 07","lang":{"ko":{"value":"<#b8a98e>02 / 07"}}}
         section: {"value":"<#d7b477>ATTRIBUTES","lang":{"ko":{"value":"<#d7b477>능력치"}}}
         statProgress: {"value":"<#b8a98e>Progress  [context:percent]","lang":{"ko":{"value":"<#b8a98e>진행률  [context:percent]"}}}
-        stat0: {"value":"<#f0e0bd>Attack damage","lang":{"ko":{"value":"<#f0e0bd>공격력"}}}
-        val0: {"value":"<#b95051>[context:read0]","lang":{"ko":{"value":"<#b95051>[context:read0]"}}}
-        stat1: {"value":"<#f0e0bd>Armor","lang":{"ko":{"value":"<#f0e0bd>방어력"}}}
-        val1: {"value":"<#719fbb>[context:read1]","lang":{"ko":{"value":"<#719fbb>[context:read1]"}}}
-        stat2: {"value":"<#f0e0bd>Attack speed","lang":{"ko":{"value":"<#f0e0bd>공격 속도"}}}
-        val2: {"value":"<#d7b477>[context:read2]","lang":{"ko":{"value":"<#d7b477>[context:read2]"}}}
-        stat3: {"value":"<#f0e0bd>Movement speed","lang":{"ko":{"value":"<#f0e0bd>이동 속도"}}}
-        val3: {"value":"<#6bbaa9>[context:read3]","lang":{"ko":{"value":"<#6bbaa9>[context:read3]"}}}
-        stat4: {"value":"<#f0e0bd>Max health","lang":{"ko":{"value":"<#f0e0bd>최대 체력"}}}
-        val4: {"value":"<#76a776>[context:read4]","lang":{"ko":{"value":"<#76a776>[context:read4]"}}}
+        stat0: {"value":"<font:viewel:caption><#f0e0bd>Attack damage","lang":{"ko":{"value":"<font:viewel:caption><#f0e0bd>공격력"}}}
+        val0: {"value":"<font:viewel:caption><#b95051>[context:read0]","lang":{"ko":{"value":"<font:viewel:caption><#b95051>[context:read0]"}}}
+        stat1: {"value":"<font:viewel:caption><#f0e0bd>Armor","lang":{"ko":{"value":"<font:viewel:caption><#f0e0bd>방어력"}}}
+        val1: {"value":"<font:viewel:caption><#719fbb>[context:read1]","lang":{"ko":{"value":"<font:viewel:caption><#719fbb>[context:read1]"}}}
+        stat2: {"value":"<font:viewel:caption><#f0e0bd>Attack speed","lang":{"ko":{"value":"<font:viewel:caption><#f0e0bd>공격 속도"}}}
+        val2: {"value":"<font:viewel:caption><#d7b477>[context:read2]","lang":{"ko":{"value":"<font:viewel:caption><#d7b477>[context:read2]"}}}
+        stat3: {"value":"<font:viewel:caption><#f0e0bd>Movement speed","lang":{"ko":{"value":"<font:viewel:caption><#f0e0bd>이동 속도"}}}
+        val3: {"value":"<font:viewel:caption><#6bbaa9>[context:read3]","lang":{"ko":{"value":"<font:viewel:caption><#6bbaa9>[context:read3]"}}}
+        stat4: {"value":"<font:viewel:caption><#f0e0bd>Max health","lang":{"ko":{"value":"<font:viewel:caption><#f0e0bd>최대 체력"}}}
+        val4: {"value":"<font:viewel:caption><#76a776>[context:read4]","lang":{"ko":{"value":"<font:viewel:caption><#76a776>[context:read4]"}}}
       elements:
         - {"type":"image","x":0,"y":0,"width":176,"height":224,"sprite":"border_left"}
         - {"type":"image","x":176,"y":0,"width":176,"height":224,"sprite":"border_right"}
@@ -225,7 +225,9 @@ views:
       - {"preset":"update"}
       - {"preset":"return"}
   rename:
-    title: {"value":"<#f0e0bd><bold>Profile Editor","lang":{"ko":{"value":"<#f0e0bd><bold>프로필 편집"}}}
+    renderer: anvil
+    renderer-options: {theme: rpg, background: rename_panel}
+    title: {"value":"<#593e2e><bold>Profile Editor","lang":{"ko":{"value":"<#593e2e><bold>프로필 편집"}}}
     inputs:
       - {"type":"text","id":"nickname","label":{"value":"Display name","lang":{"ko":{"value":"표시 이름"}}},"initial":{"context":"nickname"},"max-length":16}
     buttons:
@@ -245,14 +247,14 @@ views:
         item: {"value":"<#b8a98e>FRAME ITEM","lang":{"ko":{"value":"<#b8a98e>프레임 아이템"}}}
         frame: {"value":"<#f0e0bd><bold>Frame [context:frameNumber] / 8","lang":{"ko":{"value":"<#f0e0bd><bold>프레임 [context:frameNumber] / 8"}}}
         state: {"value":"<#6bbaa9>[context:playback]","lang":{"ko":{"value":"<#6bbaa9>[context:playback]"}}}
-        tick0: {"value":"<#f0e0bd>1","lang":{"ko":{"value":"<#f0e0bd>1"}}}
-        tick1: {"value":"<#f0e0bd>2","lang":{"ko":{"value":"<#f0e0bd>2"}}}
-        tick2: {"value":"<#f0e0bd>3","lang":{"ko":{"value":"<#f0e0bd>3"}}}
-        tick3: {"value":"<#f0e0bd>4","lang":{"ko":{"value":"<#f0e0bd>4"}}}
-        tick4: {"value":"<#f0e0bd>5","lang":{"ko":{"value":"<#f0e0bd>5"}}}
-        tick5: {"value":"<#f0e0bd>6","lang":{"ko":{"value":"<#f0e0bd>6"}}}
-        tick6: {"value":"<#f0e0bd>7","lang":{"ko":{"value":"<#f0e0bd>7"}}}
-        tick7: {"value":"<#f0e0bd>8","lang":{"ko":{"value":"<#f0e0bd>8"}}}
+        tick0: {"value":"<font:viewel:caption><#f0e0bd>1","lang":{"ko":{"value":"<font:viewel:caption><#f0e0bd>1"}}}
+        tick1: {"value":"<font:viewel:caption><#f0e0bd>2","lang":{"ko":{"value":"<font:viewel:caption><#f0e0bd>2"}}}
+        tick2: {"value":"<font:viewel:caption><#f0e0bd>3","lang":{"ko":{"value":"<font:viewel:caption><#f0e0bd>3"}}}
+        tick3: {"value":"<font:viewel:caption><#f0e0bd>4","lang":{"ko":{"value":"<font:viewel:caption><#f0e0bd>4"}}}
+        tick4: {"value":"<font:viewel:caption><#f0e0bd>5","lang":{"ko":{"value":"<font:viewel:caption><#f0e0bd>5"}}}
+        tick5: {"value":"<font:viewel:caption><#f0e0bd>6","lang":{"ko":{"value":"<font:viewel:caption><#f0e0bd>6"}}}
+        tick6: {"value":"<font:viewel:caption><#f0e0bd>7","lang":{"ko":{"value":"<font:viewel:caption><#f0e0bd>7"}}}
+        tick7: {"value":"<font:viewel:caption><#f0e0bd>8","lang":{"ko":{"value":"<font:viewel:caption><#f0e0bd>8"}}}
       elements:
         - {"type":"image","x":0,"y":0,"width":176,"height":224,"sprite":"border_left"}
         - {"type":"image","x":176,"y":0,"width":176,"height":224,"sprite":"border_right"}

@@ -6,9 +6,6 @@ plugins {
 }
 dependencies {
     implementation(project(":paper"))
-    implementation(libs.anvilgui) {
-        isTransitive = false
-    }
     implementation(project(":resource-pack"))
     implementation(libs.itemel.paper)
     compileOnly(if (providers.gradleProperty("mctest26_3").isPresent) libs.clientTestPaper else libs.paper)
@@ -21,7 +18,6 @@ configurations.runtimeClasspath {
 }
 tasks.shadowJar {
     archiveClassifier.set("")
-    relocate("net.wesjd.anvilgui", "io.github.toxicity188.viewel.demo.internal.anvilgui")
     exclude("META-INF/*.SF", "META-INF/*.RSA", "META-INF/*.DSA", "module-info.class")
 }
 tasks.jar {
