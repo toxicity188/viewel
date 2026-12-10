@@ -83,18 +83,59 @@ try {
     await click(clients[1], "Refresh");
     assert((await clients[1].read("mc_snapshot")).widgets.some(w => w.text?.includes("Ready")));
     await Promise.all(clients.map(c => click(c, "Back")));
-    await click(clients[0], "Edit name");
-    const form = await clients[0].read("mc_snapshot");
-    assert(form.widgets.some(w => w.type === "textbox"));
-    assert(!form.screen.class.endsWith("AnvilScreen"));
+    const editNames = async () => {
+        await Promise.all(clients.map(c => click(c, "Edit name")));
+        await Promise.all(clients.map(async c => {
+            const form = await c.read("mc_snapshot");
+            assert(form.screen.class.endsWith("AnvilScreen"), form.screen.class);
+            assert(form.widgets.some(w => w.type === "textbox"));
+        }));
+    };
+    await editNames();
+    await Promise.all(clients.map(async (c, i) => {
+        await c.read("mc_key", {key: "a", modifiers: ["ctrl"]});
+        await c.read("mc_type", {text: "Region" + i});
+        await wait(250);
+        await c.read("mc_click_slot", {index: 2});
+    }));
+    await wait(650);
+    for (const [i, c] of clients.entries()) {
+        assert((await c.read("mc_snapshot")).widgets.some(w => w.text?.includes("Region" + i)));
+    }
     await cmd(clients[1], "tp @s 16384 110 0");
     await wait(1500);
     await cmd(clients[1], "vieweltest refresh");
+    await editNames();
+    await Promise.all(clients.map(c => c.read("mc_key", {key: "escape"})));
+    await wait(600);
     assert.deepEqual(await Promise.all(clients.map(id)), ids);
-    await cmd(clients[1], "vieweltest pack-reload");
-    await wait(450);
-    assert.equal(await id(clients[0]), ids[0]);
-    console.log("PASS independent sessions, equipment, teleport, refresh, native editor fallback", ids);
+    if (process.argv.includes("--anvil-shutdown")) {
+        const inventory = async c => (await cmd(c, "data get entity @s Inventory")).output.at(-1).text;
+        const before = await Promise.all(clients.map(inventory));
+        await editNames();
+        const first = clients[0];
+        await first.read("mc_click_slot", {index: 2});
+        await cmd(first, "vieweltest");
+        const replacement = await id(first);
+        await wait(500);
+        assert.notEqual(replacement, ids[0]);
+        assert.equal(await id(first), replacement);
+        await click(first, "Edit name");
+        await first.read("mc_connect", {address: "127.0.0.1:25573", timeoutMs: 30000});
+        await wait(600);
+        assert(!(await cmd(first, "vieweltest debug")).output.some(line => line.text.includes("SessionDiagnostics")));
+        assert((await clients[1].read("mc_snapshot")).screen.class.endsWith("AnvilScreen"));
+        assert.deepEqual(await Promise.all(clients.map(inventory)), before);
+        await cmd(first, "vieweltest");
+        await click(first, "Edit name");
+        assert((await first.read("mc_snapshot")).screen.class.endsWith("AnvilScreen"));
+        console.log("PASS independent submit, Escape, teleport, disconnect and inventory; two editors open for shutdown");
+    } else {
+        await cmd(clients[1], "vieweltest pack-reload");
+        await wait(450);
+        assert.equal(await id(clients[0]), ids[0]);
+    }
+    console.log("PASS independent sessions, equipment, teleport, Anvil submit and Escape", ids);
     if (process.argv.includes("--canvas")) {
         const client = clients[1];
         const prompt = await client.read("mc_snapshot");

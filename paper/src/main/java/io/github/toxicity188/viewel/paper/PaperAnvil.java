@@ -21,6 +21,8 @@ import org.bukkit.plugin.Plugin;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Predicate;
 
 final class PaperAnvil implements Renderer<Player, ItemStack> {
     record Options(@YamlNullable String theme, @YamlNullable String background) {}
@@ -29,15 +31,18 @@ final class PaperAnvil implements Renderer<Player, ItemStack> {
     private final PlayerScheduler scheduler;
     private final PaperCanvas pack;
     private final Component decoration;
+    private final Predicate<Request<Player, ItemStack>> current;
 
-    private PaperAnvil(Plugin plugin, PlayerScheduler scheduler, PaperCanvas pack, Component decoration) {
+    private PaperAnvil(Plugin plugin, PlayerScheduler scheduler, PaperCanvas pack, Component decoration, Predicate<Request<Player, ItemStack>> current) {
         this.plugin = plugin;
         this.scheduler = scheduler;
         this.pack = pack;
         this.decoration = decoration;
+        this.current = current;
     }
 
-    static PaperAnvil compile(Plugin plugin, PlayerScheduler scheduler, PaperCanvas pack, Presentation.Extension<Player> settings) {
+    static PaperAnvil compile(Plugin plugin, PlayerScheduler scheduler, PaperCanvas pack, Presentation.Extension<Player> settings,
+                              Predicate<Request<Player, ItemStack>> current) {
         var options = settings.payload() == null ? new Options(null, null)
             : Objects.requireNonNull(new GamlBuilder().create().fromYamlTree(settings.payload(), Options.class));
         if ((options.theme() == null) != (options.background() == null)) {
@@ -45,27 +50,24 @@ final class PaperAnvil implements Renderer<Player, ItemStack> {
         }
         var decoration = pack != null && pack.theme().equals(options.theme())
             ? pack.sprite().apply(options.background()) : Component.empty();
-        return new PaperAnvil(plugin, scheduler, pack, decoration);
-    }
-
-    @Override
-    public boolean available(Player player, ViewContent<Player, ItemStack> content) {
-        return !scheduler.folia() && Bukkit.getMinecraftVersion().equals("26.4") && content.inputs().size() == 1
-            && content.inputs().getFirst() instanceof ViewContent.TextInput && content.buttons().size() == 2
-            && PaperViewel.buttonWithIntent(content, ActionIntent.SUBMIT) >= 0
-            && PaperViewel.buttonWithIntent(content, ActionIntent.CANCEL) >= 0;
+        return new PaperAnvil(plugin, scheduler, pack, decoration, current);
     }
 
     @Override
     public Handle present(Request<Player, ItemStack> request) {
+        var content = request.content();
+        if (content.inputs().size() != 1 || !(content.inputs().getFirst() instanceof ViewContent.TextInput)
+            || content.buttons().size() != 2 || PaperViewel.buttonWithIntent(content, ActionIntent.SUBMIT) < 0
+            || PaperViewel.buttonWithIntent(content, ActionIntent.CANCEL) < 0) {
+            throw new IllegalArgumentException("Anvil requires a text input and one submit and cancel action");
+        }
         var edit = new Edit(request);
         try {
             edit.open();
             return edit;
         } catch (LinkageError | RuntimeException failure) {
             edit.dispose();
-            plugin.getLogger().warning("Anvil adapter unavailable: " + failure);
-            return PaperDialogRenderers.NATIVE.present(request);
+            throw new IllegalStateException("Cannot open AnvilGUI on " + Bukkit.getMinecraftVersion(), failure);
         }
     }
 
@@ -80,6 +82,7 @@ final class PaperAnvil implements Renderer<Player, ItemStack> {
         }
 
         void open() {
+            if (!scheduler.owns(request.player())) throw new IllegalStateException("Expected player owner thread");
             var form = request.content();
             var input = (ViewContent.TextInput) form.inputs().getFirst();
             var title = form.title();
@@ -89,21 +92,28 @@ final class PaperAnvil implements Renderer<Player, ItemStack> {
             var draft = request.drafts().get(input.id());
             Bukkit.getPluginManager().registerEvents(this, plugin);
             gui = new AnvilGUI.Builder().plugin(plugin)
+                .mainThreadExecutor(scheduler.executor(request.player()))
                 .jsonTitle(GsonComponentSerializer.gson().serialize(title))
                 .text(draft instanceof String value && input.accepts(value) ? value : input.initial())
-                .onClick((slot, snapshot) -> {
-                    if (disposed || submitting || slot != AnvilGUI.Slot.OUTPUT) return List.of();
+                .onClickAsync((slot, snapshot) -> {
+                    if (submitting || slot != AnvilGUI.Slot.OUTPUT || !ownsInventory()) return CompletableFuture.completedFuture(List.of());
                     var value = snapshot.getText();
-                    if (!input.accepts(value) || value.isBlank() || value.chars().anyMatch(Character::isISOControl)) return List.of();
-                    submitting = true;
-                    schedule(ActionIntent.SUBMIT, Map.of(input.id(), value));
-                    return List.of(AnvilGUI.ResponseAction.close());
+                    if (!input.accepts(value) || value.isBlank() || value.chars().anyMatch(Character::isISOControl)) {
+                        return CompletableFuture.completedFuture(List.of());
+                    }
+                    // Finish the inventory click transaction before closing the owned menu.
+                    return scheduler.next(request.player(), () -> {}).thenApply(ignored -> List.of((anvil, player) -> {
+                        if (!ownsInventory() || !current.test(request)) return;
+                        submitting = true;
+                        anvil.closeInventory();
+                        schedule(ActionIntent.SUBMIT, Map.of(input.id(), value));
+                    }));
                 }).open(request.player());
         }
 
         @EventHandler
         public void closed(InventoryCloseEvent event) {
-            if (disposed || gui == null || !event.getInventory().equals(gui.getInventory())) return;
+            if (event.getPlayer() != request.player() || disposed || gui == null || !event.getInventory().equals(gui.getInventory())) return;
             if (!submitting && event.getReason() == InventoryCloseEvent.Reason.PLAYER) {
                 schedule(ActionIntent.CANCEL, Map.of());
             }
@@ -118,15 +128,21 @@ final class PaperAnvil implements Renderer<Player, ItemStack> {
             });
         }
 
+        private boolean ownsInventory() {
+            return scheduler.owns(request.player()) && !disposed && gui != null
+                && request.player().getOpenInventory().getTopInventory().equals(gui.getInventory());
+        }
+
         @Override
         public boolean editing() { return !disposed; }
 
         @Override
         public void dispose() {
             if (disposed) return;
+            boolean close = ownsInventory();
             disposed = true;
             HandlerList.unregisterAll(this);
-            if (gui != null && request.player().getOpenInventory().getTopInventory().equals(gui.getInventory())) gui.closeInventory();
+            if (close) gui.closeInventory();
         }
     }
 }

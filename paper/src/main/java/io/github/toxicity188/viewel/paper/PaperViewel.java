@@ -376,7 +376,8 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
         var providers = new HashMap<>(rendererProviders);
         providers.put("native", settings -> PaperDialogRenderers.NATIVE);
         providers.put("canvas", settings -> new PaperDialogRenderers.Canvas((Presentation.Canvas<Player>) settings, style));
-        providers.put("anvil", settings -> PaperAnvil.compile(plugin, scheduler, style, (Presentation.Extension<Player>) settings));
+        providers.put("anvil", settings -> PaperAnvil.compile(plugin, scheduler, style, (Presentation.Extension<Player>) settings,
+            request -> !closed && session(request.player()).filter(s -> s.id().equals(request.sessionId()) && s.revision() == request.revision()).isPresent()));
         return Map.copyOf(providers);
     }
 
@@ -547,7 +548,14 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
             else {
                 session.cancelTask.run();
                 session.detach();
-                if (plugin.isEnabled()) scheduler.next(session.entity, () -> session.end(ViewLifecycle.Reason.ENGINE_CLOSE));
+                if (plugin.isEnabled()) {
+                    try {
+                        scheduler.next(session.entity, () -> session.end(ViewLifecycle.Reason.ENGINE_CLOSE));
+                    } catch (java.util.concurrent.RejectedExecutionException retired) {
+                        // Logical state is detached. A retired owner cannot dispose an inventory.
+                        plugin.getLogger().fine("Session owner unavailable during shutdown: " + session.id);
+                    }
+                }
             }
         }
         HandlerList.unregisterAll(this);

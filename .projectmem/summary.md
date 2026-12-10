@@ -22,7 +22,7 @@ Viewel compiles reusable text-and-button views and presents them as native Paper
 
 ## Decisions
 - Stage 1 compiles typed declarations through the engine registry and routes Native, Canvas, and extension callbacks through the existing owner-thread session. [paper/src/main/java/io/github/toxicity188/viewel/paper/PaperViewel.java]
-- Active Paper and Folia sessions each use one player-entity timer. The AnvilGUI capability falls back to Native on Folia. Standalone ZIP metadata targets official Minecraft releases independently of renderer support. [paper/]
+- An explicit anvil renderer uses the embedded upstream wrapper and a FoliaLib player executor. Paper 26.4 and Folia 26.3 support was observed. Invalid anvil forms or adapter failures are errors. Entity timers and standalone resource pack target contracts are unchanged. [paper/src/main/java/io/github/toxicity188/viewel/paper/PaperAnvil.java]
 
 ## Notes
 - gotcha: gaml 1.0.0 requires @YamlNullable on optional record components and rejects serializing the active adapter value under a second type as a cycle. [api/src/main/java/io/github/toxicity188/viewel/ViewelGaml.java]
@@ -36,6 +36,7 @@ Viewel compiles reusable text-and-button views and presents them as native Paper
 - `9.9.3`
 - `1.0.0`
 - `docs/design-comparison/anvil-26.4-en.jpg`
+- `26.3`
 
 ## Open questions
 - None logged yet.
