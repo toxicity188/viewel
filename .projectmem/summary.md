@@ -8,6 +8,7 @@ Viewel compiles reusable text-and-button views and presents them as native Paper
 ## Recent issues
 - [OPEN] #0004 Isolated Windows client exited in nvoglv64.dll after successful 26.4 E2E and resource-pack reload checks [verification/mctest] (open)
   - Partial attempt: Relaunched the isolated client. Korean seven-route E2E and real failed-download recovery passed. Underlying native driver crash remains undiagnosed.
+- [DONE] #0010 Public API Javadoc lacks record component and method contracts; Javadoc emits missing comment and tag warnings. [api/src/main/java/io/github/toxicity188/viewel] (fixed)
 - [DONE] #0009 Canvas source node round-trip fails in gaml 1.0.0 for the flattened widget adapter [api/src/main/java/io/github/toxicity188/viewel/definition/ViewelGaml.java] (fixed)
 - [DONE] #0008 Typed declaration port first build failed on PowerShell UTF-8 BOM and compiler initialization insertion [api/src/main/java/io/github/toxicity188/viewel/ViewDefinition.java] (fixed)
 - [DONE] #0007 Stage 1 baseline: wrapper cannot download Gradle 9.9.3 in sandbox and MCTest endpoints are disconnected [gradle/wrapper/gradle-wrapper.properties] (fixed)

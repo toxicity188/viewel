@@ -1,111 +1,121 @@
 package io.github.toxicity188.viewel.definition;
 
-import io.github.toxicity188.viewel.internal.CanvasCompiler;
-import io.github.toxicity188.viewel.layout.CanvasLayout;
-import io.github.toxicity188.viewel.view.ViewTemplate;
-
+import io.github.toxicity188.gaml.Gaml;
 import io.github.toxicity188.gaml.GamlBuilder;
-import io.github.toxicity188.gaml.annotation.YamlNullable;
 import io.github.toxicity188.gaml.adapter.DeserializationContext;
 import io.github.toxicity188.gaml.adapter.SerializationContext;
 import io.github.toxicity188.gaml.adapter.TypeAdapter;
+import io.github.toxicity188.gaml.annotation.YamlNullable;
 import io.github.toxicity188.gaml.reflect.TypeToken;
 import io.github.toxicity188.gaml.tree.YamlElement;
 import io.github.toxicity188.gaml.tree.YamlMapping;
 import io.github.toxicity188.gaml.tree.YamlScalar;
+import io.github.toxicity188.viewel.internal.CanvasCompiler;
+import io.github.toxicity188.viewel.layout.CanvasLayout;
+import io.github.toxicity188.viewel.view.ViewTemplate;
+import org.jetbrains.annotations.ApiStatus;
 
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
 
 import static io.github.toxicity188.viewel.definition.ViewDefinition.*;
 
-/** Registers Gaml codecs for the version-one declaration schema. */
+/**
+ * Registers Gaml codecs for the version-one declaration schema.
+ *
+ * @since 1.0.0
+ */
 public final class ViewelGaml {
-    private ViewelGaml() {}
+    private ViewelGaml() {
+    }
+
     // Gaml tracks the active object across adapter calls, even when the requested type changes.
-    private static final io.github.toxicity188.gaml.Gaml VARIANTS = registerDefinitions(new GamlBuilder()).create();
+    private static final Gaml VARIANTS = registerDefinitions(new GamlBuilder()).create();
 
     /**
      * Registers declaration adapters and enables strict record binding.
      *
      * @param builder builder to configure
      * @return the supplied builder
+     * @since 1.0.0
      */
     public static GamlBuilder registerDefinitions(GamlBuilder builder) {
-        var bodies = Map.<String,Class<? extends Body>>of("text", Text.class, "item", ItemBody.class,
-                "include", Include.class, "repeat", Repeat.class, "animation", Animation.class);
-        var inputs = Map.<String,Class<? extends Input>>of("text", TextInput.class, "boolean", BooleanInput.class,
-                "number-range", NumberInput.class, "single-option", ChoiceInput.class);
-        var actions = Map.<String,Class<? extends Action>>of("submit", Submit.class, "sequence", Sequence.class,
-                "set-state", SetState.class, "remove-state", RemoveState.class, "push", Push.class, "replace", Replace.class,
-                "callback", Callback.class, "message", Message.class, "sound", Sound.class);
+        var bodies = Map.<String, Class<? extends Body>>of("text", Text.class, "item", ItemBody.class,
+            "include", Include.class, "repeat", Repeat.class, "animation", Animation.class);
+        var inputs = Map.<String, Class<? extends Input>>of("text", TextInput.class, "boolean", BooleanInput.class,
+            "number-range", NumberInput.class, "single-option", ChoiceInput.class);
+        var actions = Map.<String, Class<? extends Action>>of("submit", Submit.class, "sequence", Sequence.class,
+            "set-state", SetState.class, "remove-state", RemoveState.class, "push", Push.class, "replace", Replace.class,
+            "callback", Callback.class, "message", Message.class, "sound", Sound.class);
         return builder.failOnUnknownProperties()
-                .registerTypeAdapter(Body.class, tagged(bodies))
-                .registerTypeAdapter(Input.class, tagged(inputs))
-                .registerDeserializer(Action.class, (node, type, context) -> {
-                    var fields = node.asMapping();
-                    var tag = tag(fields);
-                    if (actions.containsKey(tag)) return readTagged(fields, actions.get(tag), context);
-                    var simple = Simple.fromWireName(tag);
-                    if (simple == null) return new Extension(readProvider(node, false));
-                    if (fields.size() != 1) throw new IllegalArgumentException("Unexpected fields for " + tag);
-                    return simple;
-                })
-                .registerSerializer(Action.class, (value, type, context) -> switch (value) {
-                    case Simple simple -> withTag(new YamlMapping(), wire(simple));
-                    case Extension extension -> writeProvider(extension.provider());
-                    default -> writeTagged(value, actions, context);
-                })
-                .registerDeserializer(Button.class, (node, type, context) -> node.asMapping().contains("preset")
-                        ? context.deserialize(node, PresetButton.class) : context.deserialize(node, ActionButton.class))
-                .registerSerializer(Button.class, (value, type, context) -> VARIANTS.toYamlTree(value, value.getClass()))
-                .registerDeserializer(TextValue.class, (node, type, context) -> node instanceof YamlScalar
-                        ? new Literal(context.deserialize(node, String.class)) : context.deserialize(node, Reference.class))
-                .registerSerializer(TextValue.class, (value, type, context) -> switch (value) {
-                    case Literal literal -> new YamlScalar(literal.value());
-                    case Reference reference -> VARIANTS.toYamlTree(reference, Reference.class);
-                })
-                .registerDeserializer(Provider.class, (node, type, context) -> readProvider(node, true))
-                .registerSerializer(Provider.class, (value, type, context) -> writeProvider(value))
-                .registerDeserializer(Item.class, (node, type, context) -> {
-                    node.asMapping();
-                    return new Item(readProvider(node, true));
-                })
-                .registerSerializer(Item.class, (value, type, context) -> writeProvider(value.provider()))
-                .registerDeserializer(Scalar.class, (node, type, context) -> new Scalar(node.asScalar().value()))
-                .registerSerializer(Scalar.class, (value, type, context) -> context.serialize(value.value(), value.value().getClass()))
-                .registerDeserializer(CanvasDefinition.Node.class, (node, type, context) -> node.asMapping().contains("children")
-                        ? context.deserialize(node, CanvasDefinition.Group.class) : readWidget(node.asMapping(), context))
-                .registerSerializer(CanvasDefinition.Node.class, (value, type, context) -> value instanceof CanvasDefinition.Widget widget
-                        ? writeWidget(widget) : VARIANTS.toYamlTree(value, value.getClass()))
-                .registerSerializer(CanvasLayout.class, (value, type, context) -> CanvasCodec.encode(value))
-                .registerDeserializer(CanvasLayout.class, (node, type, context) -> {
-                    var scene = node.asMapping().deepCopy();
-                    var theme = scene.remove("theme");
-                    return CanvasCompiler.compile(context.deserialize(scene, CanvasDefinition.class),
-                            theme == null ? "rpg" : theme.asScalar().asString());
-                });
+            .registerTypeAdapter(Body.class, tagged(bodies))
+            .registerTypeAdapter(Input.class, tagged(inputs))
+            .registerDeserializer(Action.class, (node, type, context) -> {
+                var fields = node.asMapping();
+                var tag = tag(fields);
+                if (actions.containsKey(tag)) return readTagged(fields, actions.get(tag), context);
+                var simple = Simple.fromWireName(tag);
+                if (simple == null) return new Extension(readProvider(node, false));
+                if (fields.size() != 1) throw new IllegalArgumentException("Unexpected fields for " + tag);
+                return simple;
+            })
+            .registerSerializer(Action.class, (value, type, context) -> switch (value) {
+                case Simple simple -> withTag(new YamlMapping(), wire(simple));
+                case Extension extension -> writeProvider(extension.provider());
+                default -> writeTagged(value, actions, context);
+            })
+            .registerDeserializer(Button.class, (node, type, context) -> node.asMapping().contains("preset")
+                ? context.deserialize(node, PresetButton.class) : context.deserialize(node, ActionButton.class))
+            .registerSerializer(Button.class, (value, type, context) -> VARIANTS.toYamlTree(value, value.getClass()))
+            .registerDeserializer(TextValue.class, (node, type, context) -> node instanceof YamlScalar
+                ? new Literal(context.deserialize(node, String.class)) : context.deserialize(node, Reference.class))
+            .registerSerializer(TextValue.class, (value, type, context) -> switch (value) {
+                case Literal literal -> new YamlScalar(literal.value());
+                case Reference reference -> VARIANTS.toYamlTree(reference, Reference.class);
+            })
+            .registerDeserializer(Provider.class, (node, type, context) -> readProvider(node, true))
+            .registerSerializer(Provider.class, (value, type, context) -> writeProvider(value))
+            .registerDeserializer(Item.class, (node, type, context) -> {
+                node.asMapping();
+                return new Item(readProvider(node, true));
+            })
+            .registerSerializer(Item.class, (value, type, context) -> writeProvider(value.provider()))
+            .registerDeserializer(Scalar.class, (node, type, context) -> new Scalar(node.asScalar().value()))
+            .registerSerializer(Scalar.class, (value, type, context) -> context.serialize(value.value(), value.value().getClass()))
+            .registerDeserializer(CanvasDefinition.Node.class, (node, type, context) -> node.asMapping().contains("children")
+                ? context.deserialize(node, CanvasDefinition.Group.class) : readWidget(node.asMapping(), context))
+            .registerSerializer(CanvasDefinition.Node.class, (value, type, context) -> value instanceof CanvasDefinition.Widget widget
+                ? writeWidget(widget) : VARIANTS.toYamlTree(value, value.getClass()))
+            .registerSerializer(CanvasLayout.class, (value, type, context) -> CanvasCodec.encode(value))
+            .registerDeserializer(CanvasLayout.class, (node, type, context) -> {
+                var scene = node.asMapping().deepCopy();
+                var theme = scene.remove("theme");
+                return CanvasCompiler.compile(context.deserialize(scene, CanvasDefinition.class),
+                    theme == null ? "rpg" : theme.asScalar().asString());
+            });
     }
 
     /**
      * Decodes a template using the same configured compiler as direct view parsing.
      *
-     * @param builder builder to configure
+     * @param builder  builder to configure
      * @param compiler configured compiler, such as an engine's parse method
-     * @param token exact generic template type
-     * @param <P> player type
-     * @param <I> item type
+     * @param token    exact generic template type
+     * @param <P>      player type
+     * @param <I>      item type
      * @return the supplied builder
+     * @since 1.0.0
      */
-    public static <P,I> GamlBuilder registerTemplates(GamlBuilder builder, Function<ViewDefinition,ViewTemplate<P,I>> compiler,
-                                                     TypeToken<ViewTemplate<P,I>> token) {
+    public static <P, I> GamlBuilder registerTemplates(GamlBuilder builder, Function<ViewDefinition, ViewTemplate<P, I>> compiler,
+                                                       TypeToken<ViewTemplate<P, I>> token) {
         return builder.registerDeserializer(token, (node, type, context) ->
-                compiler.apply(context.deserialize(node, ViewDefinition.class)));
+            compiler.apply(context.deserialize(node, ViewDefinition.class)));
     }
 
-    private static <T> TypeAdapter<T> tagged(Map<String,Class<? extends T>> types) {
+    private static <T> TypeAdapter<T> tagged(Map<String, Class<? extends T>> types) {
         return new TypeAdapter<>() {
             @Override
             public T read(YamlElement node, DeserializationContext context) {
@@ -129,14 +139,14 @@ public final class ViewelGaml {
         return context.deserialize(payload, type);
     }
 
-    private static <T> YamlElement writeTagged(T value, Map<String,Class<? extends T>> types, SerializationContext context) {
+    private static <T> YamlElement writeTagged(T value, Map<String, Class<? extends T>> types, SerializationContext context) {
         var tag = types.entrySet().stream().filter(entry -> entry.getValue() == value.getClass())
-                .findFirst().orElseThrow().getKey();
+            .findFirst().orElseThrow().getKey();
         return withTag(VARIANTS.toYamlTree(value, value.getClass()).asMapping(), tag);
     }
 
-    private static final java.util.Set<String> PLACEMENT = java.util.Set.of(
-            "id", "x", "y", "width", "height", "margin", "anchor", "visible", "align");
+    private static final Set<String> PLACEMENT = Set.of(
+        "id", "x", "y", "width", "height", "margin", "anchor", "visible", "align");
 
     private static CanvasDefinition.Widget readWidget(YamlMapping fields, DeserializationContext context) {
         String type = tag(fields);
@@ -144,12 +154,13 @@ public final class ViewelGaml {
         var placement = new YamlMapping();
         for (var key : PLACEMENT) {
             var value = projectionFields.remove(key);
-            if (value != null) placement.put(key, value);
+            if (value != null) {
+                placement.put(key, value);
+            }
         }
         CanvasDefinition.Projection projection;
         switch (type) {
-            case "button", "icon-button", "checkbox", "tab" ->
-                    projection = context.deserialize(projectionFields, CanvasDefinition.Action.class);
+            case "button", "icon-button", "checkbox", "tab" -> projection = context.deserialize(projectionFields, CanvasDefinition.Action.class);
             default -> {
                 projectionFields.remove("type");
                 var shape = switch (type) {
@@ -166,27 +177,44 @@ public final class ViewelGaml {
         }
         var geometry = context.<WidgetPlacement>deserialize(placement, WidgetPlacement.class);
         return new CanvasDefinition.Widget(geometry.id(), geometry.x(), geometry.y(), geometry.width(), geometry.height(),
-                geometry.margin(), geometry.anchor(), geometry.visible(), geometry.align(), projection);
+            geometry.margin(), geometry.anchor(), geometry.visible(), geometry.align(), projection);
     }
 
-    @org.jetbrains.annotations.ApiStatus.Internal
-    public record WidgetPlacement(@YamlNullable String id,
-                                  @YamlNullable Integer x,
-                                  @YamlNullable Integer y,
-                                  @YamlNullable Integer width,
-                                  @YamlNullable Integer height,
-                                  @YamlNullable Integer margin,
-                                  @YamlNullable String anchor,
-                                  @YamlNullable String visible,
-                                  @YamlNullable String align) {}
+    /**
+     * Common Canvas geometry fields used by the flattened YAML widget codec.
+     *
+     * @param id      optional element ID
+     * @param x       optional horizontal offset
+     * @param y       optional vertical offset
+     * @param width   optional width override
+     * @param height  optional height override
+     * @param margin  optional outer inset
+     * @param anchor  optional container anchor
+     * @param visible optional visibility context key
+     * @param align   optional horizontal ink alignment
+     * @since 1.0.0
+     */
+    @ApiStatus.Internal
+    public record WidgetPlacement(
+        @YamlNullable String id,
+        @YamlNullable Integer x,
+        @YamlNullable Integer y,
+        @YamlNullable Integer width,
+        @YamlNullable Integer height,
+        @YamlNullable Integer margin,
+        @YamlNullable String anchor,
+        @YamlNullable String visible,
+        @YamlNullable String align
+    ) {
+    }
 
     private static YamlMapping writeWidget(CanvasDefinition.Widget widget) {
         var placement = new WidgetPlacement(widget.id(), widget.x(), widget.y(), widget.width(), widget.height(),
-                widget.margin(), widget.anchor(), widget.visible(), widget.align());
+            widget.margin(), widget.anchor(), widget.visible(), widget.align());
         var mapping = VARIANTS.toYamlTree(placement, WidgetPlacement.class).asMapping();
         var projection = widget.projection();
         VARIANTS.toYamlTree(projection, projection.getClass()).asMapping().forEach(entry ->
-                mapping.put(entry.getKey(), entry.getValue().deepCopy()));
+            mapping.put(entry.getKey(), entry.getValue().deepCopy()));
         var type = switch (projection) {
             case CanvasDefinition.Action action -> action.type();
             case CanvasDefinition.Text ignored -> "text";

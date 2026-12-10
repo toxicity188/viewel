@@ -1,195 +1,325 @@
 package io.github.toxicity188.viewel.paper;
 
+import io.github.toxicity188.lexel.context.Context;
 import io.github.toxicity188.viewel.layout.CanvasLayout;
 import io.github.toxicity188.viewel.view.ViewContent;
-
-import io.github.toxicity188.lexel.context.Context;
 import io.papermc.paper.registry.data.dialog.body.DialogBody;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
+import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+
 import java.util.*;
 import java.util.function.*;
 
-/** Host-owned font mapping for a specific pack revision. No network or file IO in rendering. */
-public record PaperCanvas(String revision,Predicate<Player> applied,Function<String,Component> sprite,IntFunction<Component> space,
-                          Function<ItemStack,Component> itemIcon,ToIntFunction<Component> iconAdvance,BiFunction<ItemStack,Integer,Component> sizedItemIcon, String theme) {
-    public PaperCanvas(String revision, Predicate<Player> applied, Function<String,Component> sprite, IntFunction<Component> space,
-                       Function<ItemStack,Component> itemIcon, ToIntFunction<Component> iconAdvance,
-                       BiFunction<ItemStack,Integer,Component> sizedItemIcon) {
+/**
+ * Host-owned font mapping for a specific pack revision. No network or file IO in rendering.
+ *
+ * @param revision      callback generation or resource-pack revision
+ * @param applied       predicate for the player having applied this exact pack revision
+ * @param sprite        sprite lookup for the registered pack
+ * @param space         function that encodes signed horizontal advances
+ * @param itemIcon      renderer of an item's glyph component
+ * @param iconAdvance   measurement of an icon's horizontal advance
+ * @param sizedItemIcon renderer of an item icon at a requested height
+ * @param theme         registered theme identifier
+ * @since 1.0.0
+ */
+public record PaperCanvas(
+    String revision,
+    Predicate<Player> applied,
+    Function<String, Component> sprite,
+    IntFunction<Component> space,
+    Function<ItemStack, Component> itemIcon,
+    ToIntFunction<Component> iconAdvance,
+    BiFunction<ItemStack, Integer, Component> sizedItemIcon,
+    String theme
+) {
+    /**
+     * Creates a revision-scoped mapping for the RPG theme.
+     *
+     * @param revision      callback generation or resource-pack revision
+     * @param applied       predicate for the player having applied this exact pack revision
+     * @param sprite        sprite lookup for the registered pack
+     * @param space         function that encodes signed horizontal advances
+     * @param itemIcon      renderer of an item's glyph component
+     * @param iconAdvance   measurement of an icon's horizontal advance
+     * @param sizedItemIcon renderer of an item icon at a requested height
+     * @since 1.0.0
+     */
+    public PaperCanvas(String revision, Predicate<Player> applied, Function<String, Component> sprite, IntFunction<Component> space,
+                       Function<ItemStack, Component> itemIcon, ToIntFunction<Component> iconAdvance,
+                       BiFunction<ItemStack, Integer, Component> sizedItemIcon) {
         this(revision, applied, sprite, space, itemIcon, iconAdvance, sizedItemIcon, "rpg");
     }
-    public PaperCanvas(String revision,Predicate<Player> applied,Function<String,Component> sprite,IntFunction<Component> space,
-                       Function<ItemStack,Component> itemIcon,ToIntFunction<Component> iconAdvance) {
-        this(revision,applied,sprite,space,itemIcon,iconAdvance,(item,height)->itemIcon.apply(item));
+
+    /**
+     * Creates an RPG pack mapping using the same item icon at all requested sizes.
+     *
+     * @param revision    callback generation or resource-pack revision
+     * @param applied     predicate for the player having applied this exact pack revision
+     * @param sprite      sprite lookup for the registered pack
+     * @param space       function that encodes signed horizontal advances
+     * @param itemIcon    renderer of an item's glyph component
+     * @param iconAdvance measurement of an icon's horizontal advance
+     * @since 1.0.0
+     */
+    public PaperCanvas(String revision, Predicate<Player> applied, Function<String, Component> sprite, IntFunction<Component> space,
+                       Function<ItemStack, Component> itemIcon, ToIntFunction<Component> iconAdvance) {
+        this(revision, applied, sprite, space, itemIcon, iconAdvance, (item, height) -> itemIcon.apply(item));
     }
+
+    /**
+     * Creates a revision-scoped mapping from Canvas primitives to pack glyphs.
+     *
+     * @param revision      callback generation or resource-pack revision
+     * @param applied       predicate for the player having applied this exact pack revision
+     * @param sprite        sprite lookup for the registered pack
+     * @param space         function that encodes signed horizontal advances
+     * @param itemIcon      renderer of an item's glyph component
+     * @param iconAdvance   measurement of an icon's horizontal advance
+     * @param sizedItemIcon renderer of an item icon at a requested height
+     * @param theme         registered theme identifier
+     * @since 1.0.0
+     */
     public PaperCanvas {
         if (Objects.requireNonNull(theme).isBlank()) throw new IllegalArgumentException("Empty Canvas theme");
-        Objects.requireNonNull(revision); Objects.requireNonNull(applied);
-        Objects.requireNonNull(sprite); Objects.requireNonNull(space); Objects.requireNonNull(itemIcon); Objects.requireNonNull(iconAdvance); Objects.requireNonNull(sizedItemIcon);
+        Objects.requireNonNull(revision);
+        Objects.requireNonNull(applied);
+        Objects.requireNonNull(sprite);
+        Objects.requireNonNull(space);
+        Objects.requireNonNull(itemIcon);
+        Objects.requireNonNull(iconAdvance);
+        Objects.requireNonNull(sizedItemIcon);
     }
-    List<DialogBody> paint(CanvasLayout layout,ViewContent<Player,ItemStack> view,Context context,IntFunction<ClickEvent> bind,Function<String,Component> caption) {
-        if(!layout.elements().isEmpty()) return List.of(scene(layout,view,context,bind,caption));
-        var body=new ArrayList<DialogBody>();
-        int width=layout.width();
-        var brass=TextColor.color(0xe2c189);
+
+    List<DialogBody> paint(CanvasLayout layout, ViewContent<Player, ItemStack> view, Context context, IntFunction<ClickEvent> bind, Function<String, Component> caption) {
+        if (!layout.elements().isEmpty()) return List.of(scene(layout, view, context, bind, caption));
+        var body = new ArrayList<DialogBody>();
+        int width = layout.width();
+        var brass = TextColor.color(0xe2c189);
         body.add(DialogBody.plainMessage(Component.empty().append(sprite.apply("panel")).append(Component.text("  ")).append(view.title().colorIfAbsent(brass))
-                .append(Component.text("  ")).append(sprite.apply("panel")),width));
-        for(var element:view.body()) {
-            Component line=switch(element) {
+            .append(Component.text("  ")).append(sprite.apply("panel")), width));
+        for (var element : view.body()) {
+            Component line = switch (element) {
                 case ViewContent.Text<ItemStack> t -> t.component().colorIfAbsent(TextColor.color(0xffedcf));
                 case ViewContent.Item<ItemStack> i -> {
-                    var owned=i.value().clone();
-                    if(owned.isEmpty()) throw new IllegalArgumentException("Empty item body");
+                    var owned = i.value().clone();
+                    if (owned.isEmpty()) throw new IllegalArgumentException("Empty item body");
                     yield Component.empty().append(itemIcon.apply(owned)).append(Component.text("  ")).append(owned.displayName())
-                            .append(owned.getAmount()>1?Component.text(" ×"+owned.getAmount()):Component.empty())
-                            .hoverEvent(owned.asHoverEvent());
+                        .append(owned.getAmount() > 1 ? Component.text(" ×" + owned.getAmount()) : Component.empty())
+                        .hoverEvent(owned.asHoverEvent());
                 }
             };
-            body.add(DialogBody.plainMessage(line,width));
+            body.add(DialogBody.plainMessage(line, width));
         }
-        for(int start=0;start<view.buttons().size();start+=layout.columns()) {
-            var row=Component.text();
-            for(int index=start;index<Math.min(start+layout.columns(),view.buttons().size());index++) {
-                var button=view.buttons().get(index);
-                if(index>start) row.append(Component.text("    "));
-                var face=Component.text().append(sprite.apply("button")).append(Component.text(" "))
-                        .append(button.label().colorIfAbsent(brass)).append(Component.text(" ")).append(sprite.apply("button")).build()
-                        .clickEvent(bind.apply(index)).hoverEvent(HoverEvent.showText(button.tooltip()==null?button.label():button.tooltip()));
+        for (int start = 0; start < view.buttons().size(); start += layout.columns()) {
+            var row = Component.text();
+            for (int index = start; index < Math.min(start + layout.columns(), view.buttons().size()); index++) {
+                var button = view.buttons().get(index);
+                if (index > start) {
+                    row.append(Component.text("    "));
+                }
+                var face = Component.text().append(sprite.apply("button")).append(Component.text(" "))
+                    .append(button.label().colorIfAbsent(brass)).append(Component.text(" ")).append(sprite.apply("button")).build()
+                    .clickEvent(bind.apply(index)).hoverEvent(HoverEvent.showText(button.tooltip() == null ? button.label() : button.tooltip()));
                 row.append(face);
             }
-            body.add(DialogBody.plainMessage(row.build(),width));
+            body.add(DialogBody.plainMessage(row.build(), width));
         }
         return List.copyOf(body);
     }
-    private record Run(int x,int width,Component component) {}
-    /** Optional revision-scoped lookup for precompiled display sizes and button skins. */
-    public interface SpriteCatalog extends Function<String,Component> {
+
+    private record Run(
+        int x,
+        int width,
+        Component component
+    ) {
+    }
+
+    /**
+     * Optional revision-scoped lookup for precompiled display sizes and button skins.
+     *
+     * @since 1.0.0
+     */
+    public interface SpriteCatalog extends Function<String, Component> {
+        /**
+         * Checks whether an exact sprite is present in the pack mapping.
+         *
+         * @param name sprite ID
+         * @return whether the sprite is present
+         * @since 1.0.0
+         */
         boolean contains(String name);
-        default Component atHeight(String name,int height) {
-            String variant=name+"_"+height;
-            return apply(contains(variant)?variant:name);
+
+        /**
+         * Selects an available height-specific sprite or the base sprite.
+         *
+         * @param name   base sprite ID
+         * @param height desired height in GUI pixels
+         * @return the chosen sprite component
+         * @since 1.0.0
+         */
+        default Component atHeight(String name, int height) {
+            String variant = name + "_" + height;
+            return apply(contains(variant) ? variant : name);
         }
     }
-    private static final Set<Integer> FITTED=Set.of(79,88,102,104,154,157,159);
-    private static final int[] ASCII={4,2,4,6,6,6,6,2,4,4,4,6,2,6,2,6,6,6,6,6,6,6,6,6,6,6,2,2,5,6,5,6,7,6,6,6,6,6,6,6,6,4,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,4,6,4,6,6,3,6,6,6,6,6,5,6,6,2,6,5,3,6,6,6,6,6,6,6,4,6,6,6,6,6,6,4,2,4,7};
-    private static int measure(Component text) { return measure(text,false); }
-    private static int measure(Component text,boolean parentBold) {
-        var bold=text.decoration(net.kyori.adventure.text.format.TextDecoration.BOLD);
-        boolean active=bold==net.kyori.adventure.text.format.TextDecoration.State.TRUE || (bold==net.kyori.adventure.text.format.TextDecoration.State.NOT_SET && parentBold);
-        String content=text instanceof net.kyori.adventure.text.TextComponent literal ? literal.content() :
-                net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(text.children(List.of()));
-        int width=content.codePoints().map(cp->(cp>=32 && cp<=126?ASCII[cp-32]:cp>=0xac00 && cp<=0xd7a3?9:6)+(active?1:0)).sum();
-        for(var child:text.children()) width+=measure(child,active);
+
+    private static final Set<Integer> FITTED = Set.of(79, 88, 102, 104, 154, 157, 159);
+    private static final int[] ASCII = {4, 2, 4, 6, 6, 6, 6, 2, 4, 4, 4, 6, 2, 6, 2, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 2, 2, 5, 6, 5, 6, 7, 6, 6, 6, 6, 6, 6, 6, 6, 4, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 4, 6, 4, 6, 6, 3, 6, 6, 6, 6, 6, 5, 6, 6, 2, 6, 5, 3, 6, 6, 6, 6, 6, 6, 6, 4, 6, 6, 6, 6, 6, 6, 4, 2, 4, 7};
+
+    private static int measure(Component text) {
+        return measure(text, false);
+    }
+
+    private static int measure(Component text, boolean parentBold) {
+        var bold = text.decoration(net.kyori.adventure.text.format.TextDecoration.BOLD);
+        boolean active = bold == net.kyori.adventure.text.format.TextDecoration.State.TRUE || (bold == net.kyori.adventure.text.format.TextDecoration.State.NOT_SET && parentBold);
+        String content = text instanceof net.kyori.adventure.text.TextComponent literal ? literal.content() :
+            net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(text.children(List.of()));
+        int width = content.codePoints().map(cp -> (cp >= 32 && cp <= 126 ? ASCII[cp - 32] : cp >= 0xac00 && cp <= 0xd7a3 ? 9 : 6) + (active ? 1 : 0)).sum();
+        for (var child : text.children()) {
+            width += measure(child, active);
+        }
         return width;
     }
-    private DialogBody scene(CanvasLayout layout,ViewContent<Player,ItemStack> view,Context context,IntFunction<ClickEvent> bind,Function<String,Component> caption) {
-        var lines=new TreeMap<Integer,List<Run>>();
-        for(var e:layout.elements()) {
-            if(!e.shown(context)) continue;
-            var r=e.bounds();
+
+    private DialogBody scene(CanvasLayout layout, ViewContent<Player, ItemStack> view, Context context, IntFunction<ClickEvent> bind, Function<String, Component> caption) {
+        var lines = new TreeMap<Integer, List<Run>>();
+        for (var e : layout.elements()) {
+            if (!e.shown(context)) continue;
+            var r = e.bounds();
             Component face;
             int advance;
-            if(e instanceof CanvasLayout.Action action) {
-                if(action.buttonIndex()>=view.buttons().size()) continue;
-                var button=view.buttons().get(action.buttonIndex());
-                boolean enabled=action.active(context);
-                var style=enabled?(action.kind()==CanvasLayout.ActionKind.BUTTON && "danger".equals(action.sprite())?"danger":"button"):"disabled";
-                if(enabled && action.selectedKey()!=null && Boolean.TRUE.equals(context.get(action.selectedKey()))) style="selected";
-                var click=enabled?bind.apply(action.buttonIndex()):null;
-                for(int dy=0;dy<r.height();dy+=9) {
-                    boolean fitted=r.height()==18 && (sprite instanceof SpriteCatalog catalog ?
-                            catalog.contains(style+"_face_"+r.width()) && catalog.contains("hit_"+r.width()) : FITTED.contains(r.width()));
-                    var skin=fitted ? Component.empty().append(sprite.apply((dy==0?style+"_face_":"hit_")+r.width())).append(space.apply(-1)) : tile(style,r.width());
-                    var strip=Component.text().append(skin);
-                    if(dy==(r.height()/18)*9) {
-                        var label=button.label(); int labelWidth=measure(label);
-                        if(action.kind()==CanvasLayout.ActionKind.ICON_BUTTON && action.sprite()!=null) {
-                            var icon=sprite.apply(action.sprite());
-                            label=Component.empty().append(icon).append(space.apply(2)).append(label);
-                            labelWidth+=iconAdvance.applyAsInt(icon)+2;
-                        } else if(action.kind()==CanvasLayout.ActionKind.CHECKBOX) {
-                            String prefix=style.equals("selected")?"[x] ":"[ ] ";
-                            label=Component.text(prefix).append(label);
-                            labelWidth+=measure(Component.text(prefix));
+            if (e instanceof CanvasLayout.Action action) {
+                if (action.buttonIndex() >= view.buttons().size()) continue;
+                var button = view.buttons().get(action.buttonIndex());
+                boolean enabled = action.active(context);
+                var style = enabled ? (action.kind() == CanvasLayout.ActionKind.BUTTON && "danger".equals(action.sprite()) ? "danger" : "button") : "disabled";
+                if (enabled && action.selectedKey() != null && Boolean.TRUE.equals(context.get(action.selectedKey()))) {
+                    style = "selected";
+                }
+                var click = enabled ? bind.apply(action.buttonIndex()) : null;
+                for (int dy = 0; dy < r.height(); dy += 9) {
+                    boolean fitted = r.height() == 18 && (sprite instanceof SpriteCatalog catalog ?
+                        catalog.contains(style + "_face_" + r.width()) && catalog.contains("hit_" + r.width()) : FITTED.contains(r.width()));
+                    var skin = fitted ? Component.empty().append(sprite.apply((dy == 0 ? style + "_face_" : "hit_") + r.width())).append(space.apply(-1)) : tile(style, r.width());
+                    var strip = Component.text().append(skin);
+                    if (dy == (r.height() / 18) * 9) {
+                        var label = button.label();
+                        int labelWidth = measure(label);
+                        if (action.kind() == CanvasLayout.ActionKind.ICON_BUTTON && action.sprite() != null) {
+                            var icon = sprite.apply(action.sprite());
+                            label = Component.empty().append(icon).append(space.apply(2)).append(label);
+                            labelWidth += iconAdvance.applyAsInt(icon) + 2;
+                        } else if (action.kind() == CanvasLayout.ActionKind.CHECKBOX) {
+                            String prefix = style.equals("selected") ? "[x] " : "[ ] ";
+                            label = Component.text(prefix).append(label);
+                            labelWidth += measure(Component.text(prefix));
                         }
-                        if(labelWidth>r.width()-4) { label=Component.text("…"); labelWidth=6; }
-                        int lead=(r.width()-labelWidth)/2;
-                        strip.append(space.apply(lead-r.width())).append(label.colorIfAbsent(TextColor.color(0xffe9bb)))
-                                .append(space.apply(r.width()-lead-labelWidth));
+                        if (labelWidth > r.width() - 4) {
+                            label = Component.text("…");
+                            labelWidth = 6;
+                        }
+                        int lead = (r.width() - labelWidth) / 2;
+                        strip.append(space.apply(lead - r.width())).append(label.colorIfAbsent(TextColor.color(0xffe9bb)))
+                            .append(space.apply(r.width() - lead - labelWidth));
                     }
-                    add(lines,r.y()+dy,new Run(r.x(),r.width(),strip.build().clickEvent(click)
-                            .hoverEvent(HoverEvent.showText(button.tooltip()==null?button.label():button.tooltip()))));
+                    add(lines, r.y() + dy, new Run(r.x(), r.width(), strip.build().clickEvent(click)
+                        .hoverEvent(HoverEvent.showText(button.tooltip() == null ? button.label() : button.tooltip()))));
                 }
                 continue;
             }
-            switch(e) {
+            switch (e) {
                 case CanvasLayout.Panel panel -> {
-                    face=panel.sprite()==null ? Component.empty().append(sprite.apply("journal_left")).append(space.apply(-1))
-                            .append(sprite.apply("journal_right")) : sprite.apply(panel.sprite());
-                    advance=panel.sprite()==null ? 353 : iconAdvance.applyAsInt(face);
+                    face = panel.sprite() == null ? Component.empty().append(sprite.apply("journal_left")).append(space.apply(-1))
+                        .append(sprite.apply("journal_right")) : sprite.apply(panel.sprite());
+                    advance = panel.sprite() == null ? 353 : iconAdvance.applyAsInt(face);
                 }
-                case CanvasLayout.Image image -> { String name=image.sprite(); face=sprite instanceof SpriteCatalog catalog?catalog.atHeight(name,r.height()):sprite.apply(name); advance=iconAdvance.applyAsInt(face); }
-                case CanvasLayout.Spacer ignored -> { continue; }
+                case CanvasLayout.Image image -> {
+                    String name = image.sprite();
+                    face = sprite instanceof SpriteCatalog catalog ? catalog.atHeight(name, r.height()) : sprite.apply(name);
+                    advance = iconAdvance.applyAsInt(face);
+                }
+                case CanvasLayout.Spacer ignored -> {
+                    continue;
+                }
                 case CanvasLayout.Progress progress -> {
-                    var n=context.get(progress.progressKey(),Number.class);
-                    int fill=n==null?0:(int)Math.round(r.width()*Math.clamp(n.doubleValue(),0,1));
-                    face=Component.empty().append(tile(progress.sprite()==null?"progress":progress.sprite(),fill)).append(tile("track",r.width()-fill)); advance=r.width();
+                    var n = context.get(progress.progressKey(), Number.class);
+                    int fill = n == null ? 0 : (int) Math.round(r.width() * Math.clamp(n.doubleValue(), 0, 1));
+                    face = Component.empty().append(tile(progress.sprite() == null ? "progress" : progress.sprite(), fill)).append(tile("track", r.width() - fill));
+                    advance = r.width();
                 }
                 case CanvasLayout.ItemSlot slot -> {
-                    if(slot.bodyIndex()>=view.body().size() || !(view.body().get(slot.bodyIndex()) instanceof ViewContent.Item<ItemStack> item)) continue;
-                    var stack=item.value();
-                    if(stack.isEmpty()) throw new IllegalArgumentException("Empty item body");
-                    var count=stack.getAmount()>1?Component.text(" ×"+stack.getAmount()):Component.empty();
-                    var owned=stack.clone();
-                    var icon=sizedItemIcon.apply(owned,r.height());
-                    int available=Math.max(1,r.width()-measure(count));
-                    int ink=Math.max(1,iconAdvance.applyAsInt(icon)-1);
-                    if(ink>available) {
-                        int fitHeight=Math.max(1,(int)((long)r.height()*available/ink));
-                        icon=sizedItemIcon.apply(owned,fitHeight);
+                    if (slot.bodyIndex() >= view.body().size() || !(view.body().get(slot.bodyIndex()) instanceof ViewContent.Item<ItemStack> item)) continue;
+                    var stack = item.value();
+                    if (stack.isEmpty()) throw new IllegalArgumentException("Empty item body");
+                    var count = stack.getAmount() > 1 ? Component.text(" ×" + stack.getAmount()) : Component.empty();
+                    var owned = stack.clone();
+                    var icon = sizedItemIcon.apply(owned, r.height());
+                    int available = Math.max(1, r.width() - measure(count));
+                    int ink = Math.max(1, iconAdvance.applyAsInt(icon) - 1);
+                    if (ink > available) {
+                        int fitHeight = Math.max(1, (int) ((long) r.height() * available / ink));
+                        icon = sizedItemIcon.apply(owned, fitHeight);
                     }
-                    face=Component.empty().append(icon).append(count).hoverEvent(stack.asHoverEvent());
-                    advance=iconAdvance.applyAsInt(icon)+measure(count);
+                    face = Component.empty().append(icon).append(count).hoverEvent(stack.asHoverEvent());
+                    advance = iconAdvance.applyAsInt(icon) + measure(count);
                 }
                 case CanvasLayout.Text text -> {
                     if (text.source() instanceof CanvasLayout.Caption named) {
                         face = named.key().equals("title") ? view.title() : caption.apply(named.key());
                     } else if (text.source() instanceof CanvasLayout.BodyText body && body.bodyIndex() < view.body().size()
-                            && view.body().get(body.bodyIndex()) instanceof ViewContent.Text<ItemStack> line) {
+                        && view.body().get(body.bodyIndex()) instanceof ViewContent.Text<ItemStack> line) {
                         face = line.component();
-                    } else continue;
-                    advance=measure(face);
-                    if(advance>r.width()) { face=Component.text("…").hoverEvent(HoverEvent.showText(face)); advance=6; }
-                    face=face.colorIfAbsent(TextColor.color(0xffe9d4));
+                    } else {
+                        continue;
+                    }
+                    advance = measure(face);
+                    if (advance > r.width()) {
+                        face = Component.text("…").hoverEvent(HoverEvent.showText(face));
+                        advance = 6;
+                    }
+                    face = face.colorIfAbsent(TextColor.color(0xffe9d4));
                 }
                 case CanvasLayout.Action ignored -> throw new IllegalStateException("Unexpected action");
             }
-            int offset=switch(e.placement().alignment()) {case END -> r.width()-advance; case CENTER -> (r.width()-advance)/2; case START -> 0;};
-            add(lines,r.y(),new Run(r.x()+Math.max(0,offset),advance,face));
+            int offset = switch (e.placement().alignment()) {
+                case END -> r.width() - advance;
+                case CENTER -> (r.width() - advance) / 2;
+                case START -> 0;
+            };
+            add(lines, r.y(), new Run(r.x() + Math.max(0, offset), advance, face));
         }
-        var page=Component.text().shadowColor(net.kyori.adventure.text.format.ShadowColor.none());
-        for(int y=0;y<layout.height();y+=9) {
-            if(y!=0) page.append(Component.newline());
-            int cursor=0;
-            for(var run:lines.getOrDefault(y,List.of())) {
-                page.append(space.apply(run.x-cursor)).append(run.component);
-                cursor=run.x+run.width;
+        var page = Component.text().shadowColor(net.kyori.adventure.text.format.ShadowColor.none());
+        for (int y = 0; y < layout.height(); y += 9) {
+            if (y != 0) {
+                page.append(Component.newline());
             }
-            page.append(space.apply(layout.width()-cursor));
+            int cursor = 0;
+            for (var run : lines.getOrDefault(y, List.of())) {
+                page.append(space.apply(run.x - cursor)).append(run.component);
+                cursor = run.x + run.width;
+            }
+            page.append(space.apply(layout.width() - cursor));
         }
-        return DialogBody.plainMessage(page.build(),Math.min(1024,layout.width()+128));
+        return DialogBody.plainMessage(page.build(), Math.min(1024, layout.width() + 128));
     }
-    private static void add(Map<Integer,List<Run>> rows,int y,Run run) {
-        rows.computeIfAbsent(y,ignored->new ArrayList<>()).add(run);
+
+    private static void add(Map<Integer, List<Run>> rows, int y, Run run) {
+        rows.computeIfAbsent(y, ignored -> new ArrayList<>()).add(run);
     }
-    private Component tile(String name,int width) {
-        var out=Component.text();
-        for(int size=128;size>0;size/=2) while(width>=size) {
-            out.append(sprite.apply(name+"_"+size)).append(space.apply(-1)); width-=size;
+
+    private Component tile(String name, int width) {
+        var out = Component.text();
+        for (int size = 128; size > 0; size /= 2) {
+            while (width >= size) {
+                out.append(sprite.apply(name + "_" + size)).append(space.apply(-1));
+                width -= size;
+            }
         }
         return out.build();
     }

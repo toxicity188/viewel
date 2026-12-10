@@ -1,11 +1,27 @@
 package io.github.toxicity188.viewel.action;
 
-/** Controls whether the displayed form is validated before executing a button. */
+/**
+ * Controls whether the displayed form is validated before executing a button.
+ *
+ * @since 1.0.0
+ */
 public enum ActionIntent {
-    /** Executes without reading the form. */
+    /**
+     * Executes without reading the form.
+     *
+     * @since 1.0.0
+     */
     NORMAL,
-    /** Validates all declared fields before executing. */
+    /**
+     * Validates all declared fields before executing.
+     *
+     * @since 1.0.0
+     */
     SUBMIT,
-    /** Discards unsubmitted input and executes the cancellation action. */
+    /**
+     * Discards unsubmitted input and executes the cancellation action.
+     *
+     * @since 1.0.0
+     */
     CANCEL
 }

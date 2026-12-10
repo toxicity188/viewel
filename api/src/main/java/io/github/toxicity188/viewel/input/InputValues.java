@@ -7,11 +7,25 @@ import java.util.Optional;
  * Immutable validated values associated with one submission.
  *
  * @param values declared field IDs and immutable string, boolean or float values
+ * @since 1.0.0
  */
-public record InputValues(Map<String,Object> values) {
-    /** Empty submission for actions that do not read the form. */
+public record InputValues(
+    Map<String, Object> values
+) {
+    /**
+     * Empty submission for actions that do not read the form.
+     *
+     * @since 1.0.0
+     */
     public static final InputValues EMPTY = new InputValues(Map.of());
 
+    /**
+     * Snapshots the validated values of one submission.
+     *
+     * @param values field IDs and immutable values accepted by the input API
+     * @throws IllegalArgumentException if a value has an unsupported input type
+     * @since 1.0.0
+     */
     public InputValues {
         values = Map.copyOf(values);
         if (values.values().stream().anyMatch(value -> !(value instanceof String || value instanceof Boolean || value instanceof Float))) {
@@ -22,11 +36,12 @@ public record InputValues(Map<String,Object> values) {
     /**
      * Reads the field using its declared Java type.
      *
-     * @param id field ID
+     * @param id   field ID
      * @param type expected type
-     * @param <T> expected value type
+     * @param <T>  expected value type
      * @return empty if the field was absent
      * @throws ClassCastException if the field has another type
+     * @since 1.0.0
      */
     public <T> Optional<T> get(String id, Class<T> type) {
         return Optional.ofNullable(values.get(id)).map(type::cast);

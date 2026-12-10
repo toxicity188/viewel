@@ -1,4 +1,6 @@
-plugins { id("viewel.publication") }
+plugins {
+    id("viewel.publication")
+}
 dependencies {
     api(libs.itemel.asProvider())
     api(libs.lexel.asProvider())
@@ -8,4 +10,6 @@ dependencies {
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
-tasks.withType<JavaCompile>().configureEach { options.release.set(21) }
+tasks.withType<JavaCompile>().configureEach {
+    options.release.set(21)
+}

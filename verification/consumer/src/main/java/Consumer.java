@@ -7,7 +7,9 @@ import io.github.toxicity188.viewel.definition.ViewelGaml;
 import io.github.toxicity188.viewel.pack.BitmapFont;
 import io.github.toxicity188.viewel.view.ViewBuilder;
 
-/** Verifies public dependency exposure through the local verification repository. */
+/**
+ * Verifies public dependency exposure through the local verification repository.
+ */
 public final class Consumer {
     public static void main(String[] args) {
         if (BitmapFont.space(-9).length() != 2) throw new AssertionError("Missing pack compiler");
@@ -15,9 +17,9 @@ public final class Consumer {
         var bundle = binder.fromYaml("config-version: 1\nviews: {profile: {title: Profile}}", ViewBundle.class);
         if (!bundle.views().containsKey("profile")) throw new AssertionError("Missing bundled view");
         var lexel = Lexel.<String>builder().create();
-        var view = new ViewBuilder<String,String>(lexel.parse("Profile"))
-                .button(lexel.parse("Close"), ActionIntent.CANCEL, action -> action.session().close())
-                .build();
+        var view = new ViewBuilder<String, String>(lexel.parse("Profile"))
+            .button(lexel.parse("Close"), ActionIntent.CANCEL, action -> action.session().close())
+            .build();
         if (view.render("player", Context.empty()).buttons().getFirst().intent() != ActionIntent.CANCEL) {
             throw new AssertionError("Missing cancel intent");
         }

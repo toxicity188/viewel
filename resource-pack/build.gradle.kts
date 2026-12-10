@@ -1,5 +1,9 @@
-plugins { id("viewel.publication") }
-tasks.withType<JavaCompile>().configureEach { options.release.set(21) }
+plugins {
+    id("viewel.publication")
+}
+tasks.withType<JavaCompile>().configureEach {
+    options.release.set(21)
+}
 dependencies {
     api(libs.gaml)
     testImplementation(platform(libs.junit))

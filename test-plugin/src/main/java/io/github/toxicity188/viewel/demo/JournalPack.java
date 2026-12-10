@@ -1,7 +1,10 @@
 package io.github.toxicity188.viewel.demo;
 
 import com.sun.net.httpserver.HttpServer;
-import io.github.toxicity188.viewel.pack.*;
+import io.github.toxicity188.viewel.pack.AssetCatalog;
+import io.github.toxicity188.viewel.pack.BitmapFont;
+import io.github.toxicity188.viewel.pack.NineSlice;
+import io.github.toxicity188.viewel.pack.ResourcePack;
 import io.papermc.paper.dialog.Dialog;
 import io.papermc.paper.registry.data.dialog.DialogBase;
 import io.papermc.paper.registry.data.dialog.body.DialogBody;
@@ -12,172 +15,233 @@ import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
-import org.bukkit.event.*;
-import org.bukkit.event.player.*;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.HandlerList;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerResourcePackStatusEvent;
 import org.bukkit.plugin.java.JavaPlugin;
-import javax.imageio.ImageIO;
-import java.io.*;
-import java.net.*;
+
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.*;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.*;
 
-/** Local development pack host. Each request serves the same immutable archive. */
+/**
+ * Local development pack host. Each request serves the same immutable archive.
+ */
 final class JournalPack implements Listener, AutoCloseable {
-    private static final List<String> SKINS=List.of("alex","ari","efe","kai","makena","noor","steve","sunny","zuri");
+    private static final List<String> SKINS = List.of("alex", "ari", "efe", "kai", "makena", "noor", "steve", "sunny", "zuri");
     final HttpServer server;
-    final String hash,url;
+    final String hash, url;
     final UUID id;
     final BitmapFont.Result catalog;
-    private final Map<String,Component> symbols=new HashMap<>();
-    private final Map<Integer,Component> spaces=new HashMap<>();
-    final Set<UUID> ready=new HashSet<>();
+    private final Map<String, Component> symbols = new HashMap<>();
+    private final Map<Integer, Component> spaces = new HashMap<>();
+    final Set<UUID> ready = new HashSet<>();
     final JavaPlugin plugin;
+
     JournalPack(JavaPlugin plugin) throws IOException {
-        this.plugin=plugin;
-        Map<String,BitmapFont.Sprite> sprites;
-        var root=plugin.getDataFolder().toPath().resolve("journal");
-        var gaml=AssetCatalog.register(new io.github.toxicity188.gaml.GamlBuilder()).create();
-        if(Files.isDirectory(root)) {
-            try(var in=Files.newBufferedReader(root.resolve("assets.yml"))) {
-                sprites=Objects.requireNonNull(gaml.fromYaml(in,AssetCatalog.class)).load(root);
+        this.plugin = plugin;
+        Map<String, BitmapFont.Sprite> sprites;
+        var root = plugin.getDataFolder().toPath().resolve("journal");
+        var gaml = AssetCatalog.register(new io.github.toxicity188.gaml.GamlBuilder()).create();
+        if (Files.isDirectory(root)) {
+            try (var in = Files.newBufferedReader(root.resolve("assets.yml"))) {
+                sprites = Objects.requireNonNull(gaml.fromYaml(in, AssetCatalog.class)).load(root);
             }
-        } else try(var in=new InputStreamReader(Objects.requireNonNull(plugin.getResource("journal/assets.yml")),StandardCharsets.UTF_8)) {
-            sprites=Objects.requireNonNull(gaml.fromYaml(in,AssetCatalog.class)).load(path->plugin.getResource("journal/"+path));
+        } else {
+            try (var in = new InputStreamReader(Objects.requireNonNull(plugin.getResource("journal/assets.yml")), StandardCharsets.UTF_8)) {
+                sprites = Objects.requireNonNull(gaml.fromYaml(in, AssetCatalog.class)).load(path -> plugin.getResource("journal/" + path));
+            }
         }
-        if(!sprites.keySet().containsAll(Set.of("panel","button","disabled","selected","progress","track","armor","attack","health","timer","empty","gem","slot","head")))
+        if (!sprites.keySet().containsAll(Set.of("panel", "button", "disabled", "selected", "progress", "track", "armor", "attack", "health", "timer", "empty", "gem", "slot", "head"))) {
             throw new IllegalArgumentException("Missing RPG skin sprite");
-        var plates=new TreeMap<String,BitmapFont.Sprite>();
-        var panel=NineSlice.tile(sprites.get("panel").image(),2,352,224);
-        plates.put("journal_left",new BitmapFont.Sprite(0xe200,panel.getSubimage(0,0,176,224)));
-        plates.put("journal_right",new BitmapFont.Sprite(0xe201,panel.getSubimage(176,0,176,224)));
-        int plateCode=0xe300;
-        for(int width:new int[]{79,88,102,104,154,157,159}) {
-            for(var skin:List.of("button","selected","disabled","danger")) {
-                var image=NineSlice.tile(sprites.get(skin).image(),5,width,18);
-                plates.put(skin+"_face_"+width,new BitmapFont.Sprite(plateCode++,image));
+        }
+        var plates = new TreeMap<String, BitmapFont.Sprite>();
+        var panel = NineSlice.tile(sprites.get("panel").image(), 2, 352, 224);
+        plates.put("journal_left", new BitmapFont.Sprite(0xe200, panel.getSubimage(0, 0, 176, 224)));
+        plates.put("journal_right", new BitmapFont.Sprite(0xe201, panel.getSubimage(176, 0, 176, 224)));
+        int plateCode = 0xe300;
+        for (int width : new int[]{79, 88, 102, 104, 154, 157, 159}) {
+            for (var skin : List.of("button", "selected", "disabled", "danger")) {
+                var image = NineSlice.tile(sprites.get(skin).image(), 5, width, 18);
+                plates.put(skin + "_face_" + width, new BitmapFont.Sprite(plateCode++, image));
             }
-            var hit=new java.awt.image.BufferedImage(width,9,java.awt.image.BufferedImage.TYPE_INT_ARGB);
-            for(int y=0;y<9;y++) for(int x=0;x<width;x++) hit.setRGB(x,y,0x01ffffff);
-            plates.put("hit_"+width,new BitmapFont.Sprite(plateCode++,hit));
+            var hit = new java.awt.image.BufferedImage(width, 9, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+            for (int y = 0; y < 9; y++) {
+                for (int x = 0; x < width; x++) {
+                    hit.setRGB(x, y, 0x01ffffff);
+                }
+            }
+            plates.put("hit_" + width, new BitmapFont.Sprite(plateCode++, hit));
         }
-        for(int width:new int[]{1,2,4,8,16,32,64,128}) {
-            for(int idx=0;idx<7;idx++) {
-                String skin=List.of("button","disabled","selected","progress","track","healthbar","experience").get(idx);
-                var image=NineSlice.tile(sprites.get(skin).image(),width<4?0:1,width,8);
-                plates.put(skin+"_"+width,new BitmapFont.Sprite(0xe210+idx*8+Integer.numberOfTrailingZeros(width),image));
+        for (int width : new int[]{1, 2, 4, 8, 16, 32, 64, 128}) {
+            for (int idx = 0; idx < 7; idx++) {
+                String skin = List.of("button", "disabled", "selected", "progress", "track", "healthbar", "experience").get(idx);
+                var image = NineSlice.tile(sprites.get(skin).image(), width < 4 ? 0 : 1, width, 8);
+                plates.put(skin + "_" + width, new BitmapFont.Sprite(0xe210 + idx * 8 + Integer.numberOfTrailingZeros(width), image));
             }
         }
-        var compiled=BitmapFont.compileCatalog("viewel",sprites);
-        var portraits=new TreeMap<String,BitmapFont.SheetGlyph>();
-        for(int i=0;i<18;i++) {
-            String file="minecraft:entity/player/"+(i<9?"slim/":"wide/")+SKINS.get(i%9)+".png";
-            portraits.put("portrait_"+i,new BitmapFont.SheetGlyph(file,8,8,1,1,0xe710+i,52,7,8,8));
+        var compiled = BitmapFont.compileCatalog("viewel", sprites);
+        var portraits = new TreeMap<String, BitmapFont.SheetGlyph>();
+        for (int i = 0; i < 18; i++) {
+            String file = "minecraft:entity/player/" + (i < 9 ? "slim/" : "wide/") + SKINS.get(i % 9) + ".png";
+            portraits.put("portrait_" + i, new BitmapFont.SheetGlyph(file, 8, 8, 1, 1, 0xe710 + i, 52, 7, 8, 8));
         }
-        catalog=BitmapFont.referenceCells("viewel",BitmapFont.plates("viewel",compiled,plates),portraits);
-        catalog.glyphs().forEach((name,g)->symbols.put(name,Component.text(g.text()).font(Key.key("viewel:journal"))));
-        var target=switch(Bukkit.getMinecraftVersion()) {
+        catalog = BitmapFont.referenceCells("viewel", BitmapFont.plates("viewel", compiled, plates), portraits);
+        catalog.glyphs().forEach((name, g) -> symbols.put(name, Component.text(g.text()).font(Key.key("viewel:journal"))));
+        var target = switch (Bukkit.getMinecraftVersion()) {
             case "26.4" -> ResourcePack.Target.MC_26_4;
             case "26.3" -> ResourcePack.Target.MC_26_3;
             default -> throw new IOException("Unsupported journal pack target");
         };
-        var bytes=catalog.pack().zip(target);
-        hash=ResourcePack.sha1(bytes);
-        id=UUID.nameUUIDFromBytes(hash.getBytes(StandardCharsets.US_ASCII));
-        var directory=Files.createDirectories(plugin.getDataFolder().toPath());
-        var temp=Files.createTempFile(directory,"journal-",".tmp");
+        var bytes = catalog.pack().zip(target);
+        hash = ResourcePack.sha1(bytes);
+        id = UUID.nameUUIDFromBytes(hash.getBytes(StandardCharsets.US_ASCII));
+        var directory = Files.createDirectories(plugin.getDataFolder().toPath());
+        var temp = Files.createTempFile(directory, "journal-", ".tmp");
         try {
-            Files.write(temp,bytes);
-            Files.move(temp,directory.resolve(hash+".zip"),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
-        } finally { Files.deleteIfExists(temp); }
-        server=HttpServer.create(new InetSocketAddress("127.0.0.1",0),8);
-        String path="/"+hash+".zip";
-        server.createContext(path,exchange -> {
-            try(exchange) {
+            Files.write(temp, bytes);
+            Files.move(temp, directory.resolve(hash + ".zip"), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } finally {
+            Files.deleteIfExists(temp);
+        }
+        server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 8);
+        String path = "/" + hash + ".zip";
+        server.createContext(path, exchange -> {
+            try (exchange) {
                 if (!exchange.getRequestMethod().equals("GET") || !path.equals(exchange.getRequestURI().toString())) {
-                    exchange.sendResponseHeaders(404,-1); return;
+                    exchange.sendResponseHeaders(404, -1);
+                    return;
                 }
-                exchange.getResponseHeaders().set("Content-Type","application/zip");
-                exchange.sendResponseHeaders(200,bytes.length); exchange.getResponseBody().write(bytes);
+                exchange.getResponseHeaders().set("Content-Type", "application/zip");
+                exchange.sendResponseHeaders(200, bytes.length);
+                exchange.getResponseBody().write(bytes);
             }
         });
         server.start();
-        url="http://127.0.0.1:"+server.getAddress().getPort()+path;
-        Bukkit.getPluginManager().registerEvents(this,plugin);
-        plugin.getLogger().info("Journal pack "+hash+" ("+bytes.length+" bytes), "+url);
+        url = "http://127.0.0.1:" + server.getAddress().getPort() + path;
+        Bukkit.getPluginManager().registerEvents(this, plugin);
+        plugin.getLogger().info("Journal pack " + hash + " (" + bytes.length + " bytes), " + url);
     }
+
     void offer(Player p) {
         ready.remove(p.getUniqueId());
-        p.addResourcePack(id,url,HexFormat.of().parseHex(hash),"Viewel RPG journal",false);
+        p.addResourcePack(id, url, HexFormat.of().parseHex(hash), "Viewel RPG journal", false);
     }
-    /** Offers an unserved loopback path for the real failed-download fallback check. */
+
+    /**
+     * Offers an unserved loopback path for the real failed-download fallback check.
+     */
     void offerMissing(Player p) {
         ready.remove(p.getUniqueId());
-        p.addResourcePack(id,url+".missing",new byte[20],"Viewel failed-download test",false);
+        p.addResourcePack(id, url + ".missing", new byte[20], "Viewel failed-download test", false);
     }
-    @EventHandler public void status(PlayerResourcePackStatusEvent e) {
+
+    @EventHandler
+    public void status(PlayerResourcePackStatusEvent e) {
         if (!id.equals(e.getID())) return;
-        if(e.getStatus()==PlayerResourcePackStatusEvent.Status.SUCCESSFULLY_LOADED) ready.add(e.getPlayer().getUniqueId());
-        else ready.remove(e.getPlayer().getUniqueId());
-        plugin.getLogger().info("Journal pack "+e.getPlayer().getName()+" "+e.getStatus()+" "+hash);
+        if (e.getStatus() == PlayerResourcePackStatusEvent.Status.SUCCESSFULLY_LOADED) {
+            ready.add(e.getPlayer().getUniqueId());
+        } else {
+            ready.remove(e.getPlayer().getUniqueId());
+        }
+        plugin.getLogger().info("Journal pack " + e.getPlayer().getName() + " " + e.getStatus() + " " + hash);
     }
-    @EventHandler public void quit(PlayerQuitEvent e) { ready.remove(e.getPlayer().getUniqueId()); }
-    Component glyph(String name) { return Objects.requireNonNull(symbols.get(name),"Unknown journal sprite: "+name); }
+
+    @EventHandler
+    public void quit(PlayerQuitEvent e) {
+        ready.remove(e.getPlayer().getUniqueId());
+    }
+
+    Component glyph(String name) {
+        return Objects.requireNonNull(symbols.get(name), "Unknown journal sprite: " + name);
+    }
+
     io.github.toxicity188.viewel.paper.PaperCanvas style() {
-        var advances=new HashMap<String,Integer>();
-        catalog.glyphs().values().forEach(glyph->advances.put(glyph.text(),glyph.advance()));
-        var largeIcons=new HashMap<String,Component>();
-        catalog.glyphs().forEach((name,g)->{int split=name.lastIndexOf('_'); if(split>0) {
-            var source=catalog.glyphs().get(name.substring(0,split)); if(source!=null) largeIcons.put(source.text()+name.substring(split),glyph(name));
-        }});
-        java.util.function.Function<org.bukkit.inventory.ItemStack,Component> resolver=item -> {
-            if(item.getItemMeta() instanceof org.bukkit.inventory.meta.SkullMeta head && head.getOwningPlayer()!=null)
+        var advances = new HashMap<String, Integer>();
+        catalog.glyphs().values().forEach(glyph -> advances.put(glyph.text(), glyph.advance()));
+        var largeIcons = new HashMap<String, Component>();
+        catalog.glyphs().forEach((name, g) -> {
+            int split = name.lastIndexOf('_');
+            if (split > 0) {
+                var source = catalog.glyphs().get(name.substring(0, split));
+                if (source != null) {
+                    largeIcons.put(source.text() + name.substring(split), glyph(name));
+                }
+            }
+        });
+        java.util.function.Function<org.bukkit.inventory.ItemStack, Component> resolver = item -> {
+            if (item.getItemMeta() instanceof org.bukkit.inventory.meta.SkullMeta head && head.getOwningPlayer() != null) {
                 return Component.object(net.kyori.adventure.text.object.ObjectContents.playerHead(head.getOwningPlayer().getUniqueId()));
-            return glyph(switch(item.getType()) {
-            case PLAYER_HEAD -> "head";
-            case DIAMOND_SWORD -> "attack";
-            case DIAMOND_CHESTPLATE, LEATHER_HELMET -> "armor";
-            case DIAMOND -> "gem";
-            case EMERALD, GOLD_INGOT, QUARTZ -> "gem";
-            case AMETHYST_SHARD -> "timer";
-            case GRAY_STAINED_GLASS_PANE -> "empty";
-            default -> "slot";
-        }); };
-        return new io.github.toxicity188.viewel.paper.PaperCanvas(hash,p -> ready.contains(p.getUniqueId()),new io.github.toxicity188.viewel.paper.PaperCanvas.SpriteCatalog() {
-                    public boolean contains(String name) { return symbols.containsKey(name); }
-                    public Component apply(String name) { return glyph(name); }
-                },
-                px -> spaces.computeIfAbsent(px,n->Component.text(BitmapFont.space(n)).font(Key.key("viewel:journal"))),resolver,
-                icon->icon instanceof net.kyori.adventure.text.TextComponent text ? advances.get(text.content()) : 9,
-                (item,height)->{
-                    if(height==52 && item.getItemMeta() instanceof org.bukkit.inventory.meta.SkullMeta head && head.getOwningPlayer()!=null) {
-                        var profile=head.getPlayerProfile();
-                        if(profile!=null && !profile.hasTextures())
-                            return glyph("portrait_"+Math.floorMod(head.getOwningPlayer().getUniqueId().hashCode(),18));
+            }
+            return glyph(switch (item.getType()) {
+                case PLAYER_HEAD -> "head";
+                case DIAMOND_SWORD -> "attack";
+                case DIAMOND_CHESTPLATE, LEATHER_HELMET -> "armor";
+                case DIAMOND -> "gem";
+                case EMERALD, GOLD_INGOT, QUARTZ -> "gem";
+                case AMETHYST_SHARD -> "timer";
+                case GRAY_STAINED_GLASS_PANE -> "empty";
+                default -> "slot";
+            });
+        };
+        return new io.github.toxicity188.viewel.paper.PaperCanvas(hash, p -> ready.contains(p.getUniqueId()), new io.github.toxicity188.viewel.paper.PaperCanvas.SpriteCatalog() {
+            public boolean contains(String name) {
+                return symbols.containsKey(name);
+            }
+
+            public Component apply(String name) {
+                return glyph(name);
+            }
+        },
+            px -> spaces.computeIfAbsent(px, n -> Component.text(BitmapFont.space(n)).font(Key.key("viewel:journal"))), resolver,
+            icon -> icon instanceof net.kyori.adventure.text.TextComponent text ? advances.get(text.content()) : 9,
+            (item, height) -> {
+                if (height == 52 && item.getItemMeta() instanceof org.bukkit.inventory.meta.SkullMeta head && head.getOwningPlayer() != null) {
+                    var profile = head.getPlayerProfile();
+                    if (profile != null && !profile.hasTextures()) {
+                        return glyph("portrait_" + Math.floorMod(head.getOwningPlayer().getUniqueId().hashCode(), 18));
                     }
-                    var icon=resolver.apply(item);
-                    if(icon instanceof net.kyori.adventure.text.TextComponent text) {
-                        var large=largeIcons.get(text.content()+"_"+height);
-                        if(large!=null) return large;
-                    }
-                    return icon;
-                });
+                }
+                var icon = resolver.apply(item);
+                if (icon instanceof net.kyori.adventure.text.TextComponent text) {
+                    var large = largeIcons.get(text.content() + "_" + height);
+                    if (large != null) return large;
+                }
+                return icon;
+            });
     }
+
     void probe(Player p) {
-        if (!ready.contains(p.getUniqueId())) { p.sendPlainMessage("Pack not ready"); return; }
-        var owner=p.getUniqueId();
-        var body=new ArrayList<DialogBody>();
-        for(int i=0;i<2;i++) {
-            int index=i;
-            var icon=glyph(i==0?"attack":"armor").hoverEvent(HoverEvent.showText(Component.text("Probe "+i)))
-                    .clickEvent(ClickEvent.callback(audience -> {
-                        if(audience instanceof Player sender && sender.getUniqueId().equals(owner) && ready.contains(sender.getUniqueId()))
-                            plugin.getLogger().info("Glyph probe callback "+index+" "+sender.getName());
-                    }));
-            var offset=Component.text(BitmapFont.space(i==0?-30:30)).font(Key.key("viewel:journal"));
-            body.add(DialogBody.plainMessage(offset.append(icon).append(Component.text(BitmapFont.space(i==0?30:-30)).font(Key.key("viewel:journal"))),200));
+        if (!ready.contains(p.getUniqueId())) {
+            p.sendPlainMessage("Pack not ready");
+            return;
+        }
+        var owner = p.getUniqueId();
+        var body = new ArrayList<DialogBody>();
+        for (int i = 0; i < 2; i++) {
+            int index = i;
+            var icon = glyph(i == 0 ? "attack" : "armor").hoverEvent(HoverEvent.showText(Component.text("Probe " + i)))
+                .clickEvent(ClickEvent.callback(audience -> {
+                    if (audience instanceof Player sender && sender.getUniqueId().equals(owner) && ready.contains(sender.getUniqueId())) {
+                        plugin.getLogger().info("Glyph probe callback " + index + " " + sender.getName());
+                    }
+                }));
+            var offset = Component.text(BitmapFont.space(i == 0 ? -30 : 30)).font(Key.key("viewel:journal"));
+            body.add(DialogBody.plainMessage(offset.append(icon).append(Component.text(BitmapFont.space(i == 0 ? 30 : -30)).font(Key.key("viewel:journal"))), 200));
         }
         p.showDialog(Dialog.create(factory -> factory.empty().base(DialogBase.builder(Component.text("Glyph probe")).body(body).build()).type(DialogType.notice())));
     }
-    @Override public void close() { HandlerList.unregisterAll(this); ready.clear(); server.stop(0); }
+
+    @Override
+    public void close() {
+        HandlerList.unregisterAll(this);
+        ready.clear();
+        server.stop(0);
+    }
 }

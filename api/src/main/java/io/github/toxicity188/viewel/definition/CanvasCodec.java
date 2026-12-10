@@ -8,23 +8,24 @@ import io.github.toxicity188.viewel.layout.CanvasLayout;
 import java.util.Locale;
 
 final class CanvasCodec {
-    private CanvasCodec() {}
+    private CanvasCodec() {
+    }
 
     static YamlMapping encode(CanvasLayout layout) {
-        var scene=new YamlMapping();
-        scene.put("width",new YamlScalar(layout.width()));
-        scene.put("height",new YamlScalar(layout.height()));
-        scene.put("columns",new YamlScalar(layout.columns()));
-        scene.put("theme",new YamlScalar(layout.theme()));
-        var elements=new YamlSequence();
-        for(var element:layout.elements()) {
-            var node=new YamlMapping();
-            node.put("id",new YamlScalar(element.id()));
-            var rect=element.bounds();
-            node.put("x",new YamlScalar(rect.x()));
-            node.put("y",new YamlScalar(rect.y()));
-            node.put("width",new YamlScalar(rect.width()));
-            node.put("height",new YamlScalar(rect.height()));
+        var scene = new YamlMapping();
+        scene.put("width", new YamlScalar(layout.width()));
+        scene.put("height", new YamlScalar(layout.height()));
+        scene.put("columns", new YamlScalar(layout.columns()));
+        scene.put("theme", new YamlScalar(layout.theme()));
+        var elements = new YamlSequence();
+        for (var element : layout.elements()) {
+            var node = new YamlMapping();
+            node.put("id", new YamlScalar(element.id()));
+            var rect = element.bounds();
+            node.put("x", new YamlScalar(rect.x()));
+            node.put("y", new YamlScalar(rect.y()));
+            node.put("width", new YamlScalar(rect.width()));
+            node.put("height", new YamlScalar(rect.height()));
             var type = switch (element) {
                 case CanvasLayout.Action action -> {
                     node.put("index", new YamlScalar(action.buttonIndex()));
@@ -66,14 +67,17 @@ final class CanvasCodec {
             optional(node, "visible", element.placement().visibleKey());
             elements.add(node);
         }
-        scene.put("elements",elements);
+        scene.put("elements", elements);
         return scene;
     }
+
     private static String wire(Enum<?> value) {
         return value.name().toLowerCase(Locale.ROOT).replace('_', '-');
     }
 
     private static void optional(YamlMapping mapping, String key, String value) {
-        if (value != null) mapping.put(key, new YamlScalar(value));
+        if (value != null) {
+            mapping.put(key, new YamlScalar(value));
+        }
     }
 }

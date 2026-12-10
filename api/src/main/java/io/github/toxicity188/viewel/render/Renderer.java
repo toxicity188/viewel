@@ -1,8 +1,7 @@
 package io.github.toxicity188.viewel.render;
 
-import io.github.toxicity188.viewel.view.ViewContent;
-
 import io.github.toxicity188.lexel.context.Context;
+import io.github.toxicity188.viewel.view.ViewContent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
@@ -14,75 +13,126 @@ import java.util.function.Predicate;
  *
  * @param <P> player type
  * @param <I> item type
+ * @since 1.0.0
  */
-public interface Renderer<P,I> {
+public interface Renderer<P, I> {
     /**
      * Checks whether the current content can be shown. The engine falls back to native when this returns false.
      *
-     * @param player current owner
+     * @param player  current owner
      * @param content logical content to present
      * @return whether presentation is available
+     * @since 1.0.0
      */
-    default boolean available(P player, ViewContent<P,I> content) { return true; }
+    default boolean available(P player, ViewContent<P, I> content) {
+        return true;
+    }
 
     /**
      * Sends one presentation and prepares its callbacks. Submit only after this method returns.
      *
      * @param request owner-bound presentation request
      * @return handle for resources owned by this presentation
+     * @since 1.0.0
      */
-    Handle present(Request<P,I> request);
+    Handle present(Request<P, I> request);
 
     /**
      * Resources associated with one presentation. Disposal must be idempotent and must respect screen ownership.
+     *
+     * @since 1.0.0
      */
     @FunctionalInterface
     interface Handle {
-        /** A presentation with no retained resources or verified screen ownership. */
-        Handle NONE = () -> {};
+        /**
+         * A presentation with no retained resources or verified screen ownership.
+         *
+         * @since 1.0.0
+         */
+        Handle NONE = () -> {
+        };
 
-        /** Releases the renderer's resources on the owner thread. */
+        /**
+         * Releases the renderer's resources on the owner thread.
+         *
+         * @since 1.0.0
+         */
         void dispose();
     }
 
     /**
      * Snapshot valid for one presentation revision.
      *
-     * @param player owner of this presentation
+     * @param player    owner of this presentation
      * @param sessionId logical session ID
-     * @param revision presentation revision
+     * @param revision  presentation revision
      * @param displayed render context
-     * @param content rendered content
-     * @param drafts last validated values for the frame, copied on construction
-     * @param pack current pack revision and readiness
-     * @param submit guarded submission for this revision
-     * @param <P> player type
-     * @param <I> item type
+     * @param content   rendered content
+     * @param drafts    last validated values for the frame, copied on construction
+     * @param pack      current pack revision and readiness
+     * @param submit    guarded submission for this revision
+     * @param <P>       player type
+     * @param <I>       item type
+     * @since 1.0.0
      */
-    record Request<P,I>(P player, UUID sessionId, long revision, Context displayed, ViewContent<P,I> content,
-                        Map<String,Object> drafts, PackCapability pack, Submission<P> submit) {
-        public Request { drafts = Map.copyOf(drafts); }
+    record Request<P, I>(
+        P player,
+        UUID sessionId,
+        long revision,
+        Context displayed,
+        ViewContent<P, I> content,
+        Map<String, Object> drafts,
+        PackCapability pack,
+        Submission<P> submit
+    ) {
+        /**
+         * Captures one display request and snapshots its input drafts.
+         *
+         * @param player    session owner
+         * @param revision  callback generation or resource-pack revision
+         * @param content   logical content evaluated for this presentation
+         * @param pack      compiled asset-only resource pack
+         * @param sessionId owner session identifier
+         * @param displayed displayed context snapshot
+         * @param drafts    last accepted field values in the frame
+         * @param submit    guarded callback for this displayed revision
+         * @since 1.0.0
+         */
+        public Request {
+            drafts = Map.copyOf(drafts);
+        }
     }
 
     /**
      * Resource pack capability for the owner when this request was created.
      *
      * @param revision expected resource pack revision, or null when none is installed in the engine
-     * @param ready whether the owner has applied that revision
+     * @param ready    whether the owner has applied that revision
+     * @since 1.0.0
      */
-    record PackCapability(@Nullable String revision, boolean ready) {}
+    record PackCapability(
+        @Nullable String revision,
+        boolean ready
+    ) {
+    }
 
-    /** Routes renderer interactions through the session controller on the owner thread. */
+    /**
+     * Routes renderer interactions through the session controller on the owner thread.
+     *
+     * @param <P> player type
+     * @since 1.0.0
+     */
     @FunctionalInterface
     interface Submission<P> {
         /**
          * Attempts to execute one displayed action. Stale, foreign, or blocked callbacks have no effect.
          *
          * @param sender actual actor
-         * @param index displayed action index
+         * @param index  displayed action index
          * @param fields untrusted values from the renderer
-         * @param guard optional visibility or enabled check evaluated against current render context
+         * @param guard  optional visibility or enabled check evaluated against current render context
+         * @since 1.0.0
          */
-        void accept(P sender, int index, Map<String,?> fields, @Nullable Predicate<Context> guard);
+        void accept(P sender, int index, Map<String, ?> fields, @Nullable Predicate<Context> guard);
     }
 }
