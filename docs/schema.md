@@ -1,6 +1,6 @@
 # Version 1 view bundles
 
-Bind a file to `ViewBundle` through `ViewelGaml.registerDefinitions`. Pass `bundle.definitions()` to `engine.reload`. A failed compile preserves the previous snapshot. A session holds its original snapshot across navigation.
+Bind a file to `ViewBundle` through `ViewelGaml.registerDefinitions`. Pass the typed bundle to `engine.reload(bundle)`. A failed compile preserves the previous snapshot. A session holds its original snapshot across navigation.
 
 ```yaml
 config-version: 1
@@ -32,7 +32,7 @@ Use `visible-when: {context: ready, equals: true}` on body elements. Register pr
 builder.itemProvider("demo:held", node -> (player, context) -> player.getInventory().getItemInMainHand());
 builder.textProvider("demo:name", node -> (player, context) -> Component.text(player.getName()));
 builder.callback("demo:rename", action -> {
-    var value = String.class.cast(action.session().inputs().get("nickname"));
+    var value = action.inputs().get("nickname", String.class).orElseThrow();
     action.session().state().set(new StateKey<>("nickname", String.class), value);
     action.session().back();
 });
@@ -45,3 +45,9 @@ Presentation supports notice, confirmation and multi-action layouts. Java and YA
 Configure logical refresh with `refresh: {policy: interval, min-interval-ticks: 10}`. The engine samples interval views on a five-tick clock. A text animation body accepts `frames`, `ticks-per-frame` and `repetitions`. The frame clock pauses on push. Explicit refresh shows the current frame. Native dialogs do not receive unsolicited animation updates.
 
 For async data, pass a caller-owned stage to `session.load(stage, receiver)`. Capture immutable data before starting work. The engine delivers Loading immediately and Ready or Error on the owner thread. Navigation invalidates pending delivery. Only one load per session is tracked.
+
+Optional fields accept YAML null as omission. Missing text input length defaults to 32. Missing boolean input initial values default to false. A number range with no initial value uses its minimum. Explicit false and zero retain their values. Unknown record fields fail at binding with a YAML path. Serialization preserves declaration values and extension payloads. Formatting and comments may change.
+
+An explicit button can set `intent: normal`, `submit` or `cancel`. A submit action requires submit intent. Back and close use cancel intent by default. Other version-one actions on a form validate inputs by default. Set normal intent to make a navigation or utility button ignore fields. Button order controls placement only.
+
+Use `renderer: canvas` with `canvas` and optional `theme`. A namespaced renderer can consume `renderer-options`. The default renderer is native. [Renderer registration](api-migration.md#renderer-registration)

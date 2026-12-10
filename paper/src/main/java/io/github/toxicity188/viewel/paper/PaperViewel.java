@@ -1,16 +1,34 @@
 package io.github.toxicity188.viewel.paper;
 
+import io.github.toxicity188.viewel.definition.ViewBundle;
+import io.github.toxicity188.viewel.definition.ViewDefinition;
+import io.github.toxicity188.viewel.input.InputProvider;
+import io.github.toxicity188.viewel.internal.ViewCompiler;
+import io.github.toxicity188.viewel.provider.ActionProvider;
+import io.github.toxicity188.viewel.provider.ItemProvider;
+import io.github.toxicity188.viewel.provider.TextProvider;
+import io.github.toxicity188.viewel.provider.ViewCompileContext;
+import io.github.toxicity188.viewel.session.RefreshPolicy;
+import io.github.toxicity188.viewel.session.SessionDiagnostics;
+import io.github.toxicity188.viewel.session.ViewLifecycle;
+import io.github.toxicity188.viewel.session.ViewSession;
+import io.github.toxicity188.viewel.state.ComputedState;
+import io.github.toxicity188.viewel.state.LoadResult;
+import io.github.toxicity188.viewel.state.ViewState;
+import io.github.toxicity188.viewel.view.ViewContent;
+import io.github.toxicity188.viewel.view.ViewTemplate;
+
 import io.github.toxicity188.itemel.Itemel;
 import io.github.toxicity188.lexel.Lexel;
 import io.github.toxicity188.lexel.context.Context;
-import io.github.toxicity188.viewel.*;
-import io.papermc.paper.dialog.Dialog;
-import io.papermc.paper.registry.data.dialog.*;
-import io.papermc.paper.registry.data.dialog.action.DialogAction;
-import io.papermc.paper.registry.data.dialog.body.DialogBody;
-import io.papermc.paper.registry.data.dialog.type.DialogType;
-import io.papermc.paper.registry.data.dialog.input.DialogInput;
-import net.kyori.adventure.text.event.ClickCallback;
+import io.github.toxicity188.viewel.Viewel;
+import io.github.toxicity188.viewel.action.ActionContext;
+import io.github.toxicity188.viewel.action.ActionIntent;
+import io.github.toxicity188.viewel.action.ViewAction;
+import io.github.toxicity188.viewel.input.InputValues;
+import io.github.toxicity188.viewel.render.Presentation;
+import io.github.toxicity188.viewel.render.Renderer;
+import io.github.toxicity188.viewel.render.RendererProvider;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.*;
@@ -18,9 +36,10 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.server.PluginDisableEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
-import java.time.Duration;
 import java.util.*;
 import java.util.function.*;
+import io.github.toxicity188.gaml.Gaml;
+import io.github.toxicity188.gaml.reflect.TypeToken;
 import io.github.toxicity188.gaml.tree.YamlElement;
 import io.github.toxicity188.lexel.ComponentTemplate;
 import io.github.toxicity188.itemel.ItemTemplate;
@@ -33,6 +52,7 @@ public final class PaperViewel implements Viewel<Player,ItemStack>, Listener {
     private final ComputedState computed;
     private final ViewLifecycle<Player> lifecycle;
     private PaperCanvas canvas;
+    private final Map<String,RendererProvider<Player,ItemStack>> rendererProviders;
     private boolean notifying;
     private final Map<String,TextEditor> editors;
     private final BiFunction<Player,Context,Context> renderContext;
@@ -42,7 +62,8 @@ public final class PaperViewel implements Viewel<Player,ItemStack>, Listener {
     }
     private final Map<String,Function<YamlElement,ComponentTemplate<Player>>> texts;
     private final Map<String,Function<YamlElement,ItemTemplate<Player,ItemStack>>> items;
-    private final Map<String,Function<YamlElement,BiConsumer<ViewSession<Player>,Context>>> actions;
+    private final Map<String,Function<YamlElement,ViewAction<Player>>> actions;
+    private final Map<String,ViewAction<Player>> callbacks;
     private Map<String,ViewTemplate<Player,ItemStack>> views;
     private final Map<UUID,Session> sessions = new HashMap<>();
     private final Set<Session> dirtySessions = new LinkedHashSet<>();
@@ -64,6 +85,9 @@ public final class PaperViewel implements Viewel<Player,ItemStack>, Listener {
         texts = Map.copyOf(builder.texts);
         items = Map.copyOf(builder.items);
         actions = Map.copyOf(builder.actions);
+        callbacks = Map.copyOf(builder.callbacks);
+        rendererProviders = Map.copyOf(builder.renderers);
+        compiler = compiler(canvas);
         views = Map.copyOf(builder.views);
         Bukkit.getPluginManager().registerEvents(this, plugin);
         updateTask = Bukkit.getScheduler().runTaskTimer(plugin, this::updateDirty, 5, 5);
@@ -106,6 +130,33 @@ public final class PaperViewel implements Viewel<Player,ItemStack>, Listener {
         /** Opts a single text field into an external editor for a two-button submit/cancel form. */
         public Builder textEditor(String inputId,TextEditor editor) { if(editors.putIfAbsent(inputId,Objects.requireNonNull(editor))!=null) throw new IllegalArgumentException("Duplicate editor: "+inputId); return this; }
         private PaperCanvas canvas;
+        private final Map<String,RendererProvider<Player,ItemStack>> renderers = new HashMap<>();
+
+        /** Registers a renderer provider under a unique extension ID. */
+        public Builder renderer(String id, RendererProvider<Player,ItemStack> provider) {
+            if (id.equals("native") || id.equals("canvas")) throw new IllegalArgumentException("Reserved renderer: " + id);
+            register(renderers,id,provider);
+            return this;
+        }
+        /**
+         * Registers a renderer that compiles a typed configuration.
+         *
+         * @param id stable namespaced renderer ID
+         * @param gaml binder for the extension's configuration
+         * @param type expected configuration type
+         * @param provider compiles a reusable renderer from the configuration
+         * @param <T> configuration type
+         * @return this builder
+         */
+        public <T> Builder renderer(String id, Gaml gaml, TypeToken<T> type,
+                                    Function<T,Renderer<Player,ItemStack>> provider) {
+            var context = new ViewCompileContext<>(lexel, itemel, id);
+            return renderer(id, settings -> {
+                var payload = ((Presentation.Extension<Player>) settings).payload();
+                return provider.apply(context.bind(gaml, payload, type));
+            });
+        }
+
         public Builder canvas(PaperCanvas style) { canvas=Objects.requireNonNull(style); return this; }
         private final Plugin plugin;
         private final Lexel<Player> lexel;
@@ -119,9 +170,9 @@ public final class PaperViewel implements Viewel<Player,ItemStack>, Listener {
         }
         private final Map<String,Function<YamlElement,ComponentTemplate<Player>>> texts = new HashMap<>();
         private final Map<String,Function<YamlElement,ItemTemplate<Player,ItemStack>>> items = new HashMap<>();
-        private final Map<String,Function<YamlElement,BiConsumer<ViewSession<Player>,Context>>> actions = new HashMap<>();
-        private final Map<String,Consumer<ActionContext<Player>>> callbacks = new HashMap<>();
-        public Builder callback(String id, Consumer<ActionContext<Player>> callback) {
+        private final Map<String,Function<YamlElement,ViewAction<Player>>> actions = new HashMap<>();
+        private final Map<String,ViewAction<Player>> callbacks = new HashMap<>();
+        public Builder callback(String id, ViewAction<Player> callback) {
             register(callbacks,id,callback); return this;
         }
         private static <V> void register(Map<String,V> registry, String id, V value) {
@@ -146,7 +197,7 @@ public final class PaperViewel implements Viewel<Player,ItemStack>, Listener {
         public Builder itemProvider(String id, Function<YamlElement,ItemTemplate<Player,ItemStack>> provider) {
             register(items,id,provider); return this;
         }
-        public Builder actionProvider(String id, Function<YamlElement,BiConsumer<ViewSession<Player>,Context>> provider) {
+        public Builder actionProvider(String id, Function<YamlElement,ViewAction<Player>> provider) {
             register(actions,id,provider); return this;
         }
         public Builder computed(ComputedState.Value<?> value) {
@@ -168,74 +219,59 @@ public final class PaperViewel implements Viewel<Player,ItemStack>, Listener {
             return this;
         }
         public PaperViewel create() {
-            var named = Map.copyOf(callbacks);
-            actions.put("message", payload -> {
-                var fields = payload.asMapping();
-                if (!fields.entries().keySet().equals(Set.of("text")))
-                    throw new IllegalArgumentException("Expected message text");
-                var message = lexel.parse(Objects.requireNonNull(fields.get("text")).asScalar().asString());
-                return (session,context) -> session.player().sendMessage(message.build(session.player(),context));
-            });
-            actions.put("sound", payload -> {
-                var fields = payload.asMapping();
-                if (!fields.entries().keySet().equals(Set.of("key"))) throw new IllegalArgumentException("Expected sound key");
-                var sound = net.kyori.adventure.sound.Sound.sound(net.kyori.adventure.key.Key.key(
-                        Objects.requireNonNull(fields.get("key")).asScalar().asString()),net.kyori.adventure.sound.Sound.Source.MASTER,1,1);
-                return (session,context) -> session.player().playSound(sound);
-            });
-            actions.put("callback", payload -> {
-                var fields = payload.asMapping();
-                if (!Set.of("id","arguments").containsAll(fields.entries().keySet()))
-                    throw new IllegalArgumentException("Unexpected callback fields");
-                var id = Objects.requireNonNull(fields.get("id"), "Missing callback id").asScalar().asString();
-                var callback = named.get(id);
-                if (callback == null) throw new IllegalArgumentException("Unknown callback: " + id);
-                var node = fields.get("arguments");
-                var args = node == null ? new io.github.toxicity188.gaml.tree.YamlMapping() : node.asMapping();
-                return (s,c) -> callback.accept(new ActionContext<>(s.player(), s, c, args));
-            });
             return new PaperViewel(this);
         }
     }
 
+    private ViewCompiler<Player,ItemStack> compiler;
+
+    private ViewCompiler<Player,ItemStack> compiler(PaperCanvas style) {
+        return new ViewCompiler<>(lexel, texts, actions, items, ItemStack::clone, rendererRegistry(style), callbacks, player -> player);
+    }
+
+    private Map<String,RendererProvider<Player,ItemStack>> rendererRegistry(PaperCanvas style) {
+        var providers = new HashMap<>(rendererProviders);
+        providers.put("native", settings -> PaperDialogRenderers.NATIVE);
+        providers.put("canvas", settings -> new PaperDialogRenderers.Canvas((Presentation.Canvas<Player>) settings, style));
+        return Map.copyOf(providers);
+    }
     @Override public Lexel<Player> lexel() { return lexel; }
     @Override public Itemel<Player,ItemStack> itemel() { return itemel; }
     @Override public ViewTemplate<Player,ItemStack> parse(ViewDefinition definition) {
-        return ViewelGaml.compile(lexel, definition, texts, actions, items, ItemStack::clone);
+        return compiler.compile(definition);
     }
     @Override public Map<String,ViewTemplate<Player,ItemStack>> registry() { return views; }
-    @Override public void reload(Map<String,ViewDefinition> definitions) {
-        reload(definitions,canvas);
+    @Override public void reload(ViewBundle bundle) {
+        reload(bundle,canvas);
     }
+
     /** Publishes definitions and their font mapping together on the server thread. Existing sessions pin both. */
-    public void reload(Map<String,ViewDefinition> definitions,PaperCanvas candidateStyle) {
+    public void reload(ViewBundle bundle, PaperCanvas candidateStyle) {
         mutationAllowed();
         if (closed) throw new IllegalStateException("Closed engine");
-        var candidate = new HashMap<String,ViewTemplate<Player,ItemStack>>();
-        for (var entry : definitions.entrySet()) {
-            var fields = entry.getValue().fields();
-            var buttons = fields.get("buttons");
-            if (buttons != null) for (var node : buttons.asSequence()) {
-                var button = node.asMapping();
-                var actionNode = button.get("action");
-                if (actionNode == null) continue;
-                var action = actionNode.asMapping();
-                var type = action.get("type");
-                var target = action.get("target");
-                if (type != null && Set.of("push","replace").contains(type.asScalar().asString())
-                        && target != null && !definitions.containsKey(target.asScalar().asString()))
-                    throw new IllegalArgumentException("Unknown navigation target in " + entry.getKey());
-            }
-            candidate.put(entry.getKey(), parse(entry.getValue()));
-        }
-        views = Map.copyOf(candidate);
-        canvas=candidateStyle;
+        var candidateCompiler = compiler(candidateStyle);
+        var candidate = candidateCompiler.compile(bundle);
+        views = candidate;
+        canvas = candidateStyle;
+        compiler = candidateCompiler;
     }
     @Override public ViewSession<Player> open(Player player, String id, Context context) {
         if (closed) throw new IllegalStateException("Closed engine");
         mutationAllowed();
         var session = new Session(player.getUniqueId(), context);
         var frame = session.frame(id, Context.empty());
+        return install(player, session, frame);
+    }
+
+    @Override public ViewSession<Player> open(Player player, ViewTemplate<Player,ItemStack> view, Context context) {
+        mutationAllowed();
+        if (closed) throw new IllegalStateException("Closed engine");
+        var session = new Session(player.getUniqueId(), context);
+        var frame = new Frame(view, new ViewState(Context.empty(), session::invalidate), ticks, session.providers);
+        return install(player, session, frame);
+    }
+
+    private Session install(Player player, Session session, Frame frame) {
         session.present(frame);
         session.stack.push(frame);
         var old = sessions.put(player.getUniqueId(), session);
@@ -279,19 +315,30 @@ public final class PaperViewel implements Viewel<Player,ItemStack>, Listener {
 
     private static final class Frame {
         final ViewTemplate<Player,ItemStack> template;
+        final Renderer<Player,ItemStack> renderer;
         final ViewState locals;
         final Map<String,Object> draft = new HashMap<>();
         boolean nativeEditor;
         long elapsed;
         long resumed;
-        Frame(ViewTemplate<Player,ItemStack> template, ViewState locals, long ticks) {
-            this.template = template; this.locals = locals; resumed = ticks;
+        Frame(ViewTemplate<Player,ItemStack> template, ViewState locals, long ticks,
+              Map<String,RendererProvider<Player,ItemStack>> providers) {
+            this.template = template;
+            this.locals = locals;
+            resumed = ticks;
+            renderer = template.renderer().orElseGet(() -> {
+                var settings = template.presentation();
+                var provider = providers.get(settings.renderer());
+                if (provider == null) throw new IllegalArgumentException("Unknown renderer: " + settings.renderer());
+                return Objects.requireNonNull(provider.compile(settings));
+            });
         }
     }
     private final class Session implements ViewSession<Player> {
         final UUID owner;
         final UUID id = UUID.randomUUID();
         final PaperCanvas canvas=PaperViewel.this.canvas;
+        final Map<String,RendererProvider<Player,ItemStack>> providers = rendererRegistry(canvas);
         final Map<String,ViewTemplate<Player,ItemStack>> registry = views;
         final Deque<Frame> stack = new ArrayDeque<>();
         final ViewState state;
@@ -307,7 +354,9 @@ public final class PaperViewel implements Viewel<Player,ItemStack>, Listener {
         long lastEvaluation;
         long invalidations, renders, sends;
         long shownRevision;
-        boolean shownCanvas;
+        Renderer<Player,ItemStack> shownRenderer;
+        Renderer.Handle presentation = Renderer.Handle.NONE;
+        boolean presenting;
         long sentAt;
         String lastError;
         @Override public SessionDiagnostics diagnostics() {
@@ -352,7 +401,7 @@ public final class PaperViewel implements Viewel<Player,ItemStack>, Listener {
         Frame frame(String target, Context arguments) {
             var template = registry.get(target);
             if (template == null) throw new IllegalArgumentException("Unknown view: " + target);
-            return new Frame(template, new ViewState(arguments, this::invalidate), ticks);
+            return new Frame(template, new ViewState(arguments, this::invalidate), ticks, providers);
         }
         private void active() {
             mutationAllowed();
@@ -366,6 +415,7 @@ public final class PaperViewel implements Viewel<Player,ItemStack>, Listener {
             var ownerPlayer = player();
             revision++;
             suspended = true;
+            disposePresentation();
             notifyHook(ViewLifecycle.Event.SUSPEND,ViewLifecycle.Reason.INPUT);
             retireLoad();
             long generation = loadGeneration;
@@ -440,7 +490,7 @@ public final class PaperViewel implements Viewel<Player,ItemStack>, Listener {
             active();
             var frame = stack.element();
             var snapshot = evaluate(frame);
-            if (shownCanvas==useCanvas(frame,logical) && shownRevision == revision && (ticks - sentAt < frame.template.refreshPolicy().intervalTicks()
+            if (shownRenderer == renderer(frame, player(), logical) && shownRevision == revision && (ticks - sentAt < frame.template.refreshPolicy().intervalTicks()
                     || logical.equals(shown) && sameDisplayContext(snapshot,displayed))) return;
             send(frame,snapshot);
         }
@@ -456,6 +506,8 @@ public final class PaperViewel implements Viewel<Player,ItemStack>, Listener {
         void end(ViewLifecycle.Reason reason) {
             if (ended) return;
             ended = true;
+            revision++;
+            disposePresentation();
             if (timeout != null) timeout.cancel();
             retireLoad();
             loadingSessions.remove(this);
@@ -486,48 +538,27 @@ public final class PaperViewel implements Viewel<Player,ItemStack>, Listener {
         private void send(Frame frame, Context snapshot) {
             var player = Objects.requireNonNull(Bukkit.getPlayer(owner), "Disconnected player");
             var content = logical;
+            var renderer = renderer(frame, player, content);
             long next = revision + 1;
-            boolean useCanvas=useCanvas(frame,content);
-            var buttons = new ArrayList<ActionButton>();
-            for (int i = 0; !useCanvas && i < content.buttons().size(); i++) {
-                int index = i;
-                var callback = DialogAction.customClick((response, audience) -> dispatch(frame,next,index,audience,response,false), callbackOptions());
-                var button = content.buttons().get(i);
-                buttons.add(ActionButton.create(button.label(), button.tooltip(), button.width(), callback));
+            var request = new Renderer.Request<>(player, id, next, snapshot, content, frame.draft, pack(player),
+                    (actor,index,fields,guard) -> dispatch(frame, next, index, actor, fields, guard, renderer));
+            presenting = true;
+            disposePresentation();
+            try {
+                if (renderer == PaperDialogRenderers.NATIVE && openEditor(frame, player, content, next)) {
+                    presentation = Renderer.Handle.NONE;
+                } else {
+                    presentation = Objects.requireNonNull(renderer.present(request), "Missing renderer handle");
+                }
+            } catch (RuntimeException failure) {
+                end(ViewLifecycle.Reason.EXPLICIT);
+                throw failure;
+            } finally {
+                presenting = false;
             }
-            var base = DialogBase.builder(content.title())
-                    .pause(content.layout().pause()).canCloseWithEscape(content.layout().escape())
-                    .inputs(content.inputs().stream().map(input -> nativeInput(input,frame.draft.get(input.id()))).toList())
-                    .body(useCanvas ? canvas.paint(frame.template.canvas().orElseThrow(),content,snapshot,index ->
-                            net.kyori.adventure.text.event.ClickEvent.callback(audience -> dispatch(frame,next,index,audience,null,true),callbackOptions()), key -> Objects.requireNonNull(frame.template.captions().get(key),"Unknown canvas caption: "+key).build(player,snapshot)) :
-                            nativeBody(content)).build();
-            var type = useCanvas ? DialogType.notice() : switch (content.layout().kind()) {
-                case AUTO -> buttons.isEmpty() ? DialogType.notice() : DialogType.multiAction(buttons,null,content.layout().columns());
-                case MULTI_ACTION -> DialogType.multiAction(buttons,null,content.layout().columns());
-                case NOTICE -> buttons.isEmpty() ? DialogType.notice() : DialogType.notice(buttons.getFirst());
-                case CONFIRMATION -> DialogType.confirmation(buttons.getFirst(),buttons.getLast());
-            };
-            var dialog = Dialog.create(factory -> factory.empty().base(base).type(type));
-            TextEditor editor=!frame.nativeEditor && content.inputs().size()==1 && content.inputs().getFirst() instanceof ViewContent.TextInput t &&
-                    content.buttons().size()==2 && content.buttons().getFirst().readsInputs() && !content.buttons().getLast().readsInputs() ? editors.get(t.id()):null;
-            try { if(editor==null) player.showDialog(dialog);
-                else Bukkit.getScheduler().runTask(plugin,()->{
-                    if(!isActive() || revision!=next || stack.peek()!=frame) return;
-                    var input=(ViewContent.TextInput)content.inputs().getFirst();
-                    var draft=frame.draft.get(input.id());
-                    var field=draft instanceof String value && input.accepts(value)?new ViewContent.TextInput(input.id(),input.label(),value,input.maxLength()):input;
-                    requestInput((p,request)->editor.open(p,field),new InputProvider.Request<>(field.id(),String.class),result->{
-                        if(result instanceof InputProvider.Result.Failure<String>) { frame.nativeEditor=true; present(frame); }
-                        else if(result instanceof InputProvider.Result.Success<String> success) {
-                            dispatch(frame,revision,0,player,null,false,Map.of(field.id(),success.value()));
-                        } else dispatch(frame,revision,1,player,null,false,Map.of());
-                    });
-                });
-            }
-            catch (RuntimeException failure) { PaperViewel.this.close(player); throw failure; }
             revision = next;
             shownRevision = next;
-            shownCanvas=useCanvas;
+            shownRenderer = renderer;
             sentAt = ticks;
             sends++;
             if (frame.template.refreshPolicy().mode() == RefreshPolicy.Mode.INTERVAL) intervalSessions.add(this);
@@ -536,74 +567,94 @@ public final class PaperViewel implements Viewel<Player,ItemStack>, Listener {
             displayed = snapshot;
             dirtySessions.remove(this);
         }
-        private boolean useCanvas(Frame frame, ViewContent<Player,ItemStack> content) {
-            var player=Bukkit.getPlayer(owner);
-            return canvas!=null && frame.template.canvas().isPresent() && content.inputs().isEmpty() && player!=null && canvas.applied().test(player);
+
+        private Renderer<Player,ItemStack> renderer(Frame frame, Player player, ViewContent<Player,ItemStack> content) {
+            var renderer = frame.renderer;
+            return renderer.available(player, content) ? renderer : PaperDialogRenderers.NATIVE;
         }
-        private void dispatch(Frame frame,long next,int index,net.kyori.adventure.audience.Audience audience,
-                              io.papermc.paper.dialog.DialogResponseView response,boolean glyph) {
-            dispatch(frame,next,index,audience,response,glyph,Map.of());
+
+        private Renderer.PackCapability pack(Player player) {
+            return canvas == null ? new Renderer.PackCapability(null, false)
+                    : new Renderer.PackCapability(canvas.revision(), canvas.applied().test(player));
         }
-        private void dispatch(Frame frame,long next,int index,net.kyori.adventure.audience.Audience audience,
-                              io.papermc.paper.dialog.DialogResponseView response,boolean glyph,Map<String,Object> external) {
-                    if (audience instanceof Player sender && sender.getUniqueId().equals(owner)
-                            && isActive() && revision == next && stack.peek()==frame && (!glyph || canvas.applied().test(sender))) {
-                        if(glyph) {
-                            var elements=frame.template.canvas().orElseThrow().elements();
-                            if(!elements.isEmpty()) {
-                                var current=evaluate(frame);
-                                if(elements.stream().noneMatch(e -> e.action() && e.index()==index && e.active(current))) return;
-                            }
-                        }
-                        revision++;
-                        var submission = new HashMap<String,Object>();
-                        for (var input : shown.buttons().get(index).readsInputs() ? shown.inputs() : List.<ViewContent.Input>of()) {
-                            Object value = response==null ? external.get(input.id()) : switch (input) {
-                                case ViewContent.TextInput ignored -> response.getText(input.id());
-                                case ViewContent.ChoiceInput ignored -> response.getText(input.id());
-                                case ViewContent.NumberInput ignored -> response.getFloat(input.id());
-                                case ViewContent.BooleanInput ignored -> response.getBoolean(input.id());
-                            };
-                            if (!input.accepts(value)) {
-                                sender.sendPlainMessage("Please enter a valid value.");
-                                refresh();
-                                return;
-                            }
-                            submission.put(input.id(), value);
-                        }
-                        stack.element().draft.putAll(submission);
-                        try { shown.buttons().get(index).action().accept(this, displayed); }
-                        catch (RuntimeException failure) {
-                            lastError = failure.getClass().getName();
-                            plugin.getLogger().warning("Dialog action failed in session " + id);
-                            sender.sendPlainMessage("Dialog action failed.");
-                            close();
-                        }
-                        if (isActive() && revision == next + 1 && frame.template.refreshPolicy().mode() == RefreshPolicy.Mode.ON_ACTION) refresh();
+
+        private void disposePresentation() {
+            var current = presentation;
+            presentation = Renderer.Handle.NONE;
+            try {
+                current.dispose();
+            } catch (RuntimeException failure) {
+                plugin.getLogger().warning("Renderer disposal failed in session " + id);
+            }
+        }
+
+        private boolean openEditor(Frame frame, Player player, ViewContent<Player,ItemStack> content, long next) {
+            if (frame.nativeEditor || content.inputs().size() != 1
+                    || !(content.inputs().getFirst() instanceof ViewContent.TextInput input)) return false;
+            var editor = editors.get(input.id());
+            int submit = buttonWithIntent(content, ActionIntent.SUBMIT);
+            int cancel = buttonWithIntent(content, ActionIntent.CANCEL);
+            if (editor == null || submit < 0 || cancel < 0 || content.buttons().size() != 2) return false;
+            Bukkit.getScheduler().runTask(plugin, () -> {
+                if (!isActive() || revision != next || stack.peek() != frame) return;
+                var draft = frame.draft.get(input.id());
+                var field = draft instanceof String name && input.accepts(name)
+                        ? new ViewContent.TextInput(input.id(), input.label(), name, input.maxLength()) : input;
+                requestInput((p,request) -> editor.open(p,field), new InputProvider.Request<>(field.id(),String.class), result -> {
+                    if (result instanceof InputProvider.Result.Failure<String>) {
+                        frame.nativeEditor = true;
+                        present(frame);
+                    } else if (result instanceof InputProvider.Result.Success<String> success) {
+                        dispatch(frame, revision, submit, player, Map.of(field.id(), success.value()), null, null);
+                    } else {
+                        dispatch(frame, revision, cancel, player, Map.of(), null, null);
                     }
+                });
+            });
+            return true;
         }
-        private static ClickCallback.Options callbackOptions() { return ClickCallback.Options.builder().uses(1).lifetime(Duration.ofMinutes(5)).build(); }
-        private static List<DialogBody> nativeBody(ViewContent<Player,ItemStack> content) {
-            return content.body().stream().map(body -> switch (body) {
-                        case ViewContent.Text<ItemStack> text -> (DialogBody) DialogBody.plainMessage(text.component());
-                        case ViewContent.Item<ItemStack> item -> {
-                            if (item.value().isEmpty()) throw new IllegalArgumentException("Empty item body");
-                            yield DialogBody.item(item.value().clone()).build();
-                        }
-                    }).toList();
+
+        private void dispatch(Frame frame, long next, int index, Player sender, Map<String,?> fields, Predicate<Context> guard,
+                              Renderer<Player,ItemStack> renderer) {
+            if (!Bukkit.isPrimaryThread() || sender == null || presenting || !sender.getUniqueId().equals(owner) || !isActive() || suspended || revision != next
+                    || stack.peek() != frame || index < 0 || index >= shown.buttons().size()) return;
+            if (renderer != null && !renderer.available(sender, shown)) return;
+            if (guard != null && !guard.test(evaluate(frame))) return;
+            revision++;
+            var button = shown.buttons().get(index);
+            var submission = new HashMap<String,Object>();
+            if (button.readsInputs()) {
+                for (var input : shown.inputs()) {
+                    var value = fields.get(input.id());
+                    if (!input.accepts(value)) {
+                        sender.sendPlainMessage("Please enter a valid value.");
+                        refresh();
+                        return;
+                    }
+                    submission.put(input.id(), value);
+                }
+            }
+            frame.draft.putAll(submission);
+            try {
+                button.action().execute(new ActionContext<>(sender, this, displayed, new InputValues(submission),
+                        new io.github.toxicity188.gaml.tree.YamlMapping()));
+            } catch (RuntimeException failure) {
+                lastError = failure.getClass().getName();
+                plugin.getLogger().warning("Dialog action failed in session " + id);
+                sender.sendPlainMessage("Dialog action failed.");
+                close();
+            }
+            if (isActive() && revision == next + 1 && frame.template.refreshPolicy().mode() == RefreshPolicy.Mode.ON_ACTION) refresh();
         }
     }
-    private static DialogInput nativeInput(ViewContent.Input input, Object draft) {
-        boolean restored = input.accepts(draft);
-        return switch (input) {
-            case ViewContent.TextInput t -> DialogInput.text(t.id(), t.label()).maxLength(t.maxLength())
-                    .initial(restored ? (String) draft : t.initial()).build();
-            case ViewContent.BooleanInput b -> DialogInput.bool(b.id(), b.label(), restored ? (boolean) draft : b.initial(), "true", "false");
-            case ViewContent.NumberInput n -> DialogInput.numberRange(n.id(),200,n.label(),"options.generic_value",
-                    n.min(),n.max(),restored ? (float) draft : n.initial(),n.step());
-            case ViewContent.ChoiceInput c -> DialogInput.singleOption(c.id(),200,c.choices().entrySet().stream()
-                    .map(e -> io.papermc.paper.registry.data.dialog.input.SingleOptionDialogInput.OptionEntry.create(
-                            e.getKey(),e.getValue(),e.getKey().equals(restored ? draft : c.initial()))).toList(),c.label(),true);
-        };
+
+    private static int buttonWithIntent(ViewContent<Player,ItemStack> content, ActionIntent intent) {
+        int found = -1;
+        for (int index = 0; index < content.buttons().size(); index++) {
+            if (content.buttons().get(index).intent() != intent) continue;
+            if (found >= 0) return -1;
+            found = index;
+        }
+        return found;
     }
 }

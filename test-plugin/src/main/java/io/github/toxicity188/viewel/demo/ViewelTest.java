@@ -1,10 +1,20 @@
 package io.github.toxicity188.viewel.demo;
 
+import io.github.toxicity188.viewel.animation.Timeline;
+import io.github.toxicity188.viewel.definition.ViewBundle;
+import io.github.toxicity188.viewel.definition.ViewelGaml;
+import io.github.toxicity188.viewel.input.InputProvider;
+import io.github.toxicity188.viewel.session.ViewSession;
+import io.github.toxicity188.viewel.state.ComputedState;
+import io.github.toxicity188.viewel.state.LoadResult;
+import io.github.toxicity188.viewel.state.StateKey;
+
 import io.github.toxicity188.gaml.GamlBuilder;
 import io.github.toxicity188.itemel.paper.PaperItemel;
 import io.github.toxicity188.lexel.Lexel;
 import io.github.toxicity188.lexel.context.Context;
-import io.github.toxicity188.viewel.*;
+import io.github.toxicity188.viewel.action.ActionContext;
+import io.github.toxicity188.viewel.action.ViewAction;
 import io.github.toxicity188.viewel.paper.PaperViewel;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -39,7 +49,7 @@ public final class ViewelTest extends JavaPlugin implements Listener {
     private static final Timeline<Integer> FRAMES = new Timeline<>(List.of(0,1,2,3,4,5,6,7),10,2);
     private PaperViewel engine;
     private JournalPack pack;
-    private Map<String,ViewDefinition> definitions;
+    private ViewBundle definitions;
     private final Set<UUID> pendingEquipment = new HashSet<>();
 
     @Override public void onEnable() {
@@ -103,7 +113,7 @@ public final class ViewelTest extends JavaPlugin implements Listener {
                 .itemProvider("demo:frame-item", node -> (p,c) -> frames.get(FRAMES.at(elapsed(c))).build(p,c))
                 .callback("demo:equip", allowed(this::toggleGear))
                 .callback("demo:save", allowed(a -> {
-                    var name = String.class.cast(a.session().inputs().get("nickname")).strip();
+                    var name = a.inputs().get("nickname", String.class).orElseThrow().strip();
                     if (name.isEmpty()) { a.player().sendMessage(local(a.player(),"Enter a name.","이름을 입력하세요.")); a.session().refresh(); return; }
                     a.session().state().set(NAME,name);
                     a.session().back();
@@ -149,7 +159,7 @@ public final class ViewelTest extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(this,this);
         try (var reader = new InputStreamReader(Objects.requireNonNull(getResource("profile.yml")),StandardCharsets.UTF_8)) {
             var gaml = ViewelGaml.registerDefinitions(new GamlBuilder()).create();
-            definitions=Objects.requireNonNull(gaml.fromYaml(reader,ViewBundle.class)).definitions();
+            definitions=Objects.requireNonNull(gaml.fromYaml(reader,ViewBundle.class));
             engine.reload(definitions);
         } catch (java.io.IOException e) { throw new IllegalStateException("Cannot load profile.yml",e); }
         registerCommand("vieweltest",(source,args) -> {
@@ -296,8 +306,8 @@ public final class ViewelTest extends JavaPlugin implements Listener {
         }));
         session.refresh();
     }
-    private static Consumer<ActionContext<Player>> allowed(Consumer<ActionContext<Player>> callback) {
-        return a -> { if (a.player().hasPermission("vieweltest.use")) callback.accept(a); };
+    private static ViewAction<Player> allowed(ViewAction<Player> callback) {
+        return a -> { if (a.player().hasPermission("vieweltest.use")) callback.execute(a); };
     }
     private enum Stat {
         ATTACK(Attribute.ATTACK_DAMAGE,"Attack damage","공격력"), ARMOR(Attribute.ARMOR,"Armor","방어력"),

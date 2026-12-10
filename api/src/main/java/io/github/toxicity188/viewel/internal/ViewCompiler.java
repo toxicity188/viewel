@@ -1,0 +1,412 @@
+package io.github.toxicity188.viewel.internal;
+
+import io.github.toxicity188.viewel.animation.Timeline;
+import io.github.toxicity188.viewel.definition.ViewBundle;
+import io.github.toxicity188.viewel.definition.ViewDefinition;
+import io.github.toxicity188.viewel.session.RefreshPolicy;
+import io.github.toxicity188.viewel.state.StateKey;
+import io.github.toxicity188.viewel.state.ViewState;
+import io.github.toxicity188.viewel.view.ViewBuilder;
+import io.github.toxicity188.viewel.view.ViewContent;
+import io.github.toxicity188.viewel.view.ViewTemplate;
+
+import io.github.toxicity188.gaml.GamlBuilder;
+import io.github.toxicity188.gaml.tree.YamlElement;
+import io.github.toxicity188.itemel.ItemTemplate;
+import io.github.toxicity188.lexel.ComponentTemplate;
+import io.github.toxicity188.lexel.Lexel;
+import io.github.toxicity188.lexel.config.ComponentDefinition;
+import io.github.toxicity188.lexel.context.Context;
+import io.github.toxicity188.lexel.gaml.LexelGaml;
+import net.kyori.adventure.text.Component;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import io.github.toxicity188.viewel.action.ActionIntent;
+import io.github.toxicity188.viewel.action.ActionContext;
+import net.kyori.adventure.audience.Audience;
+import net.kyori.adventure.key.Key;
+import io.github.toxicity188.viewel.action.ViewAction;
+import io.github.toxicity188.viewel.render.Presentation;
+import io.github.toxicity188.viewel.render.RendererProvider;
+import java.util.function.Function;
+import java.util.function.UnaryOperator;
+
+import static io.github.toxicity188.viewel.definition.ViewDefinition.*;
+
+/**
+ * Compiles reusable view templates with a fixed provider registry. Compilation has no session side effects.
+ *
+ * @param <P> player type
+ * @param <I> item type
+ */
+@org.jetbrains.annotations.ApiStatus.Internal
+public final class ViewCompiler<P,I> {
+    private static final io.github.toxicity188.gaml.Gaml TEXT = LexelGaml.registerDefinitions(new GamlBuilder()).create();
+
+    private final Lexel<P> lexel;
+    private final Map<String,Function<YamlElement,ComponentTemplate<P>>> texts;
+    private final Map<String,Function<YamlElement,ViewAction<P>>> actions;
+    private final Map<String,Function<YamlElement,ItemTemplate<P,I>>> items;
+    private final UnaryOperator<I> copy;
+    private final Map<String,RendererProvider<P,I>> renderers;
+    private final Map<String,ViewAction<P>> callbacks;
+    private final Function<P,Audience> audience;
+
+    /** Creates a compiler with an immutable snapshot of the supplied providers. */
+    public ViewCompiler(Lexel<P> lexel, Map<String,Function<YamlElement,ComponentTemplate<P>>> texts,
+                        Map<String,Function<YamlElement,ViewAction<P>>> actions,
+                        Map<String,Function<YamlElement,ItemTemplate<P,I>>> items, UnaryOperator<I> copy) {
+        this(lexel, texts, actions, items, copy, Map.of(), Map.of(), ignored -> Audience.empty());
+    }
+
+    /** Creates a compiler with fixed provider and renderer registries. */
+    public ViewCompiler(Lexel<P> lexel, Map<String,Function<YamlElement,ComponentTemplate<P>>> texts,
+                        Map<String,Function<YamlElement,ViewAction<P>>> actions,
+                        Map<String,Function<YamlElement,ItemTemplate<P,I>>> items, UnaryOperator<I> copy,
+                        Map<String,RendererProvider<P,I>> renderers, Map<String,ViewAction<P>> callbacks,
+                        Function<P,Audience> audience) {
+        this.callbacks = Map.copyOf(callbacks);
+        this.audience = Objects.requireNonNull(audience);
+        this.renderers = Map.copyOf(renderers);
+        this.lexel = Objects.requireNonNull(lexel);
+        this.texts = Map.copyOf(texts);
+        this.actions = Map.copyOf(actions);
+        this.items = Map.copyOf(items);
+        this.copy = Objects.requireNonNull(copy);
+    }
+
+    /** Compiles one already self-contained declaration. Navigation targets are resolved by the session. */
+    public ViewTemplate<P,I> compile(ViewDefinition definition) {
+        return compile(definition, definition.body(), definition.buttons(), null);
+    }
+
+    /** Compiles a whole bundle before the caller can publish it to new sessions. */
+    public Map<String,ViewTemplate<P,I>> compile(ViewBundle bundle) {
+        bundle.fragments().keySet().forEach(id -> expand(List.of(new Include(id)), bundle.fragments()));
+        bundle.buttonPresets().keySet().forEach(id -> resolve(new PresetButton(id, null), bundle.buttonPresets(), new HashSet<>()));
+        var result = new LinkedHashMap<String,ViewTemplate<P,I>>();
+        bundle.views().forEach((id, definition) -> {
+            try {
+                var body = expand(definition.body(), bundle.fragments());
+                var buttons = definition.buttons().stream().map(button -> resolve(button, bundle.buttonPresets(), new HashSet<>())).toList();
+                result.put(id, compile(definition, body, buttons, bundle.views().keySet()));
+            } catch (RuntimeException failure) {
+                throw new IllegalArgumentException("Invalid view " + id + ": " + failure.getMessage(), failure);
+            }
+        });
+        return Map.copyOf(result);
+    }
+
+    private static List<Body> expand(List<Body> body, Map<String,ViewBundle.Fragment> fragments) {
+        var result = new ArrayList<Body>();
+        expand(body, fragments, new HashSet<>(), result, new int[]{4096});
+        return result;
+    }
+
+    private static void expand(List<Body> body, Map<String,ViewBundle.Fragment> fragments, Set<String> path,
+                               List<Body> result, int[] remaining) {
+        for (var element : body) {
+            if (--remaining[0] < 0) throw new IllegalArgumentException("Fragment expansion limit exceeded");
+            if (element instanceof Include include) {
+                var id = include.fragment();
+                var fragment = fragments.get(id);
+                if (fragment == null || path.size() >= 32 || !path.add(id)) {
+                    throw new IllegalArgumentException("Invalid fragment: " + id);
+                }
+                expand(fragment.body(), fragments, path, result, remaining);
+                path.remove(id);
+            } else {
+                if (result.size() >= 1024) throw new IllegalArgumentException("Body element limit exceeded");
+                result.add(element);
+            }
+        }
+    }
+
+    private static Button resolve(Button button, Map<String,Button> presets, Set<String> path) {
+        if (!(button instanceof PresetButton ref) || !presets.containsKey(ref.preset())) return button;
+        if (path.size() >= 32 || !path.add(ref.preset())) {
+            throw new IllegalArgumentException("Cyclic or deep preset: " + ref.preset());
+        }
+        var resolved = resolve(presets.get(ref.preset()), presets, path);
+        path.remove(ref.preset());
+        if (ref.label() == null) return resolved;
+        return switch (resolved) {
+            case ActionButton explicit -> new ActionButton(explicit.id(), ref.label(), explicit.action(), explicit.intent());
+            case PresetButton builtin -> new PresetButton(builtin.preset(), ref.label());
+        };
+    }
+
+    private ViewTemplate<P,I> compile(ViewDefinition definition, List<Body> body, List<Button> buttons, Set<String> targets) {
+        var view = new ViewBuilder<P,I>(text(definition.title()));
+        var layout = Objects.requireNonNullElse(definition.layout(), new Layout(null, null));
+        var options = Objects.requireNonNullElse(definition.options(), new Options(null, null));
+        view.layout(new ViewContent.Layout(enumValue(ViewContent.Kind.class, Objects.requireNonNullElse(layout.type(), "auto")),
+                Objects.requireNonNullElse(layout.columns(), 1), !Boolean.FALSE.equals(options.canCloseWithEscape()),
+                Boolean.TRUE.equals(options.pause())));
+
+        var inputIds = new HashSet<String>();
+        for (var input : definition.inputs()) {
+            if (!inputIds.add(input.id())) throw new IllegalArgumentException("Duplicate input: " + input.id());
+            compileInput(view, input);
+        }
+        for (var element : body) compileBody(view, element);
+        if (buttons.size() > 1024) throw new IllegalArgumentException("Button limit exceeded");
+        for (var button : buttons) {
+            switch (button) {
+                case PresetButton preset -> {
+                    var simple = Simple.fromWireName(preset.preset());
+                    if (simple == null) throw new IllegalArgumentException("Unknown preset: " + preset.preset());
+                    var label = preset.label() == null ? (ComponentTemplate<P>) (p,c) -> Component.text(preset.preset())
+                            : text(preset.label());
+                    view.button(label, intent(simple, null, !inputIds.isEmpty()),
+                            action(simple, body, targets, 0, new int[]{128}));
+                }
+                case ActionButton explicit -> view.button(text(explicit.label()), intent(explicit.action(), explicit.intent(), !inputIds.isEmpty()),
+                        action(explicit.action(), body, targets, 0, new int[]{128}));
+            }
+        }
+        var renderer = Objects.requireNonNullElse(definition.renderer(), "native");
+        Presentation<P> settings;
+        if (renderer.equals("canvas") && definition.canvas() != null && definition.rendererOptions() == null) {
+            var captions = new LinkedHashMap<String,ComponentTemplate<P>>();
+            definition.canvas().captions().forEach((id, provider) -> captions.put(id, text(provider)));
+            settings = new Presentation.Canvas<>(CanvasCompiler.compile(definition.canvas(),
+                    Objects.requireNonNullElse(definition.theme(), "rpg")), captions);
+        } else if (definition.canvas() != null || definition.theme() != null || renderer.equals("canvas")) {
+            throw new IllegalArgumentException("Invalid renderer configuration: " + renderer);
+        } else if (renderer.equals("native")) {
+            if (definition.rendererOptions() != null) throw new IllegalArgumentException("Native renderer has no settings");
+            settings = new Presentation.Native<>();
+        } else {
+            settings = new Presentation.Extension<>(renderer, definition.rendererOptions());
+        }
+        var provider = renderers.get(renderer);
+        if (provider == null && settings instanceof Presentation.Extension<P>) {
+            throw new IllegalArgumentException("Unknown renderer: " + renderer);
+        }
+        var plan = provider == null ? null : Objects.requireNonNull(provider.compile(settings));
+        var template = view.build().withPresentation(settings, plan);
+        var refresh = definition.refresh();
+        return refresh == null ? template : template.withRefreshPolicy(new RefreshPolicy(
+                enumValue(RefreshPolicy.Mode.class, refresh.policy()), Set.copyOf(refresh.watch()),
+                Objects.requireNonNullElse(refresh.minIntervalTicks(), 5)));
+    }
+
+    private void compileInput(ViewBuilder<P,I> view, Input input) {
+        var id = Objects.requireNonNull(input.id(), "Missing input ID");
+        var label = text(input.label());
+        switch (input) {
+            case TextInput field -> {
+                int max = Objects.requireNonNullElse(field.maxLength(), 32);
+                if (field.initial() instanceof Reference ref) {
+                    new ViewContent.TextInput(id, Component.empty(), "", max);
+                    String key = Objects.requireNonNull(ref.context(), "Missing context key");
+                    view.input((p,c) -> new ViewContent.TextInput(id, label.build(p,c), Objects.requireNonNullElse(c.get(key,String.class),""), max));
+                } else {
+                    var initial = field.initial() instanceof Literal literal ? literal.value() : "";
+                    new ViewContent.TextInput(id, Component.empty(), initial, max);
+                    view.input((p,c) -> new ViewContent.TextInput(id, label.build(p,c), initial, max));
+                }
+            }
+            case BooleanInput field -> view.input((p,c) -> new ViewContent.BooleanInput(id,label.build(p,c),Boolean.TRUE.equals(field.initial())));
+            case NumberInput field -> {
+                float min = field.min(), max = field.max(), step = field.step();
+                float initial = Objects.requireNonNullElse(field.initial(), min);
+                new ViewContent.NumberInput(id, Component.empty(), min, max, step, initial);
+                view.input((p,c) -> new ViewContent.NumberInput(id, label.build(p,c), min, max, step, initial));
+            }
+            case ChoiceInput field -> {
+                var choices = new LinkedHashMap<String,ComponentTemplate<P>>();
+                field.options().forEach((key,value) -> choices.put(key,text(value)));
+                var initial = field.initial();
+                if (!choices.containsKey(initial)) throw new IllegalArgumentException("Unknown initial option: " + initial);
+                view.input((p,c) -> {
+                    var labels = new LinkedHashMap<String,Component>();
+                    choices.forEach((key,value) -> labels.put(key,value.build(p,c)));
+                    return new ViewContent.ChoiceInput(id,label.build(p,c),labels,initial);
+                });
+            }
+        }
+    }
+
+    private void compileBody(ViewBuilder<P,I> view, Body element) {
+        var condition = element.visibleWhen();
+        java.util.function.Predicate<Context> visible = condition == null ? context -> true
+                : context -> condition.equals().value().equals(context.get(condition.context()));
+        if (condition != null) {
+            Objects.requireNonNull(condition.context(), "Missing condition context");
+            Objects.requireNonNull(condition.equals(), "Missing condition comparison");
+        }
+        switch (element) {
+            case Text line -> {
+                var template = text(line.text());
+                view.group((p,c) -> visible.test(c) ? List.of(new ViewContent.Text<>(template.build(p,c))) : List.of());
+            }
+            case ItemBody item -> {
+                var ref = item.item().provider();
+                var type = Objects.requireNonNullElse(ref.type(), "itemel");
+                var provider = items.get(type);
+                if (provider == null) throw new IllegalArgumentException("Unknown item provider: " + type);
+                var template = Objects.requireNonNull(provider.apply(ref.payload()));
+                view.group((p,c) -> visible.test(c) ? List.of(new ViewContent.Item<>(copy.apply(template.build(p,c)))) : List.of());
+            }
+            case Animation animation -> {
+                var frames = animation.frames().stream().map(this::text).toList();
+                var timeline = new Timeline<>(frames, animation.ticksPerFrame(), animation.repetitions());
+                view.group((p,c) -> visible.test(c) ? List.of(new ViewContent.Text<>(timeline.at(
+                        Objects.requireNonNullElse(c.get("animation.elapsed",Long.class),0L)).build(p,c))) : List.of());
+            }
+            case Repeat repeat -> {
+                var source = Objects.requireNonNull(repeat.source(), "Missing repeat source");
+                var line = text(repeat.text());
+                int size = pageSize(repeat);
+                view.group((p,c) -> {
+                    if (!visible.test(c)) return List.of();
+                    if (!(c.get(source) instanceof List<?> data) || data.size() > 65536) {
+                        throw new IllegalArgumentException("Invalid repeat source: " + source);
+                    }
+                    int page = Objects.requireNonNullElse(c.get("page",Integer.class),0);
+                    int start = Math.clamp(page,0,Math.max(0,(data.size()-1)/size))*size;
+                    var result = new ArrayList<ViewContent.Body<I>>();
+                    for (int i=start; i<Math.min(start+size,data.size()); i++) {
+                        var local = c.toBuilder().put("item",data.get(i)).put("index",i).build();
+                        result.add(new ViewContent.Text<>(line.build(p,local)));
+                    }
+                    return result;
+                });
+            }
+            case Include include -> throw new IllegalArgumentException("Fragment requires a bundle: " + include.fragment());
+        }
+    }
+
+    private static int pageSize(Repeat repeat) {
+        int size = Objects.requireNonNullElse(repeat.pageSize(), 1024);
+        if (size < 1 || size > 1024) throw new IllegalArgumentException("Invalid page-size");
+        return size;
+    }
+
+    private static ActionIntent intent(Action action, String requested, boolean hasForm) {
+        if (requested != null) {
+            var intent = enumValue(ActionIntent.class, requested);
+            if (action instanceof Submit && intent != ActionIntent.SUBMIT) {
+                throw new IllegalArgumentException("Submit action requires submit intent");
+            }
+            return intent;
+        }
+        if (action == Simple.BACK || action == Simple.CLOSE) return ActionIntent.CANCEL;
+        return action instanceof Submit || hasForm ? ActionIntent.SUBMIT : ActionIntent.NORMAL;
+    }
+
+    private ViewAction<P> action(Action action, List<Body> body, Set<String> targets, int depth, int[] budget) {
+        if (depth > 16 || --budget[0] < 0) throw new IllegalArgumentException("Action expansion limit exceeded");
+        return switch (action) {
+            case Submit submit -> action(submit.action(), body, targets, depth+1, budget);
+            case Sequence sequence -> {
+                var steps = sequence.actions().stream().map(step -> action(step,body,targets,depth+1,budget)).toList();
+                yield context -> {
+                    var session = context.session();
+                    long revision = session.revision();
+                    for (var step : steps) {
+                        step.execute(context);
+                        if (!session.isActive() || session.revision() != revision) break;
+                    }
+                };
+            }
+            case SetState set -> context -> setScalar(context.session().state(), set.key(), set.value().value());
+            case RemoveState remove -> {
+                var key = new StateKey<>(remove.key(), Object.class);
+                yield context -> context.session().state().remove(key);
+            }
+            case Push push -> navigation(push.target(), push.context(), targets, true);
+            case Replace replace -> navigation(replace.target(), replace.context(), targets, false);
+            case Callback callback -> {
+                var handler = callbacks.get(callback.id());
+                if (handler == null) throw new IllegalArgumentException("Unknown callback: " + callback.id());
+                var arguments = callback.arguments();
+                yield context -> handler.execute(new ActionContext<>(
+                        context.player(), context.session(), context.displayed(), context.inputs(), arguments));
+            }
+            case Message message -> {
+                var template = lexel.parse(message.text());
+                yield context -> audience.apply(context.player()).sendMessage(template.build(context.player(), context.displayed()));
+            }
+            case Sound sound -> {
+                var effect = net.kyori.adventure.sound.Sound.sound(Key.key(sound.key()), net.kyori.adventure.sound.Sound.Source.MASTER, 1, 1);
+                yield context -> audience.apply(context.player()).playSound(effect);
+            }
+            case Extension extension -> {
+                var provider = actions.get(extension.provider().type());
+                if (provider == null) throw new IllegalArgumentException("Unknown action: " + extension.provider().type());
+                yield Objects.requireNonNull(provider.apply(extension.provider().payload()));
+            }
+            case Simple simple -> switch (simple) {
+                case BACK -> context -> context.session().back();
+                case CLOSE -> context -> context.session().close();
+                case REFRESH -> context -> context.session().refresh();
+                case NEXT_PAGE, PREVIOUS_PAGE -> pagination(body, simple == Simple.NEXT_PAGE ? 1 : -1);
+            };
+        };
+    }
+
+    private ViewAction<P> navigation(String target, Map<String,Scalar> arguments, Set<String> targets, boolean push) {
+        Objects.requireNonNull(target, "Missing navigation target");
+        if (targets != null && !targets.contains(target)) throw new IllegalArgumentException("Unknown navigation target: " + target);
+        var context = Context.builder();
+        arguments.forEach((key,value) -> context.put(key, value.value()));
+        var locals = context.build();
+        return push ? action -> action.session().push(target,locals) : action -> action.session().replace(target,locals);
+    }
+
+    private ViewAction<P> pagination(List<Body> body, int offset) {
+        var repeats = body.stream().filter(Repeat.class::isInstance).map(Repeat.class::cast).toList();
+        if (repeats.size() != 1) throw new IllegalArgumentException("Pagination requires one repeat body");
+        var repeat = repeats.getFirst();
+        int size = pageSize(repeat);
+        var key = new StateKey<>("page",Integer.class);
+        return action -> {
+            var session = action.session();
+            var data = action.displayed().get(repeat.source(),List.class);
+            if (data == null) throw new IllegalArgumentException("Missing repeat source: " + repeat.source());
+            int last = Math.max(0,(data.size()-1)/size);
+            int page = Math.clamp(session.locals().get(key).orElse(0),0,last);
+            session.locals().set(key,Math.clamp(page + offset,0,last));
+            session.refresh();
+        };
+    }
+
+    private static <T> void setTyped(ViewState state, String name, Class<T> type, Object value) {
+        state.set(new StateKey<>(name,type), type.cast(value));
+    }
+
+    private static void setScalar(ViewState state, String name, Object value) {
+        setTyped(state, name, value.getClass(), value);
+    }
+
+    private ComponentTemplate<P> text(Provider ref) {
+        var type = Objects.requireNonNullElse(ref.type(), "lexel");
+        var payload = ref.payload();
+        var provider = ref.type() == null ? null : texts.get(type);
+        if (provider != null) return Objects.requireNonNull(provider.apply(payload));
+        if (type.equals("literal")) {
+            var fields = payload.asMapping();
+            if (!fields.entries().keySet().equals(Set.of("value")) || !(fields.get("value").asScalar().value() instanceof String value)) {
+                throw new IllegalArgumentException("Expected literal text value");
+            }
+            var component = Component.text(value);
+            return (p,c) -> component;
+        }
+        if (!type.equals("lexel")) throw new IllegalArgumentException("Unknown text provider: " + type);
+        return lexel.parse(Objects.requireNonNull(TEXT.fromYamlTree(payload, ComponentDefinition.class)));
+    }
+
+    private static <E extends Enum<E>> E enumValue(Class<E> type, String value) {
+        return Enum.valueOf(type,value.toUpperCase(Locale.ROOT).replace('-','_'));
+    }
+}

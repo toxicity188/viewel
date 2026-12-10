@@ -9,7 +9,7 @@ Use Gradle coordinates `io.github.toxicity188.viewel:viewel-paper:1.0.0` and com
 ```java
 var profile = new ViewBuilder<Player, ItemStack>(lexel.parse("Profile"))
     .text((player, context) -> Component.text(player.getName()))
-    .button(lexel.parse("Close"), (session, context) -> session.close())
+    .button(lexel.parse("Close"), ActionIntent.NORMAL, action -> action.session().close())
     .build();
 var engine = PaperViewel.builder(plugin, lexel, itemel).view("profile", profile).create();
 engine.open(player, "profile");
@@ -30,7 +30,7 @@ buttons:
   - preset: close
 ```
 
-Register definition adapters with `ViewelGaml.registerDefinitions(new GamlBuilder()).create()`. Read individual mappings as `ViewDefinition.class`. Pass the complete map of definitions to `engine.reload(...)`. Preparation precedes registry replacement. Active sessions retain their original registry. Explicit text types include literal and lexel. The compiler overload accepts external text and action compiler maps. Each receives its own detached payload with the dispatch field removed.
+Register definition adapters with `ViewelGaml.registerDefinitions(new GamlBuilder()).create()`. Read a bundle as `ViewBundle.class` and call `engine.reload(bundle)`. For one declaration, read `ViewDefinition.class` and call `engine.parse(definition)`. Active sessions retain their original registry. Register extension providers on the Paper builder. Each receives a detached payload with its dispatch field removed. [Version-one schema](docs/schema.md) · [Java API and migration](docs/api-migration.md)
 
 ## Presentation and verification
 

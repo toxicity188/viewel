@@ -8,6 +8,9 @@ Viewel compiles reusable text-and-button views and presents them as native Paper
 ## Recent issues
 - [OPEN] #0004 Isolated Windows client exited in nvoglv64.dll after successful 26.4 E2E and resource-pack reload checks [verification/mctest] (open)
   - Partial attempt: Relaunched the isolated client. Korean seven-route E2E and real failed-download recovery passed. Underlying native driver crash remains undiagnosed.
+- [DONE] #0009 Canvas source node round-trip fails in gaml 1.0.0 for the flattened widget adapter [api/src/main/java/io/github/toxicity188/viewel/definition/ViewelGaml.java] (fixed)
+- [DONE] #0008 Typed declaration port first build failed on PowerShell UTF-8 BOM and compiler initialization insertion [api/src/main/java/io/github/toxicity188/viewel/ViewDefinition.java] (fixed)
+- [DONE] #0007 Stage 1 baseline: wrapper cannot download Gradle 9.9.3 in sandbox and MCTest endpoints are disconnected [gradle/wrapper/gradle-wrapper.properties] (fixed)
 - [DONE] #0006 A 16x8 item icon requested at height 28 exceeded the Equipment slot width and painted over the Empty caption on the 26.4 client. (fixed)
 - [DONE] #0005 Canvas async Error wraps its status text and moves both button rows down 9 GUI pixels compared with Loading and Ready [docs/design-comparison/06-async-error-pair.jpg] (fixed)
 - [DONE] #0003 Oversized bitmap source cell leaves journal background invisible on Minecraft 26.4 [resource-pack/BitmapFont] (fixed)
@@ -15,10 +18,10 @@ Viewel compiles reusable text-and-button views and presents them as native Paper
 - [DONE] #0001 Gradle validation found that test-plugin:jar omitted build dependencies for embedded project JARs. [test-plugin/build.gradle.kts] (fixed)
 
 ## Decisions
-- No decisions logged yet.
+- Stage 1 compiles typed declarations through the engine registry and routes Native, Canvas, and extension callbacks through the existing owner-thread session. [paper/src/main/java/io/github/toxicity188/viewel/paper/PaperViewel.java]
 
 ## Notes
-- No notes logged yet.
+- gotcha: gaml 1.0.0 requires @YamlNullable on optional record components and rejects serializing the active adapter value under a second type as a cycle. [api/src/main/java/io/github/toxicity188/viewel/ViewelGaml.java]
 
 ## Key files
 - `26.4`
@@ -26,6 +29,8 @@ Viewel compiles reusable text-and-button views and presents them as native Paper
 - `compare-design.mjs`
 - `20.59`
 - `18.15`
+- `9.9.3`
+- `1.0.0`
 
 ## Open questions
 - None logged yet.

@@ -1,6 +1,8 @@
 package io.github.toxicity188.viewel.paper;
 
-import io.github.toxicity188.viewel.*;
+import io.github.toxicity188.viewel.layout.CanvasLayout;
+import io.github.toxicity188.viewel.view.ViewContent;
+
 import io.github.toxicity188.lexel.context.Context;
 import io.papermc.paper.registry.data.dialog.body.DialogBody;
 import net.kyori.adventure.text.Component;
@@ -14,12 +16,18 @@ import java.util.function.*;
 
 /** Host-owned font mapping for a specific pack revision. No network or file IO in rendering. */
 public record PaperCanvas(String revision,Predicate<Player> applied,Function<String,Component> sprite,IntFunction<Component> space,
-                          Function<ItemStack,Component> itemIcon,ToIntFunction<Component> iconAdvance,BiFunction<ItemStack,Integer,Component> sizedItemIcon) {
+                          Function<ItemStack,Component> itemIcon,ToIntFunction<Component> iconAdvance,BiFunction<ItemStack,Integer,Component> sizedItemIcon, String theme) {
+    public PaperCanvas(String revision, Predicate<Player> applied, Function<String,Component> sprite, IntFunction<Component> space,
+                       Function<ItemStack,Component> itemIcon, ToIntFunction<Component> iconAdvance,
+                       BiFunction<ItemStack,Integer,Component> sizedItemIcon) {
+        this(revision, applied, sprite, space, itemIcon, iconAdvance, sizedItemIcon, "rpg");
+    }
     public PaperCanvas(String revision,Predicate<Player> applied,Function<String,Component> sprite,IntFunction<Component> space,
                        Function<ItemStack,Component> itemIcon,ToIntFunction<Component> iconAdvance) {
         this(revision,applied,sprite,space,itemIcon,iconAdvance,(item,height)->itemIcon.apply(item));
     }
     public PaperCanvas {
+        if (Objects.requireNonNull(theme).isBlank()) throw new IllegalArgumentException("Empty Canvas theme");
         Objects.requireNonNull(revision); Objects.requireNonNull(applied);
         Objects.requireNonNull(sprite); Objects.requireNonNull(space); Objects.requireNonNull(itemIcon); Objects.requireNonNull(iconAdvance); Objects.requireNonNull(sizedItemIcon);
     }
@@ -85,13 +93,13 @@ public record PaperCanvas(String revision,Predicate<Player> applied,Function<Str
             var r=e.bounds();
             Component face;
             int advance;
-            if(e.action()) {
-                if(e.index()>=view.buttons().size()) continue;
-                var button=view.buttons().get(e.index());
-                boolean enabled=e.active(context);
-                var style=enabled?(e.kind()==CanvasLayout.Kind.BUTTON && "danger".equals(e.sprite())?"danger":"button"):"disabled";
-                if(enabled && e.value()!=null && Boolean.TRUE.equals(context.get(e.value()))) style="selected";
-                var click=enabled?bind.apply(e.index()):null;
+            if(e instanceof CanvasLayout.Action action) {
+                if(action.buttonIndex()>=view.buttons().size()) continue;
+                var button=view.buttons().get(action.buttonIndex());
+                boolean enabled=action.active(context);
+                var style=enabled?(action.kind()==CanvasLayout.ActionKind.BUTTON && "danger".equals(action.sprite())?"danger":"button"):"disabled";
+                if(enabled && action.selectedKey()!=null && Boolean.TRUE.equals(context.get(action.selectedKey()))) style="selected";
+                var click=enabled?bind.apply(action.buttonIndex()):null;
                 for(int dy=0;dy<r.height();dy+=9) {
                     boolean fitted=r.height()==18 && (sprite instanceof SpriteCatalog catalog ?
                             catalog.contains(style+"_face_"+r.width()) && catalog.contains("hit_"+r.width()) : FITTED.contains(r.width()));
@@ -99,11 +107,11 @@ public record PaperCanvas(String revision,Predicate<Player> applied,Function<Str
                     var strip=Component.text().append(skin);
                     if(dy==(r.height()/18)*9) {
                         var label=button.label(); int labelWidth=measure(label);
-                        if(e.kind()==CanvasLayout.Kind.ICON_BUTTON && e.sprite()!=null) {
-                            var icon=sprite.apply(e.sprite());
+                        if(action.kind()==CanvasLayout.ActionKind.ICON_BUTTON && action.sprite()!=null) {
+                            var icon=sprite.apply(action.sprite());
                             label=Component.empty().append(icon).append(space.apply(2)).append(label);
                             labelWidth+=iconAdvance.applyAsInt(icon)+2;
-                        } else if(e.kind()==CanvasLayout.Kind.CHECKBOX) {
+                        } else if(action.kind()==CanvasLayout.ActionKind.CHECKBOX) {
                             String prefix=style.equals("selected")?"[x] ":"[ ] ";
                             label=Component.text(prefix).append(label);
                             labelWidth+=measure(Component.text(prefix));
@@ -118,21 +126,21 @@ public record PaperCanvas(String revision,Predicate<Player> applied,Function<Str
                 }
                 continue;
             }
-            switch(e.kind()) {
-                case PANEL -> {
-                    face=e.sprite()==null ? Component.empty().append(sprite.apply("journal_left")).append(space.apply(-1))
-                            .append(sprite.apply("journal_right")) : sprite.apply(e.sprite());
-                    advance=e.sprite()==null ? 353 : iconAdvance.applyAsInt(face);
+            switch(e) {
+                case CanvasLayout.Panel panel -> {
+                    face=panel.sprite()==null ? Component.empty().append(sprite.apply("journal_left")).append(space.apply(-1))
+                            .append(sprite.apply("journal_right")) : sprite.apply(panel.sprite());
+                    advance=panel.sprite()==null ? 353 : iconAdvance.applyAsInt(face);
                 }
-                case IMAGE -> { String name=Objects.requireNonNull(e.sprite()); face=sprite instanceof SpriteCatalog catalog?catalog.atHeight(name,r.height()):sprite.apply(name); advance=iconAdvance.applyAsInt(face); }
-                case SPACER -> { continue; }
-                case PROGRESS -> {
-                    var n=context.get(Objects.requireNonNull(e.value()),Number.class);
+                case CanvasLayout.Image image -> { String name=image.sprite(); face=sprite instanceof SpriteCatalog catalog?catalog.atHeight(name,r.height()):sprite.apply(name); advance=iconAdvance.applyAsInt(face); }
+                case CanvasLayout.Spacer ignored -> { continue; }
+                case CanvasLayout.Progress progress -> {
+                    var n=context.get(progress.progressKey(),Number.class);
                     int fill=n==null?0:(int)Math.round(r.width()*Math.clamp(n.doubleValue(),0,1));
-                    face=Component.empty().append(tile(e.sprite()==null?"progress":e.sprite(),fill)).append(tile("track",r.width()-fill)); advance=r.width();
+                    face=Component.empty().append(tile(progress.sprite()==null?"progress":progress.sprite(),fill)).append(tile("track",r.width()-fill)); advance=r.width();
                 }
-                case ITEM_SLOT -> {
-                    if(e.index()>=view.body().size() || !(view.body().get(e.index()) instanceof ViewContent.Item<ItemStack> item)) continue;
+                case CanvasLayout.ItemSlot slot -> {
+                    if(slot.bodyIndex()>=view.body().size() || !(view.body().get(slot.bodyIndex()) instanceof ViewContent.Item<ItemStack> item)) continue;
                     var stack=item.value();
                     if(stack.isEmpty()) throw new IllegalArgumentException("Empty item body");
                     var count=stack.getAmount()>1?Component.text(" ×"+stack.getAmount()):Component.empty();
@@ -147,18 +155,20 @@ public record PaperCanvas(String revision,Predicate<Player> applied,Function<Str
                     face=Component.empty().append(icon).append(count).hoverEvent(stack.asHoverEvent());
                     advance=iconAdvance.applyAsInt(icon)+measure(count);
                 }
-                case TEXT -> {
-                    if("title".equals(e.value())) face=view.title();
-                    else if(e.value()!=null) face=caption.apply(e.value());
-                    else if(e.index()<view.body().size() && view.body().get(e.index()) instanceof ViewContent.Text<ItemStack> t) face=t.component();
-                    else continue;
+                case CanvasLayout.Text text -> {
+                    if (text.source() instanceof CanvasLayout.Caption named) {
+                        face = named.key().equals("title") ? view.title() : caption.apply(named.key());
+                    } else if (text.source() instanceof CanvasLayout.BodyText body && body.bodyIndex() < view.body().size()
+                            && view.body().get(body.bodyIndex()) instanceof ViewContent.Text<ItemStack> line) {
+                        face = line.component();
+                    } else continue;
                     advance=measure(face);
                     if(advance>r.width()) { face=Component.text("…").hoverEvent(HoverEvent.showText(face)); advance=6; }
                     face=face.colorIfAbsent(TextColor.color(0xffe9d4));
                 }
-                default -> throw new IllegalStateException("Unexpected non-action: "+e.kind());
+                case CanvasLayout.Action ignored -> throw new IllegalStateException("Unexpected action");
             }
-            int offset=switch(e.align()) {case "end" -> r.width()-advance; case "center" -> (r.width()-advance)/2; default -> 0;};
+            int offset=switch(e.placement().alignment()) {case END -> r.width()-advance; case CENTER -> (r.width()-advance)/2; case START -> 0;};
             add(lines,r.y(),new Run(r.x()+Math.max(0,offset),advance,face));
         }
         var page=Component.text().shadowColor(net.kyori.adventure.text.format.ShadowColor.none());

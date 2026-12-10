@@ -1,12 +1,17 @@
 package io.github.toxicity188.viewel.demo;
 
+import io.github.toxicity188.viewel.definition.ViewBundle;
+import io.github.toxicity188.viewel.definition.ViewelGaml;
+import io.github.toxicity188.viewel.internal.ViewCompiler;
+import io.github.toxicity188.viewel.view.ViewContent;
+
 import io.github.toxicity188.gaml.GamlBuilder;
 import io.github.toxicity188.gaml.tree.YamlElement;
 import io.github.toxicity188.itemel.ItemTemplate;
 import io.github.toxicity188.lexel.ComponentTemplate;
 import io.github.toxicity188.lexel.Lexel;
 import io.github.toxicity188.lexel.context.Context;
-import io.github.toxicity188.viewel.*;
+import io.github.toxicity188.viewel.action.ViewAction;
 import net.kyori.adventure.text.Component;
 import org.junit.jupiter.api.Test;
 import java.io.InputStreamReader;
@@ -19,19 +24,23 @@ class ProfileBundleTest {
     @Test void packagedViewsCompileInBothLocalesAndCancelIgnoresDraft() throws Exception {
         var binder = ViewelGaml.registerDefinitions(new GamlBuilder()).create();
         try (var reader = new InputStreamReader(Objects.requireNonNull(getClass().getResourceAsStream("/profile.yml")),StandardCharsets.UTF_8)) {
-            var views = Objects.requireNonNull(binder.fromYaml(reader,ViewBundle.class)).definitions();
+            var bundle = Objects.requireNonNull(binder.fromYaml(reader,ViewBundle.class));
             var lexel = Lexel.<Locale>builder().localeProvider(locale -> locale).create();
             var texts = new HashMap<String,Function<YamlElement,ComponentTemplate<Locale>>>();
             for (var id : List.of("name","vitals","attribute","progress","frame","status"))
                 texts.put("demo:"+id,node -> (p,c) -> Component.text(id));
             var items = new HashMap<String,Function<YamlElement,ItemTemplate<Locale,String>>>();
             for (var id : List.of("head","equipment","frame-item")) items.put("demo:"+id,node -> (p,c) -> id);
-            Map<String,Function<YamlElement,BiConsumer<ViewSession<Locale>,Context>>> actions =
-                    Map.of("callback",node -> (s,c) -> {});
+            var callbacks = new HashMap<String,ViewAction<Locale>>();
+            for (var id : List.of("equip","save","pause","restart","stop","load","fail")) {
+                callbacks.put("demo:" + id, action -> {});
+            }
             var context = Context.builder().put("nickname","Tester").put("account","Tester").put("changesLabel","0")
                     .put("names",List.of("One","Two")).build();
+            var views = new ViewCompiler<>(lexel,texts,Map.of(),items,UnaryOperator.identity(),
+                    Map.of(),callbacks,ignored -> net.kyori.adventure.audience.Audience.empty()).compile(bundle);
             for (var entry : views.entrySet()) {
-                var template = ViewelGaml.compile(lexel,entry.getValue(),texts,actions,items,UnaryOperator.identity());
+                var template = entry.getValue();
                 var en = template.render(Locale.US,context);
                 var ko = template.render(Locale.KOREA,context);
                 assertNotEquals(en.title(),ko.title(),entry.getKey());

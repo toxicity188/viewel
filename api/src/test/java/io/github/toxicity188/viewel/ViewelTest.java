@@ -1,5 +1,16 @@
 package io.github.toxicity188.viewel;
 
+import io.github.toxicity188.viewel.animation.Timeline;
+import io.github.toxicity188.viewel.definition.ViewBundle;
+import io.github.toxicity188.viewel.definition.ViewDefinition;
+import io.github.toxicity188.viewel.definition.ViewelGaml;
+import io.github.toxicity188.viewel.internal.ViewCompiler;
+import io.github.toxicity188.viewel.state.ComputedState;
+import io.github.toxicity188.viewel.state.StateKey;
+import io.github.toxicity188.viewel.state.ViewState;
+import io.github.toxicity188.viewel.view.ViewBuilder;
+import io.github.toxicity188.viewel.view.ViewContent;
+
 import io.github.toxicity188.gaml.GamlBuilder;
 import io.github.toxicity188.lexel.Lexel;
 import io.github.toxicity188.lexel.context.Context;
@@ -15,7 +26,7 @@ class ViewelTest {
                 body: [{type: repeat, source: names, text: Entry, page-size: 2}]
                 buttons: [{preset: next-page}, {preset: previous-page}]
                 """,ViewDefinition.class));
-        var view = ViewelGaml.compile(Lexel.<String>builder().create(),def);
+        var view = new ViewCompiler<String,String>(Lexel.<String>builder().create(), java.util.Map.of(), java.util.Map.of(), java.util.Map.of(), java.util.function.UnaryOperator.identity()).compile(def);
         var context = Context.builder().put("names",java.util.List.of(1,2,3)).put("page",Integer.MAX_VALUE).build();
         assertEquals(1,view.render("player",context).body().size());
         assertTrue(view.render("player",context.toBuilder().put("names",java.util.List.of()).build()).body().isEmpty());
@@ -24,12 +35,12 @@ class ViewelTest {
         var binder = ViewelGaml.registerDefinitions(new GamlBuilder()).create();
         var def = java.util.Objects.requireNonNull(binder.fromYaml("title: {type: 'demo:text', value: Title}",ViewDefinition.class));
         var calls = new AtomicInteger();
-        var template = ViewelGaml.<String,String>compile(Lexel.<String>builder().create(),def,java.util.Map.of("demo:text",node -> {
+        var template = new ViewCompiler<String,String>(Lexel.<String>builder().create(),java.util.Map.of("demo:text",node -> {
             calls.incrementAndGet();
             assertFalse(node.asMapping().contains("type"));
             var text = java.util.Objects.requireNonNull(node.asMapping().remove("value")).asScalar().asString();
             return (p,c) -> net.kyori.adventure.text.Component.text(text);
-        }),java.util.Map.of());
+        }),java.util.Map.of(),java.util.Map.of(),java.util.function.UnaryOperator.identity()).compile(def);
         assertEquals(template.render("a",Context.empty()),template.render("b",Context.empty()));
         assertEquals(1,calls.get());
         assertTrue(binder.toYaml(def).contains("demo:text"));
@@ -43,7 +54,7 @@ class ViewelTest {
                   loop:
                     body: [{type: include, fragment: loop}]
                 """, ViewBundle.class));
-        assertThrows(IllegalArgumentException.class,bundle::definitions);
+        assertThrows(IllegalArgumentException.class,() -> new ViewCompiler<String,String>(Lexel.<String>builder().create(), java.util.Map.of(), java.util.Map.of(), java.util.Map.of(), java.util.function.UnaryOperator.identity()).compile(bundle));
     }
     @Test void responseValidationRequiresDeclaredTypesAndBounds() {
         var label = net.kyori.adventure.text.Component.text("Input");
@@ -103,10 +114,9 @@ class ViewelTest {
     @Test void declarationRoundTripAndBuilderParity() {
         var gaml = ViewelGaml.registerDefinitions(new GamlBuilder()).create();
         var definition = java.util.Objects.requireNonNull(gaml.fromYaml("title: Hello\nbody: [{type: text, text: World}]", ViewDefinition.class));
-        definition.fields().remove("title");
         var restored = gaml.fromYaml(gaml.toYaml(definition), ViewDefinition.class);
         var lexel = Lexel.<String>builder().create();
         var expected = new ViewBuilder<String,String>(lexel.parse("Hello")).text(lexel.parse("World")).build();
-        assertEquals(expected.render("player", Context.empty()), ViewelGaml.compile(lexel, restored).render("player", Context.empty()));
+        assertEquals(expected.render("player", Context.empty()), new ViewCompiler<String,String>(lexel, java.util.Map.of(), java.util.Map.of(), java.util.Map.of(), java.util.function.UnaryOperator.identity()).compile(restored).render("player", Context.empty()));
     }
 }

@@ -1,7 +1,14 @@
 package io.github.toxicity188.viewel;
 
+import io.github.toxicity188.viewel.definition.CanvasDefinition;
+import io.github.toxicity188.viewel.definition.ViewDefinition;
+import io.github.toxicity188.viewel.definition.ViewelGaml;
+import io.github.toxicity188.viewel.internal.CanvasCompiler;
+import io.github.toxicity188.viewel.internal.ViewCompiler;
+import io.github.toxicity188.viewel.layout.CanvasLayout;
+import io.github.toxicity188.viewel.view.ViewBuilder;
+
 import io.github.toxicity188.gaml.GamlBuilder;
-import io.github.toxicity188.gaml.tree.YamlMapping;
 import java.io.StringReader;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
@@ -22,13 +29,13 @@ class CanvasLayoutTest {
                     - {type: text, value: name, align: end}
                 """;
         var context=io.github.toxicity188.lexel.context.Context.builder().put("nickname","<red>Alias").build();
-        var template=ViewelGaml.compile(lexel,binder.fromYaml(source,ViewDefinition.class));
+        var template=new ViewCompiler<String,String>(lexel, java.util.Map.of(), java.util.Map.of(), java.util.Map.of(), java.util.function.UnaryOperator.identity()).compile(binder.fromYaml(source,ViewDefinition.class));
         assertTrue(template.render("player",context).body().isEmpty());
         var caption=template.captions().get("name").build("player",context);
         assertTrue(caption.contains(net.kyori.adventure.text.Component.text("<red>Alias"),
                 (component,expected)->component instanceof net.kyori.adventure.text.TextComponent text && text.content().equals("<red>Alias")));
         var invalid=binder.fromYaml(source.replace("value: name","value: missing"),ViewDefinition.class);
-        assertThrows(IllegalArgumentException.class,()->ViewelGaml.compile(lexel,invalid));
+        assertThrows(IllegalArgumentException.class,()->new ViewCompiler<String,String>(lexel, java.util.Map.of(), java.util.Map.of(), java.util.Map.of(), java.util.function.UnaryOperator.identity()).compile(invalid));
     }
     @Test void gridUsesTallestCellAndResolvesAnchorsInsideEachColumn() throws Exception {
         var source="""
@@ -43,8 +50,8 @@ class CanvasLayoutTest {
                       - {type: button, index: 1, height: 9, width: 24, anchor: end}
                       - {type: button, index: 2, height: 18}
                 """;
-        var gaml=new GamlBuilder().create();
-        var mapping=gaml.fromYaml(new StringReader(source),YamlMapping.class);
+        var gaml=ViewelGaml.registerDefinitions(new GamlBuilder()).create();
+        var mapping=gaml.fromYaml(new StringReader(source),CanvasDefinition.class);
         var elements=CanvasCompiler.compile(mapping,"rpg").elements();
         var binder=ViewelGaml.registerDefinitions(new GamlBuilder()).create();
         var layout=binder.fromYaml(source,CanvasLayout.class);
@@ -57,7 +64,7 @@ class CanvasLayoutTest {
         assertTrue(third.contains(0,27));
         assertFalse(third.contains(60,27));
         assertFalse(third.intersects(elements.get(0).bounds()));
-        var overlap=gaml.fromYaml(new StringReader(source.replace("type: grid","type: stack")),YamlMapping.class);
+        var overlap=gaml.fromYaml(new StringReader(source.replace("type: grid","type: stack")),CanvasDefinition.class);
         assertThrows(IllegalArgumentException.class,()->CanvasCompiler.compile(overlap,"rpg"));
     }
 }
