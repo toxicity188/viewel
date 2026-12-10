@@ -58,6 +58,7 @@ public final class ViewelTest extends JavaPlugin implements Listener {
 
     @Override
     public void onEnable() {
+        saveDefaultConfig();
         try {
             pack = new JournalPack(this);
         } catch (java.io.IOException error) {
@@ -138,7 +139,7 @@ public final class ViewelTest extends JavaPlugin implements Listener {
                     locals.set(OFFSET, a.session().frameTicks() - frozen.get());
                     locals.remove(FROZEN);
                 } else {
-                    locals.set(FROZEN, a.session().frameTicks() - locals.get(OFFSET).orElse(0L));
+                    locals.set(FROZEN, (a.session().frameTicks() - locals.get(OFFSET).orElse(0L)) % 160);
                 }
                 a.session().refresh();
             }))
@@ -236,13 +237,23 @@ public final class ViewelTest extends JavaPlugin implements Listener {
                 return;
             }
             boolean fixture = args.length == 1 && args[0].equals("fixture");
-            var initial = Context.builder().put("fixture", fixture).put("account", p.getName()).put("nickname", fixture ? "Steve" : p.getName()).put(XP.name(), (double) p.getExp())
-                .put("changes", fixture ? 2 : 0).put("names", List.of("Ari", "Kai", "Steve", "Alex", "Morgan", "Reed", "Mira", "Beau", "Ada", "Fern", "Ash", "Rowan", "Lee"));
-            for (var stat : Stat.values()) {
-                initial.put(stat.key().name(), attribute(p, stat.attribute));
-            }
-            engine.open(p, "profile", initial.build());
+            var journal = pack;
+            var previous = engine.session(p);
+            Runnable open = () -> {
+                if (pack == journal && engine.session(p).equals(previous)) openProfile(p, fixture);
+            };
+            if (args.length == 1 && args[0].equals("preview")) open.run();
+            else journal.openWhenReady(p, open);
         });
+    }
+
+    private void openProfile(Player p, boolean fixture) {
+        var initial = Context.builder().put("fixture", fixture).put("account", p.getName()).put("nickname", fixture ? "Steve" : p.getName()).put(XP.name(), (double) p.getExp())
+            .put("changes", fixture ? 2 : 0).put("names", List.of("Ari", "Kai", "Steve", "Alex", "Morgan", "Reed", "Mira", "Beau", "Ada", "Fern", "Ash", "Rowan", "Lee"));
+        for (var stat : Stat.values()) {
+            initial.put(stat.key().name(), attribute(p, stat.attribute));
+        }
+        engine.open(p, "profile", initial.build());
     }
 
     /**
@@ -406,10 +417,12 @@ public final class ViewelTest extends JavaPlugin implements Listener {
             out.put(key, status.equals(key));
         }
         long time = elapsed(c);
+        boolean live = !fixture && c.get("frozen") == null;
+        out.put("livePlayback", live).put("sampledPlayback", !live);
         int frame = FRAMES.at(time);
         out.put("frameNumber", frame + 1).put("playback", time >= 160 ? local(player, "Stopped", "종료") : c.get("frozen") != null ? local(player, "Paused", "일시 중단") : local(player, "Running", "재생 중"));
         for (int n = 0; n < 8; n++) {
-            out.put("frame" + n, n == frame);
+            out.put("frame" + n, !live && n == frame);
         }
         out.put("readyFraction", status.equals("ready") ? 1. : 0.);
         return out.build();
@@ -421,7 +434,7 @@ public final class ViewelTest extends JavaPlugin implements Listener {
 
     private static long elapsed(Context c) {
         return Objects.requireNonNullElseGet(c.get(FROZEN.name(), Long.class),
-            () -> Math.max(0, clock(c) - Objects.requireNonNullElse(c.get(OFFSET.name(), Long.class), 0L)));
+            () -> Math.max(0, clock(c) - Objects.requireNonNullElse(c.get(OFFSET.name(), Long.class), 0L)) % 160);
     }
 
     @Override

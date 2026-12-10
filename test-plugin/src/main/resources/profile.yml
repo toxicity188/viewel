@@ -246,6 +246,8 @@ views:
         section: {"value":"<#d7b477>TIMELINE","lang":{"ko":{"value":"<#d7b477>타임라인"}}}
         item: {"value":"<#b8a98e>FRAME ITEM","lang":{"ko":{"value":"<#b8a98e>프레임 아이템"}}}
         frame: {"value":"<#f0e0bd><bold>Frame [context:frameNumber] / 8","lang":{"ko":{"value":"<#f0e0bd><bold>프레임 [context:frameNumber] / 8"}}}
+        loop: {"value":"<#f0e0bd><bold>8-frame loop","lang":{"ko":{"value":"<#f0e0bd><bold>8프레임 반복"}}}
+        rate: {"value":"<#b8a98e>2 frames per second","lang":{"ko":{"value":"<#b8a98e>초당 2프레임"}}}
         state: {"value":"<#6bbaa9>[context:playback]","lang":{"ko":{"value":"<#6bbaa9>[context:playback]"}}}
         tick0: {"value":"<font:viewel:caption><#f0e0bd>1","lang":{"ko":{"value":"<font:viewel:caption><#f0e0bd>1"}}}
         tick1: {"value":"<font:viewel:caption><#f0e0bd>2","lang":{"ko":{"value":"<font:viewel:caption><#f0e0bd>2"}}}
@@ -264,14 +266,23 @@ views:
         - {"type":"text","x":205,"y":27,"width":133,"height":9,"value":"section","align":"end"}
         - {"type":"image","x":14,"y":45,"width":110,"height":90,"sprite":"card_110_90_0"}
         - {"type":"image","x":33,"y":54,"width":72,"height":65,"sprite":"well_72_65_0"}
-        - {"type":"item-slot","x":41,"y":63,"width":56,"height":40,"index":1,"align":"center"}
+        - {"type":"item-slot","x":41,"y":63,"width":56,"height":40,"index":1,"align":"center","visible":"sampledPlayback"}
+        - {"type":"image","x":49,"y":63,"width":40,"height":8,"sprite":"frame_strip_0","visible":"livePlayback"}
+        - {"type":"image","x":49,"y":72,"width":40,"height":8,"sprite":"frame_strip_1","visible":"livePlayback"}
+        - {"type":"image","x":49,"y":81,"width":40,"height":8,"sprite":"frame_strip_2","visible":"livePlayback"}
+        - {"type":"image","x":49,"y":90,"width":40,"height":8,"sprite":"frame_strip_3","visible":"livePlayback"}
+        - {"type":"image","x":49,"y":99,"width":40,"height":8,"sprite":"frame_strip_4","visible":"livePlayback"}
+        - {"type":"item-slot","x":21,"y":126,"width":18,"height":8,"index":1,"align":"center","visible":"livePlayback"}
         - {"type":"text","x":18,"y":126,"width":102,"height":9,"value":"item","align":"center"}
         - {"type":"image","x":130,"y":45,"width":176,"height":90,"sprite":"card_208_90_0"}
         - {"type":"image","x":306,"y":45,"width":32,"height":90,"sprite":"card_208_90_176"}
-        - {"type":"text","x":140,"y":54,"width":125,"height":9,"value":"frame","align":"start"}
+        - {"type":"text","x":140,"y":54,"width":125,"height":9,"value":"frame","align":"start","visible":"sampledPlayback"}
+        - {"type":"text","x":140,"y":54,"width":125,"height":9,"value":"loop","align":"start","visible":"livePlayback"}
         - {"type":"text","x":260,"y":54,"width":67,"height":9,"value":"state","align":"end"}
-        - {"type":"text","x":140,"y":72,"width":185,"height":9,"index":2}
-        - {"type":"progress","x":140,"y":90,"width":186,"height":8,"value":"fraction"}
+        - {"type":"text","x":140,"y":72,"width":185,"height":9,"index":2,"visible":"sampledPlayback"}
+        - {"type":"text","x":140,"y":72,"width":185,"height":9,"value":"rate","visible":"livePlayback"}
+        - {"type":"image","x":140,"y":90,"width":184,"height":8,"sprite":"time_strip","visible":"livePlayback"}
+        - {"type":"progress","x":140,"y":90,"width":186,"height":8,"value":"fraction","visible":"sampledPlayback"}
         - {"type":"image","x":140,"y":108,"width":21,"height":18,"sprite":"row_21_18_0"}
         - {"type":"image","x":140,"y":108,"width":21,"height":18,"sprite":"mark_21_18_0","visible":"frame0"}
         - {"type":"text","x":140,"y":108,"width":21,"height":9,"value":"tick0","align":"center"}

@@ -1,0 +1,4 @@
+# #0015 The default /vieweltest opened a native profile on a fresh connection even with the latest journal ZIP. The server log showed pack compilation and command execution without a pack offer or client load acknowledgement.
+
+- 2026-12-10T20:34:25Z `issue`: The default /vieweltest opened a native profile on a fresh connection even with the latest journal ZIP. The server log showed pack compilation and command execution without a pack offer or client load acknowledgement. [test-plugin/src/main/java/io/github/toxicity188/viewel/demo/ViewelTest.java]
+- 2026-12-10T20:36:49Z `fix`: Default journal command now requests the current pack and resumes the requested open only on matching successful load. Paper 26.4 MCTest rendered the Canvas on one command and passed the seven-route scenario, confirmed by framebuffer, click and server diagnostics.

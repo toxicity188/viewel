@@ -68,13 +68,18 @@ const body=s=>widget(s)?.text??"";
 try {
   await read("mc_connect",{address:"127.0.0.1:25574",timeoutMs:10000});
   await command("gamemode creative");
-  await command("vieweltest"); assert((await screen("profile")).screen.class.includes("MultiButton"));
-  await command("vieweltest pack");
+  await command("vieweltest");
   let s=await snap();
-  const yes=s.widgets.find(w=>w.type==="button" && ["Yes","예"].includes(w.text));
-  if(yes) await read("mc_click_widget",{id:yes.id});
-  await delay(4200);
-  await command("vieweltest"); await screen("profile");
+  for (let i=0;i<100 && !s.screen?.class.endsWith("SimpleDialogScreen");i++) {
+    assert(!s.screen?.class.includes("MultiButton"),"First open fell back to Native before pack readiness");
+    const yes=s.widgets.find(w=>w.type==="button" && ["Yes","예"].includes(w.text));
+    if(yes) await read("mc_click_widget",{id:yes.id});
+    await delay(150);
+    s=await snap();
+  }
+  assert(widget(s)?.w>=352 && s.screen?.class.endsWith("SimpleDialogScreen"),"A single command must open the packed Canvas");
+  // The resource reload overlay can still cover the dialog after the screen becomes queryable.
+  await delay(2200);
   await shot(ko?"profile-ko":"profile-en",768);
   const initial=(await debug())[0].split(" ")[0];
   await point("profile",14,140);
@@ -102,8 +107,18 @@ try {
   assert(body(await screen("profile")).includes("CanvasTester"));
   await action("profile",2,"rename"); if((await snap()).screen.class.endsWith("AnvilScreen")) await read("mc_key",{key:"escape"}); else await nativeButton(ko?"취소":"Cancel"); await screen("profile");
   await action("profile",3,"animation"); await shot("animation-start",512);
+  const sent = async () => (await debug())[0].match(/sends=(\d+), revision=(\d+)/)[0];
+  const generation = await sent();
+  const start = Date.now();
+  for (let second = 0; second < 4; second++) {
+    await delay(Math.max(0, start + second * 1000 - Date.now()));
+    await shot("animation-idle-" + second,768);
+  }
+  assert.equal(await sent(),generation,"Idle playback replaced the dialog");
   await delay(800); await action("animation",4,"animation"); await shot("animation-refresh",512);
-  await action("animation",0,"animation"); await action("animation",0,"animation");
+  await action("animation",0,"animation"); await shot("animation-paused-0",768);
+  await delay(1100); await shot("animation-paused-1",768);
+  await action("animation",0,"animation");
   await action("animation",1,"animation"); await action("animation",2,"animation");
   assert(body(await snap()).includes("100%"));
   await action("animation",5,"profile"); await action("profile",4,"async");

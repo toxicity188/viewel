@@ -1,0 +1,44 @@
+{
+  "width": 768,
+  "threshold": 24,
+  "regions": {
+    "icon": [
+      229,
+      153,
+      52,
+      52
+    ],
+    "bar": [
+      341,
+      186,
+      220,
+      11
+    ]
+  },
+  "results": [
+    {
+      "from": "idle-0",
+      "to": "idle-1",
+      "icon": 1981,
+      "bar": 1654
+    },
+    {
+      "from": "idle-1",
+      "to": "idle-2",
+      "icon": 1942,
+      "bar": 558
+    },
+    {
+      "from": "idle-2",
+      "to": "idle-3",
+      "icon": 1272,
+      "bar": 572
+    },
+    {
+      "from": "paused-0",
+      "to": "paused-1",
+      "icon": 0,
+      "bar": 0
+    }
+  ]
+}

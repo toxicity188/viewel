@@ -38,7 +38,7 @@ State edits and explicit invalidation coalesce for logical evaluation every five
 
 The native API provides full dialog presentation. The 26.3 MCTest client verified Escape, inventory preservation, input editing and explicit-action animation frames. See [client testing](docs/client-testing.md) for results and limits. Logical close retires callbacks. The engine issues no unsolicited screen-close request. The Paper module embeds the optional anvil renderer. Select it with `renderer: anvil`. See [Anvil configuration and lifecycle](docs/anvil.md). See the [measured journal comparison](docs/design-comparison/README.md).
 
-Build with `./gradlew clean test check build javadoc`. Start the isolated demo with `./gradlew :test-plugin:runServer` after reviewing the server EULA. Use `/vieweltest` with permission `vieweltest.use` to open a profile, inspect the held item and return. The demo is not a Maven publication.
+Build with `./gradlew clean test check build javadoc`. Start the isolated demo with `./gradlew :test-plugin:runServer` after reviewing the server EULA. With permission `vieweltest.use`, run `/vieweltest` and accept the journal pack. The profile opens automatically when the client confirms the current pack. Later opens on the same connection use the loaded pack immediately. The demo is not a Maven publication.
 
 ### Paper and Folia ownership
 

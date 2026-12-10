@@ -255,7 +255,12 @@ public record PaperCanvas(
                 case CanvasLayout.Image image -> {
                     String name = image.sprite();
                     face = sprite instanceof SpriteCatalog catalog ? catalog.atHeight(name, r.height()) : sprite.apply(name);
-                    advance = iconAdvance.applyAsInt(face);
+                    // Vanilla GUI atlas objects each advance eight pixels, including animated sprites.
+                    if (!face.children().isEmpty() && face instanceof net.kyori.adventure.text.TextComponent text && text.content().isEmpty()
+                        && face.children().stream().allMatch(child -> child instanceof net.kyori.adventure.text.ObjectComponent object
+                            && object.contents() instanceof net.kyori.adventure.text.object.SpriteObjectContents)) {
+                        advance = face.children().size() * 8;
+                    } else advance = iconAdvance.applyAsInt(face);
                 }
                 case CanvasLayout.Spacer ignored -> {
                     continue;

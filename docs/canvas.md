@@ -11,3 +11,9 @@ See [layouts](layout.md), [widgets](widgets.md), [themes](themes.md) and the [se
 ## Captions and alignment
 
 Declare localized text under `canvas.captions` and reference it from a text element. Java builders accept the same scene with compiled caption templates. Rendered Adventure components retain their styles and hover data. Text alignment accepts `start`, `center` and `end`. Paper estimates styled runs using default-font advances. Custom fonts and fallback glyphs can differ. Long text obeys Minecraft line breaking. Keep dynamic descriptions within their slots. The native dialog centers a wider body around the logical scene to accommodate signed cursor movements. Native item bodies and anvil input use separate native widgets.
+
+### Client-side animation
+
+On 26.4, a Canvas image can contain Adventure sprite objects referencing an animated sprite in Minecraft's GUI atlas. Each object advances eight GUI pixels. The journal compiles its icon tiles and progress strip into the existing pack under `textures/gui/sprites`, with PNG animation metadata. The client loops eight frames at ten client ticks per frame. It does not require a Dialog resend or a client mod.
+
+The large showcase icon is a decorative sprite. The separate item slot uses the actual Itemel result and its tooltip. The client atlas clock is shared across presentations. Opening, resuming or restarting a view does not rewind the client atlas. Pause and Stop switch to a static server-sampled frame on the explicit action. The server timeline and the atlas may have different phases. Text, real item data and server-driven layout changes still require an explicit presentation.

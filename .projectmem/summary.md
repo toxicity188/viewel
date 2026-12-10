@@ -8,6 +8,7 @@ Viewel compiles reusable text-and-button views and presents them as native Paper
 ## Recent issues
 - [OPEN] #0004 Isolated Windows client exited in nvoglv64.dll after successful 26.4 E2E and resource-pack reload checks [verification/mctest] (open)
   - Partial attempt: Relaunched the isolated client. Korean seven-route E2E and real failed-download recovery passed. Underlying native driver crash remains undiagnosed.
+- [DONE] #0015 The default /vieweltest opened a native profile on a fresh connection even with the latest journal ZIP. The server log showed pack compilation and command execution without a pack offer or client load acknowledgement. [test-plugin/src/main/java/io/github/toxicity188/viewel/demo/ViewelTest.java] (fixed)
 - [DONE] #0014 Paper build uses Gradle's deprecated configuration creation delegate, which is scheduled for removal in Gradle 10. [paper/build.gradle.kts:6] (fixed)
 - [DONE] #0013 The first full 176x166 journal anvil background occluded the native text while item stacks remained visible on Minecraft 26.4. (fixed)
 - [DONE] #0012 Framebuffer close-ups showed bottom-aligned button captions and top-aligned stat values. First Korean caption atlas changed the width of buttons and missed the left-edge click. (fixed)
@@ -17,8 +18,7 @@ Viewel compiles reusable text-and-button views and presents them as native Paper
 - [DONE] #0008 Typed declaration port first build failed on PowerShell UTF-8 BOM and compiler initialization insertion [api/src/main/java/io/github/toxicity188/viewel/ViewDefinition.java] (fixed)
 - [DONE] #0007 Stage 1 baseline: wrapper cannot download Gradle 9.9.3 in sandbox and MCTest endpoints are disconnected [gradle/wrapper/gradle-wrapper.properties] (fixed)
 - [DONE] #0006 A 16x8 item icon requested at height 28 exceeded the Equipment slot width and painted over the Empty caption on the 26.4 client. (fixed)
-- [DONE] #0005 Canvas async Error wraps its status text and moves both button rows down 9 GUI pixels compared with Loading and Ready [docs/design-comparison/06-async-error-pair.jpg] (fixed)
-- ...and 3 older fixed issues not shown (`pjm search`, or `get_issue(issue_id)` via MCP)
+- ...and 4 older fixed issues not shown (`pjm search`, or `get_issue(issue_id)` via MCP)
 
 ## Decisions
 - Stage 1 compiles typed declarations through the engine registry and routes Native, Canvas, and extension callbacks through the existing owner-thread session. [paper/src/main/java/io/github/toxicity188/viewel/paper/PaperViewel.java]

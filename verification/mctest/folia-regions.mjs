@@ -56,7 +56,7 @@ try {
         await cmd(c, "tp @s " + (i ? 8192 : 0) + " 110 0");
     }));
     await wait(3500);
-    await Promise.all(clients.map(c => cmd(c, "vieweltest")));
+    await Promise.all(clients.map(c => cmd(c, "vieweltest preview")));
     const ids = await Promise.all(clients.map(id));
     assert.notEqual(...ids);
     await Promise.all(clients.map(c => click(c, "Stats")));
@@ -115,7 +115,7 @@ try {
         await editNames();
         const first = clients[0];
         await first.read("mc_click_slot", {index: 2});
-        await cmd(first, "vieweltest");
+        await cmd(first, "vieweltest preview");
         const replacement = await id(first);
         await wait(500);
         assert.notEqual(replacement, ids[0]);
@@ -126,7 +126,7 @@ try {
         assert(!(await cmd(first, "vieweltest debug")).output.some(line => line.text.includes("SessionDiagnostics")));
         assert((await clients[1].read("mc_snapshot")).screen.class.endsWith("AnvilScreen"));
         assert.deepEqual(await Promise.all(clients.map(inventory)), before);
-        await cmd(first, "vieweltest");
+        await cmd(first, "vieweltest preview");
         await click(first, "Edit name");
         assert((await first.read("mc_snapshot")).screen.class.endsWith("AnvilScreen"));
         console.log("PASS independent submit, Escape, teleport, disconnect and inventory; two editors open for shutdown");
@@ -142,7 +142,7 @@ try {
         const accept = prompt.widgets.find(w => w.type === "button" && ["Yes", "예"].includes(w.text));
         if (accept) await client.read("mc_click_widget", {id: accept.id});
         await wait(4500);
-        await cmd(client, "vieweltest");
+        await cmd(client, "vieweltest preview");
         const screen = await client.read("mc_snapshot");
         const glyphs = screen.widgets.find(w => w.class.endsWith("FocusableTextWidget") && w.w >= 352);
         assert(glyphs, "Expected applied journal font and a Canvas text body");
@@ -173,7 +173,7 @@ try {
             assert(Date.now() < deadline, "Sessions exceeded their 6,000-tick lifetime");
             await wait(5_000);
         }
-        await cmd(clients[0], "vieweltest");
+        await cmd(clients[0], "vieweltest preview");
         assert.notEqual(await id(clients[0]), ids[0]);
         console.log("PASS both session timers expired and a new session opened");
     }

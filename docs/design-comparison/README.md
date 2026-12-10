@@ -65,3 +65,18 @@ The native anvil uses the vanilla inventory layout. Submit by clicking the outpu
 The earlier Canvas-only comparison used a 46,613-byte ZIP. The current journal ZIP is 69,850 bytes with SHA-1 `6d98d03abff1d3e4b6a3dcaf8979f04ec7049936`. The first redesign capture exposed a small default portrait and repeated button corners; the second pass changed the face reference and preserved five-pixel corners in the fitted skins.
 
 The journal paints a 176 by 166 background at the vanilla container origin. The first opaque version obscured the text while leaving both real paper items visible. A 106 by 13 transparent aperture at (61, 21) preserves the native editor. The original design supplies the palette, grain, borders and pencil. Native slot positions determine interaction geometry. [Runtime skin](../../test-plugin/src/main/resources/journal/rename_border.png) | [Korean editing capture](alignment/rename-draft-ko.jpg) | [Framebuffer ink check](alignment/rename-native-ink.json). Rebuild the runtime skin with `node verification/mctest/build-rename-skin.mjs`.
+
+## Portrait and idle playback on Minecraft 26.4
+
+A fresh client connected to Paper 26.4 build 58. The isolated login fixture assigned a real custom skin to the offline test account. The profile rendered its face and hat in the configured 48-logical-pixel portrait. The same pack serves every player. [Custom portrait capture](playback/profile-en.jpg)
+
+The client opened Animation Showcase once and received no click, refresh or key input during the four captures. The session's presentation count and revision stayed constant. The 768-pixel screenshots below are one second apart. Pixel counts use a maximum RGB-channel difference above 24 to exclude JPEG noise.
+
+| Capture interval | Changed icon pixels | Changed bar pixels |
+| --- | ---: | ---: |
+| [0 s](playback/animation-idle-0-en.jpg) to [1 s](playback/animation-idle-1-en.jpg) | 1,981 | 1,654 |
+| 1 s to [2 s](playback/animation-idle-2-en.jpg) | 1,942 | 558 |
+| 2 s to [3 s](playback/animation-idle-3-en.jpg) | 1,272 | 572 |
+| [Paused](playback/animation-paused-0-en.jpg), [1.1 s later](playback/animation-paused-1-en.jpg) | 0 | 0 |
+
+See the [crop rectangles and results](playback/pixels.json). The regions are inside the journal, so background motion does not affect these measurements.

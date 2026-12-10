@@ -50,7 +50,7 @@ async function click(label,title) {
 }
 const lines = s => s.widgets.map(w=>w.text);
 const debug = async () => (await command("vieweltest debug")).output.map(x=>x.text);
-const start = async () => { await command("vieweltest"); return screen("Player Profile"); };
+const start = async () => { await command("vieweltest preview"); return screen("Player Profile"); };
 async function clearDraft() {
   const input=(await snapshot()).widgets.find(w=>w.type==="textbox");
   await read("mc_click_widget",{id:input.id});
@@ -60,7 +60,7 @@ async function clearDraft() {
 try {
   await read("mc_connect",{address:"127.0.0.1:25573",timeoutMs:10000});
   if (process.argv.includes("--korean")) {
-    await command("vieweltest");
+    await command("vieweltest preview");
     const profile=await screen("플레이어 프로필");
     assert(lines(profile).includes("닫기"));
     await shot("profile-ko",768);
