@@ -5,8 +5,51 @@ button-presets:
   return: {"preset":"back","label":{"value":"Back","lang":{"ko":{"value":"뒤로"}}}}
 views:
   profile:
+    renderer: canvas
+    theme: rpg
+    canvas:
+      width: 352
+      height: 224
+      columns: 3
+      captions:
+        brand: {"value":"<#b8a98e>VIEWEL  /  CHARACTER JOURNAL","lang":{"ko":{"value":"<#b8a98e>VIEWEL  /  캐릭터 기록"}}}
+        folio: {"value":"<#b8a98e>01 / 07","lang":{"ko":{"value":"<#b8a98e>01 / 07"}}}
+        section: {"value":"<#d7b477>OVERVIEW","lang":{"ko":{"value":"<#d7b477>개요"}}}
+        name: {"value":"<#f0e0bd><bold>[context:nickname]","lang":{"ko":{"value":"<#f0e0bd><bold>[context:nickname]"}}}
+        level: {"value":"<#d7b477>Lv. [context:level]","lang":{"ko":{"value":"<#d7b477>레벨 [context:level]"}}}
+        health: {"value":"<#b95051>♥ <#f0e0bd>Health","lang":{"ko":{"value":"<#b95051>♥ <#f0e0bd>체력"}}}
+        vital: {"value":"<#f0e0bd>[context:hp]","lang":{"ko":{"value":"<#f0e0bd>[context:hp]"}}}
+        experience: {"value":"<#76a776>◆ <#f0e0bd>Experience","lang":{"ko":{"value":"<#76a776>◆ <#f0e0bd>경험치"}}}
+        xp: {"value":"<#f0e0bd>[context:percent]","lang":{"ko":{"value":"<#f0e0bd>[context:percent]"}}}
+      elements:
+        - {"type":"image","x":0,"y":0,"width":176,"height":224,"sprite":"border_left"}
+        - {"type":"image","x":176,"y":0,"width":176,"height":224,"sprite":"border_right"}
+        - {"type":"text","x":14,"y":9,"width":220,"height":9,"value":"brand","align":"start"}
+        - {"type":"text","x":260,"y":9,"width":78,"height":9,"value":"folio","align":"end"}
+        - {"type":"text","x":14,"y":27,"width":212,"height":9,"value":"title"}
+        - {"type":"text","x":205,"y":27,"width":133,"height":9,"value":"section","align":"end"}
+        - {"type":"image","x":14,"y":45,"width":82,"height":88,"sprite":"card_82_88_0"}
+        - {"type":"image","x":23,"y":54,"width":64,"height":66,"sprite":"well_64_66_0"}
+        - {"type":"image","x":101,"y":45,"width":176,"height":88,"sprite":"card_237_88_0"}
+        - {"type":"image","x":277,"y":45,"width":61,"height":88,"sprite":"card_237_88_176"}
+        - {"type":"item-slot","x":26,"y":63,"width":58,"height":52,"index":0,"align":"center"}
+        - {"type":"text","x":111,"y":54,"width":150,"height":9,"value":"name","align":"start"}
+        - {"type":"text","x":255,"y":54,"width":72,"height":9,"value":"level","align":"end"}
+        - {"type":"text","x":112,"y":72,"width":84,"height":9,"value":"health","align":"start"}
+        - {"type":"text","x":230,"y":72,"width":97,"height":9,"value":"vital","align":"end"}
+        - {"type":"progress","x":112,"y":90,"width":214,"height":8,"value":"healthFraction","sprite":"healthbar"}
+        - {"type":"text","x":112,"y":99,"width":106,"height":9,"value":"experience","align":"start"}
+        - {"type":"text","x":245,"y":99,"width":82,"height":9,"value":"xp","align":"end"}
+        - {"type":"progress","x":112,"y":117,"width":214,"height":8,"value":"xp","sprite":"experience"}
+        - {"type":"icon-button","x":14,"y":144,"width":104,"height":18,"index":0,"sprite":"attack_8"}
+        - {"type":"icon-button","x":124,"y":144,"width":104,"height":18,"index":1,"sprite":"armor_8"}
+        - {"type":"icon-button","x":234,"y":144,"width":104,"height":18,"index":2,"sprite":"book_8"}
+        - {"type":"icon-button","x":14,"y":162,"width":104,"height":18,"index":3,"sprite":"gem_8"}
+        - {"type":"icon-button","x":124,"y":162,"width":104,"height":18,"index":4,"sprite":"timer_8"}
+        - {"type":"icon-button","x":234,"y":162,"width":104,"height":18,"index":5,"sprite":"book_8"}
+        - {"type":"button","x":250,"y":198,"width":88,"height":18,"index":6,"sprite":"danger"}
     layout: {type: multi-action, columns: 2}
-    title: {"value":"Player Profile","lang":{"ko":{"value":"플레이어 프로필"}}}
+    title: {"value":"<#f0e0bd><bold>Player Profile","lang":{"ko":{"value":"<#f0e0bd><bold>플레이어 프로필"}}}
     body:
       - {"type":"item","item":{"type":"demo:head"}}
       - {"type":"text","text":{"type":"demo:name"}}
@@ -20,7 +63,66 @@ views:
       - {"label":{"value":"List","lang":{"ko":{"value":"목록"}}},"action":{"type":"push","target":"list","context":{"origin":"profile"}}}
       - {"preset":"exit"}
   stats:
-    title: {"value":"Player Stats","lang":{"ko":{"value":"플레이어 능력치"}}}
+    renderer: canvas
+    theme: rpg
+    canvas:
+      width: 352
+      height: 224
+      columns: 3
+      captions:
+        brand: {"value":"<#b8a98e>VIEWEL  /  CHARACTER JOURNAL","lang":{"ko":{"value":"<#b8a98e>VIEWEL  /  캐릭터 기록"}}}
+        folio: {"value":"<#b8a98e>02 / 07","lang":{"ko":{"value":"<#b8a98e>02 / 07"}}}
+        section: {"value":"<#d7b477>ATTRIBUTES","lang":{"ko":{"value":"<#d7b477>능력치"}}}
+        statProgress: {"value":"<#b8a98e>Progress  [context:percent]","lang":{"ko":{"value":"<#b8a98e>진행률  [context:percent]"}}}
+        stat0: {"value":"<#f0e0bd>Attack damage","lang":{"ko":{"value":"<#f0e0bd>공격력"}}}
+        val0: {"value":"<#b95051>[context:read0]","lang":{"ko":{"value":"<#b95051>[context:read0]"}}}
+        stat1: {"value":"<#f0e0bd>Armor","lang":{"ko":{"value":"<#f0e0bd>방어력"}}}
+        val1: {"value":"<#719fbb>[context:read1]","lang":{"ko":{"value":"<#719fbb>[context:read1]"}}}
+        stat2: {"value":"<#f0e0bd>Attack speed","lang":{"ko":{"value":"<#f0e0bd>공격 속도"}}}
+        val2: {"value":"<#d7b477>[context:read2]","lang":{"ko":{"value":"<#d7b477>[context:read2]"}}}
+        stat3: {"value":"<#f0e0bd>Movement speed","lang":{"ko":{"value":"<#f0e0bd>이동 속도"}}}
+        val3: {"value":"<#6bbaa9>[context:read3]","lang":{"ko":{"value":"<#6bbaa9>[context:read3]"}}}
+        stat4: {"value":"<#f0e0bd>Max health","lang":{"ko":{"value":"<#f0e0bd>최대 체력"}}}
+        val4: {"value":"<#76a776>[context:read4]","lang":{"ko":{"value":"<#76a776>[context:read4]"}}}
+      elements:
+        - {"type":"image","x":0,"y":0,"width":176,"height":224,"sprite":"border_left"}
+        - {"type":"image","x":176,"y":0,"width":176,"height":224,"sprite":"border_right"}
+        - {"type":"text","x":14,"y":9,"width":220,"height":9,"value":"brand","align":"start"}
+        - {"type":"text","x":260,"y":9,"width":78,"height":9,"value":"folio","align":"end"}
+        - {"type":"text","x":14,"y":27,"width":212,"height":9,"value":"title"}
+        - {"type":"text","x":205,"y":27,"width":133,"height":9,"value":"section","align":"end"}
+        - {"type":"image","x":14,"y":45,"width":176,"height":18,"sprite":"row_324_18_0"}
+        - {"type":"image","x":190,"y":45,"width":148,"height":18,"sprite":"row_324_18_176"}
+        - {"type":"image","x":19,"y":45,"width":16,"height":16,"sprite":"attack"}
+        - {"type":"text","x":42,"y":45,"width":170,"height":9,"value":"stat0","align":"start"}
+        - {"type":"text","x":222,"y":45,"width":106,"height":9,"value":"val0","align":"end"}
+        - {"type":"image","x":14,"y":72,"width":176,"height":18,"sprite":"row_324_18_0"}
+        - {"type":"image","x":190,"y":72,"width":148,"height":18,"sprite":"row_324_18_176"}
+        - {"type":"image","x":19,"y":72,"width":16,"height":16,"sprite":"armor"}
+        - {"type":"text","x":42,"y":72,"width":170,"height":9,"value":"stat1","align":"start"}
+        - {"type":"text","x":222,"y":72,"width":106,"height":9,"value":"val1","align":"end"}
+        - {"type":"image","x":14,"y":90,"width":176,"height":18,"sprite":"row_324_18_0"}
+        - {"type":"image","x":190,"y":90,"width":148,"height":18,"sprite":"row_324_18_176"}
+        - {"type":"image","x":19,"y":90,"width":16,"height":16,"sprite":"timer"}
+        - {"type":"text","x":42,"y":90,"width":170,"height":9,"value":"stat2","align":"start"}
+        - {"type":"text","x":222,"y":90,"width":106,"height":9,"value":"val2","align":"end"}
+        - {"type":"image","x":14,"y":117,"width":176,"height":18,"sprite":"row_324_18_0"}
+        - {"type":"image","x":190,"y":117,"width":148,"height":18,"sprite":"row_324_18_176"}
+        - {"type":"image","x":19,"y":117,"width":16,"height":16,"sprite":"gem"}
+        - {"type":"text","x":42,"y":117,"width":170,"height":9,"value":"stat3","align":"start"}
+        - {"type":"text","x":222,"y":117,"width":106,"height":9,"value":"val3","align":"end"}
+        - {"type":"image","x":14,"y":135,"width":176,"height":18,"sprite":"row_324_18_0"}
+        - {"type":"image","x":190,"y":135,"width":148,"height":18,"sprite":"row_324_18_176"}
+        - {"type":"image","x":19,"y":135,"width":16,"height":16,"sprite":"health"}
+        - {"type":"text","x":42,"y":135,"width":170,"height":9,"value":"stat4","align":"start"}
+        - {"type":"text","x":222,"y":135,"width":106,"height":9,"value":"val4","align":"end"}
+        - {"type":"text","x":15,"y":162,"width":177,"height":9,"index":5}
+        - {"type":"text","x":200,"y":162,"width":133,"height":9,"value":"statProgress","align":"end"}
+        - {"type":"progress","x":15,"y":180,"width":322,"height":8,"value":"xp","sprite":"experience"}
+        - {"type":"button","x":14,"y":198,"width":104,"height":18,"index":0}
+        - {"type":"button","x":124,"y":198,"width":104,"height":18,"index":1}
+        - {"type":"button","x":234,"y":198,"width":104,"height":18,"index":2}
+    title: {"value":"<#f0e0bd><bold>Player Stats","lang":{"ko":{"value":"<#f0e0bd><bold>플레이어 능력치"}}}
     body:
       - {"type":"text","text":{"type":"demo:attribute","key":"attack"}}
       - {"type":"text","text":{"type":"demo:attribute","key":"armor"}}
@@ -34,7 +136,77 @@ views:
       - {"preset":"update"}
       - {"preset":"return"}
   equipment:
-    title: {"value":"Equipment","lang":{"ko":{"value":"장비"}}}
+    renderer: canvas
+    theme: rpg
+    canvas:
+      width: 352
+      height: 224
+      columns: 3
+      captions:
+        brand: {"value":"<#b8a98e>VIEWEL  /  CHARACTER JOURNAL","lang":{"ko":{"value":"<#b8a98e>VIEWEL  /  캐릭터 기록"}}}
+        folio: {"value":"<#b8a98e>03 / 07","lang":{"ko":{"value":"<#b8a98e>03 / 07"}}}
+        section: {"value":"<#d7b477>GEAR LOADOUT","lang":{"ko":{"value":"<#d7b477>장비 구성"}}}
+        occupied0: {"value":"<#6bbaa9>[context:gearHAND]","lang":{"ko":{"value":"<#6bbaa9>[context:gearHAND]"}}}
+        tip0: {"value":"<#b8a98e>Tooltip","lang":{"ko":{"value":"<#b8a98e>도움말"}}}
+        occupied1: {"value":"<#6bbaa9>[context:gearOFF_HAND]","lang":{"ko":{"value":"<#6bbaa9>[context:gearOFF_HAND]"}}}
+        tip1: {"value":"<#b8a98e>Tooltip","lang":{"ko":{"value":"<#b8a98e>도움말"}}}
+        occupied2: {"value":"<#6bbaa9>[context:gearHEAD]","lang":{"ko":{"value":"<#6bbaa9>[context:gearHEAD]"}}}
+        tip2: {"value":"<#b8a98e>Tooltip","lang":{"ko":{"value":"<#b8a98e>도움말"}}}
+        occupied3: {"value":"<#6bbaa9>[context:gearCHEST]","lang":{"ko":{"value":"<#6bbaa9>[context:gearCHEST]"}}}
+        tip3: {"value":"<#b8a98e>Tooltip","lang":{"ko":{"value":"<#b8a98e>도움말"}}}
+        occupied4: {"value":"<#6bbaa9>[context:gearLEGS]","lang":{"ko":{"value":"<#6bbaa9>[context:gearLEGS]"}}}
+        tip4: {"value":"<#b8a98e>Tooltip","lang":{"ko":{"value":"<#b8a98e>도움말"}}}
+        occupied5: {"value":"<#6bbaa9>[context:gearFEET]","lang":{"ko":{"value":"<#6bbaa9>[context:gearFEET]"}}}
+        tip5: {"value":"<#b8a98e>Tooltip","lang":{"ko":{"value":"<#b8a98e>도움말"}}}
+        hint: {"value":"<#b8a98e>Actual inventory · Attributes update on gear changes","lang":{"ko":{"value":"<#b8a98e>현재 장비 · 장비 변경 시 능력치 갱신"}}}
+      elements:
+        - {"type":"image","x":0,"y":0,"width":176,"height":224,"sprite":"border_left"}
+        - {"type":"image","x":176,"y":0,"width":176,"height":224,"sprite":"border_right"}
+        - {"type":"text","x":14,"y":9,"width":220,"height":9,"value":"brand","align":"start"}
+        - {"type":"text","x":260,"y":9,"width":78,"height":9,"value":"folio","align":"end"}
+        - {"type":"text","x":14,"y":27,"width":212,"height":9,"value":"title"}
+        - {"type":"text","x":205,"y":27,"width":133,"height":9,"value":"section","align":"end"}
+        - {"type":"image","x":14,"y":45,"width":104,"height":57,"sprite":"card_104_57_0"}
+        - {"type":"image","x":19,"y":54,"width":39,"height":39,"sprite":"well_39_39_0"}
+        - {"type":"item-slot","x":23,"y":63,"width":32,"height":28,"index":1,"align":"center"}
+        - {"type":"text","x":62,"y":54,"width":55,"height":9,"index":0}
+        - {"type":"text","x":62,"y":72,"width":55,"height":9,"value":"occupied0","align":"start"}
+        - {"type":"text","x":62,"y":81,"width":55,"height":9,"value":"tip0","align":"start"}
+        - {"type":"image","x":124,"y":45,"width":104,"height":57,"sprite":"card_104_57_0"}
+        - {"type":"image","x":129,"y":54,"width":39,"height":39,"sprite":"well_39_39_0"}
+        - {"type":"item-slot","x":133,"y":63,"width":32,"height":28,"index":3,"align":"center"}
+        - {"type":"text","x":172,"y":54,"width":55,"height":9,"index":2}
+        - {"type":"text","x":172,"y":72,"width":55,"height":9,"value":"occupied1","align":"start"}
+        - {"type":"text","x":172,"y":81,"width":55,"height":9,"value":"tip1","align":"start"}
+        - {"type":"image","x":234,"y":45,"width":104,"height":57,"sprite":"card_104_57_0"}
+        - {"type":"image","x":239,"y":54,"width":39,"height":39,"sprite":"well_39_39_0"}
+        - {"type":"item-slot","x":243,"y":63,"width":32,"height":28,"index":5,"align":"center"}
+        - {"type":"text","x":282,"y":54,"width":55,"height":9,"index":4}
+        - {"type":"text","x":282,"y":72,"width":55,"height":9,"value":"occupied2","align":"start"}
+        - {"type":"text","x":282,"y":81,"width":55,"height":9,"value":"tip2","align":"start"}
+        - {"type":"image","x":14,"y":108,"width":104,"height":57,"sprite":"card_104_57_0"}
+        - {"type":"image","x":19,"y":117,"width":39,"height":39,"sprite":"well_39_39_0"}
+        - {"type":"item-slot","x":23,"y":126,"width":32,"height":28,"index":7,"align":"center"}
+        - {"type":"text","x":62,"y":117,"width":55,"height":9,"index":6}
+        - {"type":"text","x":62,"y":135,"width":55,"height":9,"value":"occupied3","align":"start"}
+        - {"type":"text","x":62,"y":144,"width":55,"height":9,"value":"tip3","align":"start"}
+        - {"type":"image","x":124,"y":108,"width":104,"height":57,"sprite":"card_104_57_0"}
+        - {"type":"image","x":129,"y":117,"width":39,"height":39,"sprite":"well_39_39_0"}
+        - {"type":"item-slot","x":133,"y":126,"width":32,"height":28,"index":9,"align":"center"}
+        - {"type":"text","x":172,"y":117,"width":55,"height":9,"index":8}
+        - {"type":"text","x":172,"y":135,"width":55,"height":9,"value":"occupied4","align":"start"}
+        - {"type":"text","x":172,"y":144,"width":55,"height":9,"value":"tip4","align":"start"}
+        - {"type":"image","x":234,"y":108,"width":104,"height":57,"sprite":"card_104_57_0"}
+        - {"type":"image","x":239,"y":117,"width":39,"height":39,"sprite":"well_39_39_0"}
+        - {"type":"item-slot","x":243,"y":126,"width":32,"height":28,"index":11,"align":"center"}
+        - {"type":"text","x":282,"y":117,"width":55,"height":9,"index":10}
+        - {"type":"text","x":282,"y":135,"width":55,"height":9,"value":"occupied5","align":"start"}
+        - {"type":"text","x":282,"y":144,"width":55,"height":9,"value":"tip5","align":"start"}
+        - {"type":"text","x":15,"y":180,"width":322,"height":9,"value":"hint","align":"start"}
+        - {"type":"button","x":14,"y":198,"width":154,"height":18,"index":0}
+        - {"type":"button","x":174,"y":198,"width":79,"height":18,"index":1}
+        - {"type":"button","x":259,"y":198,"width":79,"height":18,"index":2}
+    title: {"value":"<#f0e0bd><bold>Equipment","lang":{"ko":{"value":"<#f0e0bd><bold>장비"}}}
     body:
       - {"type":"text","text":{"value":"Main hand","lang":{"ko":{"value":"주 손"}}}}
       - {"type":"item","item":{"type":"demo:equipment","slot":"HAND"}}
@@ -53,15 +225,83 @@ views:
       - {"preset":"update"}
       - {"preset":"return"}
   rename:
-    title: {"value":"Profile Editor","lang":{"ko":{"value":"프로필 편집"}}}
+    title: {"value":"<#f0e0bd><bold>Profile Editor","lang":{"ko":{"value":"<#f0e0bd><bold>프로필 편집"}}}
     inputs:
       - {"type":"text","id":"nickname","label":{"value":"Display name","lang":{"ko":{"value":"표시 이름"}}},"initial":{"context":"nickname"},"max-length":16}
     buttons:
       - {"label":{"value":"Save","lang":{"ko":{"value":"저장"}}},"action":{"type":"submit","action":{"type":"callback","id":"demo:save"}}}
       - {"preset":"back","label":{"value":"Cancel","lang":{"ko":{"value":"취소"}}}}
   animation:
+    renderer: canvas
+    theme: rpg
+    canvas:
+      width: 352
+      height: 224
+      columns: 3
+      captions:
+        brand: {"value":"<#b8a98e>VIEWEL  /  CHARACTER JOURNAL","lang":{"ko":{"value":"<#b8a98e>VIEWEL  /  캐릭터 기록"}}}
+        folio: {"value":"<#b8a98e>05 / 07","lang":{"ko":{"value":"<#b8a98e>05 / 07"}}}
+        section: {"value":"<#d7b477>TIMELINE","lang":{"ko":{"value":"<#d7b477>타임라인"}}}
+        item: {"value":"<#b8a98e>FRAME ITEM","lang":{"ko":{"value":"<#b8a98e>프레임 아이템"}}}
+        frame: {"value":"<#f0e0bd><bold>Frame [context:frameNumber] / 8","lang":{"ko":{"value":"<#f0e0bd><bold>프레임 [context:frameNumber] / 8"}}}
+        state: {"value":"<#6bbaa9>[context:playback]","lang":{"ko":{"value":"<#6bbaa9>[context:playback]"}}}
+        tick0: {"value":"<#f0e0bd>1","lang":{"ko":{"value":"<#f0e0bd>1"}}}
+        tick1: {"value":"<#f0e0bd>2","lang":{"ko":{"value":"<#f0e0bd>2"}}}
+        tick2: {"value":"<#f0e0bd>3","lang":{"ko":{"value":"<#f0e0bd>3"}}}
+        tick3: {"value":"<#f0e0bd>4","lang":{"ko":{"value":"<#f0e0bd>4"}}}
+        tick4: {"value":"<#f0e0bd>5","lang":{"ko":{"value":"<#f0e0bd>5"}}}
+        tick5: {"value":"<#f0e0bd>6","lang":{"ko":{"value":"<#f0e0bd>6"}}}
+        tick6: {"value":"<#f0e0bd>7","lang":{"ko":{"value":"<#f0e0bd>7"}}}
+        tick7: {"value":"<#f0e0bd>8","lang":{"ko":{"value":"<#f0e0bd>8"}}}
+      elements:
+        - {"type":"image","x":0,"y":0,"width":176,"height":224,"sprite":"border_left"}
+        - {"type":"image","x":176,"y":0,"width":176,"height":224,"sprite":"border_right"}
+        - {"type":"text","x":14,"y":9,"width":220,"height":9,"value":"brand","align":"start"}
+        - {"type":"text","x":260,"y":9,"width":78,"height":9,"value":"folio","align":"end"}
+        - {"type":"text","x":14,"y":27,"width":212,"height":9,"value":"title"}
+        - {"type":"text","x":205,"y":27,"width":133,"height":9,"value":"section","align":"end"}
+        - {"type":"image","x":14,"y":45,"width":110,"height":90,"sprite":"card_110_90_0"}
+        - {"type":"image","x":33,"y":54,"width":72,"height":65,"sprite":"well_72_65_0"}
+        - {"type":"item-slot","x":41,"y":63,"width":56,"height":40,"index":1,"align":"center"}
+        - {"type":"text","x":18,"y":126,"width":102,"height":9,"value":"item","align":"center"}
+        - {"type":"image","x":130,"y":45,"width":176,"height":90,"sprite":"card_208_90_0"}
+        - {"type":"image","x":306,"y":45,"width":32,"height":90,"sprite":"card_208_90_176"}
+        - {"type":"text","x":140,"y":54,"width":125,"height":9,"value":"frame","align":"start"}
+        - {"type":"text","x":260,"y":54,"width":67,"height":9,"value":"state","align":"end"}
+        - {"type":"text","x":140,"y":72,"width":185,"height":9,"index":2}
+        - {"type":"progress","x":140,"y":90,"width":186,"height":8,"value":"fraction"}
+        - {"type":"image","x":140,"y":108,"width":21,"height":18,"sprite":"row_21_18_0"}
+        - {"type":"image","x":140,"y":108,"width":21,"height":18,"sprite":"mark_21_18_0","visible":"frame0"}
+        - {"type":"text","x":140,"y":108,"width":21,"height":9,"value":"tick0","align":"center"}
+        - {"type":"image","x":163,"y":108,"width":21,"height":18,"sprite":"row_21_18_0"}
+        - {"type":"image","x":163,"y":108,"width":21,"height":18,"sprite":"mark_21_18_0","visible":"frame1"}
+        - {"type":"text","x":163,"y":108,"width":21,"height":9,"value":"tick1","align":"center"}
+        - {"type":"image","x":186,"y":108,"width":21,"height":18,"sprite":"row_21_18_0"}
+        - {"type":"image","x":186,"y":108,"width":21,"height":18,"sprite":"mark_21_18_0","visible":"frame2"}
+        - {"type":"text","x":186,"y":108,"width":21,"height":9,"value":"tick2","align":"center"}
+        - {"type":"image","x":209,"y":108,"width":21,"height":18,"sprite":"row_21_18_0"}
+        - {"type":"image","x":209,"y":108,"width":21,"height":18,"sprite":"mark_21_18_0","visible":"frame3"}
+        - {"type":"text","x":209,"y":108,"width":21,"height":9,"value":"tick3","align":"center"}
+        - {"type":"image","x":232,"y":108,"width":21,"height":18,"sprite":"row_21_18_0"}
+        - {"type":"image","x":232,"y":108,"width":21,"height":18,"sprite":"mark_21_18_0","visible":"frame4"}
+        - {"type":"text","x":232,"y":108,"width":21,"height":9,"value":"tick4","align":"center"}
+        - {"type":"image","x":255,"y":108,"width":21,"height":18,"sprite":"row_21_18_0"}
+        - {"type":"image","x":255,"y":108,"width":21,"height":18,"sprite":"mark_21_18_0","visible":"frame5"}
+        - {"type":"text","x":255,"y":108,"width":21,"height":9,"value":"tick5","align":"center"}
+        - {"type":"image","x":278,"y":108,"width":21,"height":18,"sprite":"row_21_18_0"}
+        - {"type":"image","x":278,"y":108,"width":21,"height":18,"sprite":"mark_21_18_0","visible":"frame6"}
+        - {"type":"text","x":278,"y":108,"width":21,"height":9,"value":"tick6","align":"center"}
+        - {"type":"image","x":301,"y":108,"width":21,"height":18,"sprite":"row_21_18_0"}
+        - {"type":"image","x":301,"y":108,"width":21,"height":18,"sprite":"mark_21_18_0","visible":"frame7"}
+        - {"type":"text","x":301,"y":108,"width":21,"height":9,"value":"tick7","align":"center"}
+        - {"type":"button","x":14,"y":144,"width":104,"height":18,"index":0}
+        - {"type":"button","x":124,"y":144,"width":104,"height":18,"index":1}
+        - {"type":"button","x":234,"y":144,"width":104,"height":18,"index":2,"sprite":"danger"}
+        - {"type":"button","x":14,"y":171,"width":104,"height":18,"index":3}
+        - {"type":"button","x":124,"y":171,"width":104,"height":18,"index":4}
+        - {"type":"button","x":234,"y":171,"width":104,"height":18,"index":5}
     layout: {type: multi-action, columns: 2}
-    title: {"value":"Animation Showcase","lang":{"ko":{"value":"애니메이션 테스트"}}}
+    title: {"value":"<#f0e0bd><bold>Animation Showcase","lang":{"ko":{"value":"<#f0e0bd><bold>애니메이션 테스트"}}}
     refresh: {"policy":"interval","min-interval-ticks":5}
     body:
       - {"type":"text","text":{"type":"demo:frame"}}
@@ -75,7 +315,62 @@ views:
       - {"preset":"update"}
       - {"preset":"return"}
   async:
-    title: {"value":"Async Showcase","lang":{"ko":{"value":"비동기 테스트"}}}
+    renderer: canvas
+    theme: rpg
+    canvas:
+      width: 352
+      height: 224
+      columns: 2
+      captions:
+        brand: {"value":"<#b8a98e>VIEWEL  /  CHARACTER JOURNAL","lang":{"ko":{"value":"<#b8a98e>VIEWEL  /  캐릭터 기록"}}}
+        folio: {"value":"<#b8a98e>06 / 07","lang":{"ko":{"value":"<#b8a98e>06 / 07"}}}
+        section: {"value":"<#d7b477>DATA REQUEST","lang":{"ko":{"value":"<#d7b477>데이터 요청"}}}
+        idleTitle: {"value":"<#d7b477><bold>Data request","lang":{"ko":{"value":"<#d7b477><bold>데이터 요청"}}}
+        idleHint: {"value":"<#b8a98e>Select Load / retry","lang":{"ko":{"value":"<#b8a98e>로드 / 재시도를 선택하세요"}}}
+        idleBadge: {"value":"<#d7b477>STATUS / IDLE","lang":{"ko":{"value":"<#d7b477>상태 / 데이터 요청"}}}
+        loadingTitle: {"value":"<#d7b477><bold>Loading profile…","lang":{"ko":{"value":"<#d7b477><bold>프로필 불러오는 중…"}}}
+        loadingHint: {"value":"<#b8a98e>Waiting for the data provider","lang":{"ko":{"value":"<#b8a98e>데이터 제공자의 응답 대기 중"}}}
+        loadingBadge: {"value":"<#d7b477>STATUS / LOADING","lang":{"ko":{"value":"<#d7b477>상태 / 프로필 불러오는 중…"}}}
+        readyTitle: {"value":"<#76a776><bold>Profile loaded","lang":{"ko":{"value":"<#76a776><bold>프로필 준비 완료"}}}
+        readyHint: {"value":"<#b8a98e>Latest request completed successfully","lang":{"ko":{"value":"<#b8a98e>최근 요청이 완료되었습니다"}}}
+        readyBadge: {"value":"<#76a776>STATUS / READY","lang":{"ko":{"value":"<#76a776>상태 / 프로필 준비 완료"}}}
+        errorTitle: {"value":"<#b95051><bold>Request failed","lang":{"ko":{"value":"<#b95051><bold>요청 오류"}}}
+        errorHint: {"value":"<#b8a98e>Retry or return to the previous view","lang":{"ko":{"value":"<#b8a98e>다시 시도하거나 이전 화면으로 돌아가세요"}}}
+        errorBadge: {"value":"<#b95051>STATUS / ERROR","lang":{"ko":{"value":"<#b95051>상태 / 요청 오류"}}}
+        scope: {"value":"<#b8a98e>Results belong to the current request","lang":{"ko":{"value":"<#b8a98e>현재 요청의 결과만 표시됩니다"}}}
+      elements:
+        - {"type":"image","x":0,"y":0,"width":176,"height":224,"sprite":"border_left"}
+        - {"type":"image","x":176,"y":0,"width":176,"height":224,"sprite":"border_right"}
+        - {"type":"text","x":14,"y":9,"width":220,"height":9,"value":"brand","align":"start"}
+        - {"type":"text","x":260,"y":9,"width":78,"height":9,"value":"folio","align":"end"}
+        - {"type":"text","x":14,"y":27,"width":212,"height":9,"value":"title"}
+        - {"type":"text","x":205,"y":27,"width":133,"height":9,"value":"section","align":"end"}
+        - {"type":"image","x":14,"y":45,"width":176,"height":108,"sprite":"card_324_108_0"}
+        - {"type":"image","x":190,"y":45,"width":148,"height":108,"sprite":"card_324_108_176"}
+        - {"type":"image","x":24,"y":54,"width":52,"height":56,"sprite":"well_52_56_0"}
+        - {"type":"image","x":36,"y":63,"width":28,"height":28,"sprite":"book_28","visible":"idle"}
+        - {"type":"text","x":88,"y":63,"width":235,"height":9,"value":"idleTitle","align":"start","visible":"idle"}
+        - {"type":"text","x":88,"y":81,"width":235,"height":9,"value":"idleHint","align":"start","visible":"idle"}
+        - {"type":"text","x":24,"y":135,"width":290,"height":9,"value":"idleBadge","align":"start","visible":"idle"}
+        - {"type":"image","x":36,"y":63,"width":28,"height":28,"sprite":"timer_28","visible":"loading"}
+        - {"type":"text","x":88,"y":63,"width":235,"height":9,"value":"loadingTitle","align":"start","visible":"loading"}
+        - {"type":"text","x":88,"y":81,"width":235,"height":9,"value":"loadingHint","align":"start","visible":"loading"}
+        - {"type":"text","x":24,"y":135,"width":290,"height":9,"value":"loadingBadge","align":"start","visible":"loading"}
+        - {"type":"image","x":36,"y":63,"width":28,"height":28,"sprite":"book_28","visible":"ready"}
+        - {"type":"text","x":88,"y":63,"width":235,"height":9,"value":"readyTitle","align":"start","visible":"ready"}
+        - {"type":"text","x":88,"y":81,"width":235,"height":9,"value":"readyHint","align":"start","visible":"ready"}
+        - {"type":"text","x":24,"y":135,"width":290,"height":9,"value":"readyBadge","align":"start","visible":"ready"}
+        - {"type":"image","x":36,"y":63,"width":28,"height":28,"sprite":"gem_28","visible":"error"}
+        - {"type":"text","x":88,"y":63,"width":235,"height":9,"value":"errorTitle","align":"start","visible":"error"}
+        - {"type":"text","x":88,"y":81,"width":235,"height":9,"value":"errorHint","align":"start","visible":"error"}
+        - {"type":"text","x":24,"y":135,"width":290,"height":9,"value":"errorBadge","align":"start","visible":"error"}
+        - {"type":"text","x":88,"y":99,"width":239,"height":9,"value":"scope","align":"start"}
+        - {"type":"progress","x":24,"y":117,"width":304,"height":8,"value":"readyFraction"}
+        - {"type":"button","x":14,"y":162,"width":159,"height":18,"index":0}
+        - {"type":"button","x":179,"y":162,"width":159,"height":18,"index":1}
+        - {"type":"button","x":14,"y":198,"width":159,"height":18,"index":2}
+        - {"type":"button","x":179,"y":198,"width":159,"height":18,"index":3}
+    title: {"value":"<#f0e0bd><bold>Async Showcase","lang":{"ko":{"value":"<#f0e0bd><bold>비동기 테스트"}}}
     body:
       - {"type":"text","text":{"type":"demo:status"}}
     buttons:
@@ -84,7 +379,66 @@ views:
       - {"preset":"update"}
       - {"preset":"return"}
   list:
-    title: {"value":"List","lang":{"ko":{"value":"목록"}}}
+    renderer: canvas
+    theme: rpg
+    canvas:
+      width: 352
+      height: 224
+      columns: 3
+      captions:
+        brand: {"value":"<#b8a98e>VIEWEL  /  CHARACTER JOURNAL","lang":{"ko":{"value":"<#b8a98e>VIEWEL  /  캐릭터 기록"}}}
+        folio: {"value":"<#b8a98e>07 / 07","lang":{"ko":{"value":"<#b8a98e>07 / 07"}}}
+        section: {"value":"<#d7b477>ENTRIES","lang":{"ko":{"value":"<#d7b477>목록"}}}
+        num0: {"value":"<#d7b477>[context:num0] ◆","lang":{"ko":{"value":"<#d7b477>[context:num0] ◆"}}}
+        tag0: {"value":"<#b8a98e>ENTRY","lang":{"ko":{"value":"<#b8a98e>항목"}}}
+        num1: {"value":"<#d7b477>[context:num1] ◆","lang":{"ko":{"value":"<#d7b477>[context:num1] ◆"}}}
+        tag1: {"value":"<#b8a98e>ENTRY","lang":{"ko":{"value":"<#b8a98e>항목"}}}
+        num2: {"value":"<#d7b477>[context:num2] ◆","lang":{"ko":{"value":"<#d7b477>[context:num2] ◆"}}}
+        tag2: {"value":"<#b8a98e>ENTRY","lang":{"ko":{"value":"<#b8a98e>항목"}}}
+        num3: {"value":"<#d7b477>[context:num3] ◆","lang":{"ko":{"value":"<#d7b477>[context:num3] ◆"}}}
+        tag3: {"value":"<#b8a98e>ENTRY","lang":{"ko":{"value":"<#b8a98e>항목"}}}
+        num4: {"value":"<#d7b477>[context:num4] ◆","lang":{"ko":{"value":"<#d7b477>[context:num4] ◆"}}}
+        tag4: {"value":"<#b8a98e>ENTRY","lang":{"ko":{"value":"<#b8a98e>항목"}}}
+        size: {"value":"<#b8a98e>5 entries per page","lang":{"ko":{"value":"<#b8a98e>페이지당 5개"}}}
+        page: {"value":"<#d7b477>[context:pageLabel]","lang":{"ko":{"value":"<#d7b477>[context:pageLabel]"}}}
+      elements:
+        - {"type":"image","x":0,"y":0,"width":176,"height":224,"sprite":"border_left"}
+        - {"type":"image","x":176,"y":0,"width":176,"height":224,"sprite":"border_right"}
+        - {"type":"text","x":14,"y":9,"width":220,"height":9,"value":"brand","align":"start"}
+        - {"type":"text","x":260,"y":9,"width":78,"height":9,"value":"folio","align":"end"}
+        - {"type":"text","x":14,"y":27,"width":212,"height":9,"value":"title"}
+        - {"type":"text","x":205,"y":27,"width":133,"height":9,"value":"section","align":"end"}
+        - {"type":"image","x":14,"y":45,"width":176,"height":24,"sprite":"row_324_24_0","visible":"row0"}
+        - {"type":"image","x":190,"y":45,"width":148,"height":24,"sprite":"row_324_24_176","visible":"row0"}
+        - {"type":"text","x":21,"y":54,"width":38,"height":9,"value":"num0","align":"start","visible":"row0"}
+        - {"type":"text","x":63,"y":54,"width":180,"height":9,"index":0}
+        - {"type":"text","x":270,"y":54,"width":56,"height":9,"value":"tag0","align":"end","visible":"row0"}
+        - {"type":"image","x":14,"y":72,"width":176,"height":24,"sprite":"row_324_24_0","visible":"row1"}
+        - {"type":"image","x":190,"y":72,"width":148,"height":24,"sprite":"row_324_24_176","visible":"row1"}
+        - {"type":"text","x":21,"y":81,"width":38,"height":9,"value":"num1","align":"start","visible":"row1"}
+        - {"type":"text","x":63,"y":81,"width":180,"height":9,"index":1}
+        - {"type":"text","x":270,"y":81,"width":56,"height":9,"value":"tag1","align":"end","visible":"row1"}
+        - {"type":"image","x":14,"y":99,"width":176,"height":24,"sprite":"row_324_24_0","visible":"row2"}
+        - {"type":"image","x":190,"y":99,"width":148,"height":24,"sprite":"row_324_24_176","visible":"row2"}
+        - {"type":"text","x":21,"y":108,"width":38,"height":9,"value":"num2","align":"start","visible":"row2"}
+        - {"type":"text","x":63,"y":108,"width":180,"height":9,"index":2}
+        - {"type":"text","x":270,"y":108,"width":56,"height":9,"value":"tag2","align":"end","visible":"row2"}
+        - {"type":"image","x":14,"y":126,"width":176,"height":24,"sprite":"row_324_24_0","visible":"row3"}
+        - {"type":"image","x":190,"y":126,"width":148,"height":24,"sprite":"row_324_24_176","visible":"row3"}
+        - {"type":"text","x":21,"y":135,"width":38,"height":9,"value":"num3","align":"start","visible":"row3"}
+        - {"type":"text","x":63,"y":135,"width":180,"height":9,"index":3}
+        - {"type":"text","x":270,"y":135,"width":56,"height":9,"value":"tag3","align":"end","visible":"row3"}
+        - {"type":"image","x":14,"y":153,"width":176,"height":24,"sprite":"row_324_24_0","visible":"row4"}
+        - {"type":"image","x":190,"y":153,"width":148,"height":24,"sprite":"row_324_24_176","visible":"row4"}
+        - {"type":"text","x":21,"y":162,"width":38,"height":9,"value":"num4","align":"start","visible":"row4"}
+        - {"type":"text","x":63,"y":162,"width":180,"height":9,"index":4}
+        - {"type":"text","x":270,"y":162,"width":56,"height":9,"value":"tag4","align":"end","visible":"row4"}
+        - {"type":"text","x":14,"y":180,"width":170,"height":9,"value":"size","align":"start"}
+        - {"type":"text","x":268,"y":180,"width":69,"height":9,"value":"page","align":"end"}
+        - {"type":"button","x":14,"y":198,"width":104,"height":18,"index":0,"enabled":"hasPrevious"}
+        - {"type":"button","x":124,"y":198,"width":104,"height":18,"index":1,"enabled":"hasNext"}
+        - {"type":"button","x":234,"y":198,"width":104,"height":18,"index":2}
+    title: {"value":"<#f0e0bd><bold>List","lang":{"ko":{"value":"<#f0e0bd><bold>목록"}}}
     body:
       - {"type":"repeat","source":"names","text":"[context:item]","page-size":5}
     buttons:

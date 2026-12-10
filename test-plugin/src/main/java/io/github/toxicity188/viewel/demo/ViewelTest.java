@@ -27,21 +27,37 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 /** Permission-gated native Dialog reference consumer. */
 public final class ViewelTest extends JavaPlugin implements Listener {
+    /** Creates the reference plugin for the Paper plugin loader. */
+    public ViewelTest() {}
+
     private static final StateKey<String> NAME = new StateKey<>("nickname", String.class);
     private static final StateKey<Integer> CHANGES = new StateKey<>("changes", Integer.class);
+    private static final StateKey<Double> XP = new StateKey<>("xp",Double.class);
     private static final StateKey<Long> FROZEN = new StateKey<>("frozen", Long.class);
     private static final StateKey<Long> OFFSET = new StateKey<>("offset", Long.class);
     private static final StateKey<String> STATUS = new StateKey<>("status", String.class);
-    private static final Timeline<Integer> FRAMES = new Timeline<>(List.of(0,1,2),10,4);
+    private static final Timeline<Integer> FRAMES = new Timeline<>(List.of(0,1,2,3,4,5,6,7),10,2);
     private PaperViewel engine;
+    private JournalPack pack;
+    private Map<String,ViewDefinition> definitions;
     private final Set<UUID> pendingEquipment = new HashSet<>();
 
     @Override public void onEnable() {
+        try { pack=new JournalPack(this); } catch (java.io.IOException error) { throw new IllegalStateException(error); }
         var lexel = Lexel.<Player>builder().localeProvider(Player::locale).create();
         var itemel = PaperItemel.builder(lexel).create();
-        var frames = List.of("emerald","diamond","amethyst_shard").stream().map(material ->
-                itemel.itemBuilder().material("minecraft:" + material).name("<aqua>[context:nickname]").build()).toList();
+        var frames = List.of("emerald","amethyst_shard","diamond","gold_ingot","iron_ingot","lapis_lazuli","redstone","quartz").stream().map(material ->
+                itemel.itemBuilder().material("minecraft:" + material).name("<gold>[context:nickname]").lore("<gray>Character journal").build()).toList();
+        var emptySlot=itemel.itemBuilder().material("minecraft:gray_stained_glass_pane").name("<gray>Empty slot").lore("<dark_gray>Equipment").build();
         var builder = PaperViewel.builder(this,lexel,itemel)
+                .canvas(pack.style())
+                .renderContext(ViewelTest::journalContext)
+                .computed(new ComputedState.Value<>(new StateKey<>("fraction",Double.class),List.of("animation.elapsed","offset","frozen"),
+                        c -> Timeline.interpolate(0,1,Math.min(elapsed(c),159)/159.0,true)))
+                .computed(new ComputedState.Value<>(new StateKey<>("hasPrevious",Boolean.class),List.of("page"),
+                        c -> Objects.requireNonNullElse(c.get("page",Integer.class),0)>0))
+                .computed(new ComputedState.Value<>(new StateKey<>("hasNext",Boolean.class),List.of("names","page"),
+                        c -> c.get("names") instanceof List<?> names && (long)(Objects.requireNonNullElse(c.get("page",Integer.class),0)+1)*5<names.size()))
                 .textProvider("demo:name", node -> (p,c) -> {
                     var alias = Objects.requireNonNullElse(c.get("nickname",String.class),p.getName());
                     return Component.text(alias.equals(p.getName()) ? alias : alias + " · " + p.getName());
@@ -49,8 +65,8 @@ public final class ViewelTest extends JavaPlugin implements Listener {
                 .computed(new ComputedState.Value<>(new StateKey<>("changesLabel",String.class),List.of("changes"),
                         c -> String.valueOf(Objects.requireNonNullElse(c.get("changes",Integer.class),0))))
                 .textProvider("demo:vitals", node -> (p,c) -> Component.text(String.format(Locale.ROOT,
-                        local(p,"Health %.1f / %.1f   •   Level %d","체력 %.1f / %.1f   •   레벨 %d"),
-                        p.getHealth(),attribute(p,Attribute.MAX_HEALTH),p.getLevel())))
+                        local(p,"Health %.1f / %.1f   •   Level %d   •   XP %.0f%%","체력 %.1f / %.1f   •   레벨 %d   •   경험치 %.0f%%"),
+                        p.getHealth(),attribute(p,Attribute.MAX_HEALTH),p.getLevel(),100.0*p.getExp())))
                 .textProvider("demo:attribute", node -> {
                     var stat = Stat.valueOf(Objects.requireNonNull(node.asMapping().get("key")).asScalar().asString().toUpperCase(Locale.ROOT));
                     return (p,c) -> Component.text(local(p,stat.english,stat.korean) + "   " +
@@ -58,11 +74,11 @@ public final class ViewelTest extends JavaPlugin implements Listener {
                 })
                 .textProvider("demo:progress", node -> (p,c) -> {
                     long tick = elapsed(c);
-                    double progress = Timeline.interpolate(0,100,Math.min(tick,119)/119.0,true);
+                    double progress = Timeline.interpolate(0,100,Math.min(tick,159)/159.0,true);
                     return Component.text(local(p,"Progress","진행률") + "   " + Math.round(progress) + "%");
                 })
                 .textProvider("demo:frame", node -> (p,c) -> Component.text(local(p,"Frame ","프레임 ") +
-                        (1 + FRAMES.at(elapsed(c))) + " / 3   ·   " + Math.min(120,elapsed(c)) + " ticks"))
+                        (1 + FRAMES.at(elapsed(c))) + " / 8 · " + Math.min(160,elapsed(c)) + " ticks"))
                 .textProvider("demo:status", node -> (p,c) -> Component.text(switch (Objects.requireNonNullElse(c.get("status",String.class),"idle")) {
                     case "loading" -> local(p,"Loading…","불러오는 중…");
                     case "ready" -> local(p,"Ready","준비 완료");
@@ -79,7 +95,7 @@ public final class ViewelTest extends JavaPlugin implements Listener {
                     return (p,c) -> {
                         var item = p.getInventory().getItem(slot);
                         if (!item.isEmpty()) return item;
-                        var empty = ItemStack.of(Material.GRAY_STAINED_GLASS_PANE);
+                        var empty = emptySlot.build(p,c);
                         empty.editMeta(meta -> meta.displayName(Component.text(local(p,"Empty slot","빈 슬롯"))));
                         return empty;
                     };
@@ -106,17 +122,63 @@ public final class ViewelTest extends JavaPlugin implements Listener {
                     a.session().locals().set(OFFSET,a.session().frameTicks());
                     a.session().refresh();
                 }))
-                .callback("demo:stop", allowed(a -> { a.session().locals().set(FROZEN,120L); a.session().refresh(); }))
+                .callback("demo:stop", allowed(a -> { a.session().locals().set(FROZEN,160L); a.session().refresh(); }))
                 .callback("demo:load", allowed(a -> load(a.session(),false)))
                 .callback("demo:fail", allowed(a -> load(a.session(),true)));
+        if(getServer().getMinecraftVersion().equals("26.4")) builder.textEditor("nickname",(player,input)->{
+            var result=new CompletableFuture<InputProvider.Result<String>>();
+            try {
+                new net.wesjd.anvilgui.AnvilGUI.Builder().plugin(this).title(local(player,"Profile Editor","프로필 편집")).text(input.initial())
+                        .onClick((slot,snapshot)->{
+                            if(slot!=net.wesjd.anvilgui.AnvilGUI.Slot.OUTPUT) return List.of();
+                            String value=snapshot.getText();
+                            if(value.isBlank() || !input.accepts(value)) {
+                                player.sendPlainMessage(local(player,"Enter a name of 1 to 16 characters.","1~16자 이름을 입력하세요."));
+                                return List.of();
+                            }
+                            result.complete(new InputProvider.Result.Success<>(value));
+                            return List.of(net.wesjd.anvilgui.AnvilGUI.ResponseAction.close());
+                        }).onClose(snapshot->result.complete(new InputProvider.Result.Cancel<>())).open(player);
+            } catch(LinkageError | RuntimeException error) {
+                getLogger().warning("Anvil editor unavailable: "+error);
+                result.complete(new InputProvider.Result.Failure<>(error));
+            }
+            return result;
+        });
         engine = builder.create();
         getServer().getPluginManager().registerEvents(this,this);
         try (var reader = new InputStreamReader(Objects.requireNonNull(getResource("profile.yml")),StandardCharsets.UTF_8)) {
             var gaml = ViewelGaml.registerDefinitions(new GamlBuilder()).create();
-            engine.reload(Objects.requireNonNull(gaml.fromYaml(reader,ViewBundle.class)).definitions());
+            definitions=Objects.requireNonNull(gaml.fromYaml(reader,ViewBundle.class)).definitions();
+            engine.reload(definitions);
         } catch (java.io.IOException e) { throw new IllegalStateException("Cannot load profile.yml",e); }
         registerCommand("vieweltest",(source,args) -> {
             if (!(source.getSender() instanceof Player p) || !p.hasPermission("vieweltest.use")) return;
+            if(args.length==1 && args[0].equals("sample-frame")) {
+                engine.session(p).filter(s->s.state().get(new StateKey<>("fixture",Boolean.class)).orElse(false)).ifPresent(s->{
+                    s.locals().batch(state -> {
+                        state.remove(FROZEN);
+                        state.set(OFFSET,s.frameTicks()-100L);
+                    });
+                    s.refresh();
+                });
+                return;
+            }
+            if (args.length==1 && args[0].equals("pack")) { pack.offer(p); return; }
+            if (args.length==1 && args[0].equals("pack-fail")) { pack.offerMissing(p); return; }
+            if (args.length==1 && args[0].equals("pack-reload")) {
+                JournalPack candidate=null;
+                try {
+                    candidate=new JournalPack(this);
+                    engine.reload(definitions,candidate.style());
+                    var old=pack; pack=candidate; old.close(); pack.offer(p);
+                } catch (RuntimeException | java.io.IOException error) {
+                    if(candidate!=null && candidate!=pack) candidate.close();
+                    getLogger().warning("Pack reload failed: "+error.getClass().getSimpleName());
+                }
+                return;
+            }
+            if (args.length==1 && args[0].equals("probe")) { pack.probe(p); return; }
             if (args.length == 1 && args[0].equals("refresh")) {
                 engine.session(p).ifPresent(ViewSession::refresh);
                 return;
@@ -143,13 +205,18 @@ public final class ViewelTest extends JavaPlugin implements Listener {
                 });
                 return;
             }
-            var initial = Context.builder().put("account",p.getName()).put("nickname",p.getName())
-                    .put("changes",0).put("names",java.util.stream.IntStream.rangeClosed(1,20).boxed().toList());
+            boolean fixture=args.length==1 && args[0].equals("fixture");
+            var initial = Context.builder().put("fixture",fixture).put("account",p.getName()).put("nickname",fixture?"Steve":p.getName()).put(XP.name(),(double)p.getExp())
+                    .put("changes",fixture?2:0).put("names",List.of("Ari","Kai","Steve","Alex","Morgan","Reed","Mira","Beau","Ada","Fern","Ash","Rowan","Lee"));
             for (var stat : Stat.values()) initial.put(stat.key().name(),attribute(p,stat.attribute));
             engine.open(p,"profile",initial.build());
         });
     }
 
+    /**
+     * Samples player attributes after an equipment update.
+     * @param event the equipment change
+     */
     @EventHandler public void equipmentChanged(EntityEquipmentChangedEvent event) {
         if (!(event.getEntity() instanceof Player player)) return;
         var id = player.getUniqueId();
@@ -162,6 +229,28 @@ public final class ViewelTest extends JavaPlugin implements Listener {
                 for (var stat : Stat.values()) state.set(stat.key(),attribute(player,stat.attribute));
             });
         });
+    }
+
+    /**
+     * Refreshes the session experience value after an experience change.
+     * @param event the experience change
+     */
+    @EventHandler public void experienceChanged(org.bukkit.event.player.PlayerExpChangeEvent event) {
+        sampleExperience(event.getPlayer());
+    }
+
+    /**
+     * Invalidates the displayed level after a level change.
+     * @param event the level change
+     */
+    @EventHandler public void levelChanged(org.bukkit.event.player.PlayerLevelChangeEvent event) {
+        sampleExperience(event.getPlayer());
+    }
+
+    private void sampleExperience(Player player) {
+        engine.session(player).ifPresent(session->getServer().getScheduler().runTask(this,()->{
+            if(session.isActive()) session.state().set(XP,(double)player.getExp());
+        }));
     }
 
     private void toggleGear(ActionContext<Player> action) {
@@ -220,10 +309,39 @@ public final class ViewelTest extends JavaPlugin implements Listener {
     }
     private static double attribute(Player p,Attribute attribute) { return Objects.requireNonNull(p.getAttribute(attribute)).getValue(); }
     private static String local(Player p,String english,String korean) { return p.locale().getLanguage().equals("ko") ? korean : english; }
+    private static Context journalContext(Player player,Context c) {
+        boolean fixture=Boolean.TRUE.equals(c.get("fixture"));
+        var out=c.toBuilder();
+        double hp=player.getHealth(),max=attribute(player,Attribute.MAX_HEALTH);
+        double xp=fixture?0.68:player.getExp();
+        out.put("level",fixture?28:player.getLevel()).put("healthFraction",hp/max).put("xp",xp)
+                .put("hp",String.format(Locale.ROOT,"%.0f / %.0f",hp,max)).put("percent",Math.round(xp*100)+"%");
+        int i=0;
+        for(var stat:Stat.values()) {
+            double v=fixture?List.of(12.,20.,1.6,.10,20.).get(i):attribute(player,stat.attribute);
+            out.put("read"+i,String.format(Locale.ROOT,i==3?"%.2f":"%.1f",v)); i++;
+        }
+        int page=Objects.requireNonNullElse(c.get("page",Integer.class),0);
+        int count=c.get("names") instanceof List<?> names?names.size():0;
+        out.put("pageLabel",(page+1)+" / "+Math.max(1,Math.ceilDiv(count,5)));
+        for(int n=0;n<5;n++) out.put("row"+n,page*5+n<count).put("num"+n,String.format(Locale.ROOT,"%02d",page*5+n+1));
+        for(var slot:List.of(EquipmentSlot.HAND,EquipmentSlot.OFF_HAND,EquipmentSlot.HEAD,EquipmentSlot.CHEST,EquipmentSlot.LEGS,EquipmentSlot.FEET)) {
+            boolean empty=player.getInventory().getItem(slot).isEmpty();
+            out.put("gear"+slot.name(),empty?local(player,"Empty","비어 있음"):local(player,"Equipped","착용 중"));
+        }
+        String status=Objects.requireNonNullElse(c.get("status",String.class),"idle");
+        for(String key:List.of("idle","loading","ready","error")) out.put(key,status.equals(key));
+        long time=elapsed(c);
+        int frame=FRAMES.at(time);
+        out.put("frameNumber",frame+1).put("playback",time>=160?local(player,"Stopped","종료"):c.get("frozen")!=null?local(player,"Paused","일시 중단"):local(player,"Running","재생 중"));
+        for(int n=0;n<8;n++) out.put("frame"+n,n==frame);
+        out.put("readyFraction",status.equals("ready")?1.:0.);
+        return out.build();
+    }
     private static long clock(Context c) { return Objects.requireNonNullElse(c.get("animation.elapsed",Long.class),0L); }
     private static long elapsed(Context c) {
         return Objects.requireNonNullElseGet(c.get(FROZEN.name(),Long.class),
                 () -> Math.max(0,clock(c) - Objects.requireNonNullElse(c.get(OFFSET.name(),Long.class),0L)));
     }
-    @Override public void onDisable() { if (engine != null) engine.close(); }
+    @Override public void onDisable() { if (engine != null) engine.close(); if(pack!=null) pack.close(); }
 }

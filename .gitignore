@@ -44,6 +44,7 @@ bin/
 /test-plugin/run/
 /test-plugin/run-mctest-*/
 /verification/mctest/run/
+/verification/mctest/run-26.4/
 /verification/mctest/node_modules/
 /verification/mctest/artifacts/
 .projectmem/events.jsonl

@@ -1,6 +1,59 @@
 # Client testing with MCTest
 
-The primary build uses Paper 26.4. The MCTest installation guide listed 26.3 as its newest client artifact on December 10, 2026. The isolated fixture uses Minecraft 26.3, Fabric Loader 0.20.1, Fabric API 0.169.0+26.3, MCTest Fabric 26.3.0.4 and the Node stdio bridge mctest-mcp 0.4.0. The matching Paper test run selected build 273. Use JDK 25 and Node 22 or newer.
+The primary fixture runs Paper 26.4 build 58, Minecraft 26.4, Fabric Loader 0.20.1, Fabric API 0.169.3+26.4 and the released MCTest Fabric 26.4.0.1 with stdio bridge 0.4.0. Use JDK 25 and Node 22 or newer. A separate native fixture uses Paper 26.3 build 273, matching client, Fabric API 0.169.0+26.3 and MCTest Fabric 26.3.0.4.
+
+## Canvas on 26.4
+
+Install the bridge as described below. Use `test-plugin/run/canvas.properties` containing `server-ip=127.0.0.1`, `server-port=25574`, `online-mode=false`, `enable-query=false` and `enable-rcon=false` for the disposable offline identity. Use the existing instance EULA only after accepting it yourself. Run the following commands in separate terminals:
+
+```powershell
+.\gradlew.bat -Pcanvas26_4 :test-plugin:runServer
+.\gradlew.bat -p verification/mctest -Pcanvas26_4 runClient
+node verification/mctest/canvas-scenario.mjs
+```
+
+Grant `ViewelTester` operator privileges only on this isolated loopback server. For the second run close the client, set `lang:ko_kr` and `guiScale:2` in `verification/mctest/run-26.4/options.txt`, relaunch and pass `--korean` to the scenario. The runs used 1280×720, English automatic GUI scale and Korean scale 2. The scenario checks structured widgets, sends GUI-coordinate clicks and reads authoritative debug output. Screenshot sizes are 768 for a profile, 512 for animation sampling and 1280 for equipment detail.
+
+Both locale runs passed the seven-route scenario. A client without the journal received the native profile. After pack acceptance it received the canvas. The server recorded both glyph-probe callbacks at separate positions. Toggling the demo sword and chestplate produced attack 7.0 and armor 8.0 in both live attributes and state. Returning to Stats retained the session UUID. The native editor saved a new display name and supported cancellation. Animation controls, async error/retry, pagination boundaries, close and Escape followed by invalidation were exercised. A second English run at 1024×600 and GUI scale 2 preserved an unsubmitted input through invalidation, left the vanilla inventory visible, and opened a fresh session without the previous nickname. The screenshots show actual rendered frames. These samples do not measure flicker duration or demonstrate continuous animation. Screen replacement by a distinct third-party plugin remains untested.
+
+Run `node verification/mctest/pack-reload.mjs` immediately after the scenario. A duplicate codepoint failed candidate compilation and left the old Canvas usable. Changing the attack sprite's codepoint produced revision `e2077c923947a33c408698af49d9924b3fe64b44` (16,471 bytes). The test waited for the matching Paper success event, refreshed the old session to Native and opened a new Canvas session. It restored the original manifest and verified reapplication. Clients may automatically accept a previously approved server pack.
+
+The original 26.4 journal ZIP is 16,469 bytes, SHA-1 `3efed547fd63545263c4ae4f6bfe84a661da04ef`. It contains one font, 51 bitmap providers with 66 bitmap glyphs and one space provider with 20 signed advances. Its 53 entries include standalone metadata. The demonstration server writes this archive to its plugin data directory.
+
+Run `node verification/mctest/pack-failure.mjs` for the HTTP failure path. The fixture opens the packed profile, requests an unserved loopback URL for its own pack UUID, observes `FAILED_DOWNLOAD` on Paper, then explicitly refreshes to Native. After the real ZIP loads successfully another explicit refresh restores Canvas in the same session.
+
+[English profile](screenshots/profile-en.jpg) · [Korean profile](screenshots/profile-ko.jpg) · [Equipment hover](screenshots/equipment-tooltip.jpg) · [Animation on entry](screenshots/animation-start-en.jpg) · [Animation after refresh](screenshots/animation-refresh-en.jpg)
+
+After the English tests and capture finished, one Windows client process exited with `EXCEPTION_ACCESS_VIOLATION` in `nvoglv64.dll`. The Paper server stayed online. After relaunch the Korean seven-route run and the failed-download recovery both passed. The native crash's cause is unresolved.
+
+## Bitmap boundary on 26.4
+
+The 26.4 client bytecode declares a 256-pixel `FontTexture.SIZE`. Its bitmap provider divides JSON height by source cell height and calculates the advance from the scaled rightmost nontransparent source column. The test below checks the rendered pixels separately.
+
+1. Run `java verification/mctest/FontBoundary.java verification/mctest/run-26.4/resourcepacks/viewel-glyph-boundary.zip`. Enable the local fixture in the client resource-pack menu and reconnect. It includes intentionally oversized control glyphs and is independent of the journal and its published artifacts.
+2. In a native plain-message dialog display U+E800 through U+E804, in order, using font `viewel_test:boundary`. Each glyph contains an 8×8 marker in a distinct color. Save the original MCTest screenshot as `font-boundary.png`.
+3. Run `java verification/mctest/FontBoundary.java measure docs/screenshots/font-boundary.png` to repeat the color assertions on the [original PNG](screenshots/font-boundary.png).
+
+For step 2, send the actual characters through the stdio bridge with PowerShell:
+
+```powershell
+$glyphs = -join (0xe800..0xe804 | ForEach-Object { [char]$_ })
+$dialog = 'dialog show @s {type:"minecraft:notice",title:"Boundary",body:{type:"minecraft:plain_message",contents:{text:"' + $glyphs + '",font:"viewel_test:boundary"}}}'
+$env:VIEWEL_MC_ARGS = @{command=$dialog} | ConvertTo-Json -Compress
+node verification/mctest/probe.mjs mc_command
+$env:VIEWEL_MC_ARGS = '{"name":"font-boundary","maxSize":768}'
+node verification/mctest/probe.mjs mc_screenshot
+```
+
+| Source cell | Display height | Exact marker pixels in original capture |
+| --- | ---: | ---: |
+| 128×128 | 512 | 1664 |
+| 256×256 | 512 | 832 |
+| 512×512 | 128 | 0 |
+| 256×257 | 256 | 0 |
+| 257×256 | 256 | 0 |
+
+The count measures visible marker coverage in this dialog at GUI scale 2. It does not measure total glyph area. A separate compiler test emits a 512×256 PNG atlas containing two legal 256×256 cells.
 
 ## Local setup
 
@@ -67,7 +120,7 @@ Run `node verification/mctest/scenario.mjs` in en_us and `node verification/mcte
 - The Korean animation run sampled all three frame indices over four ten-tick cycles. Tick 120 showed the third frame and 100% progress. With a Stats child open for 1.8 seconds the parent clock changed from tick 5 to tick 10 across navigation overhead. Pause/resume, stop and restart ran through native buttons. These samples establish explicit-action presentation only. Still images cannot quantify sub-frame flicker or establish smooth continuous playback.
 - The first inventory assertion ran before the next client tick. Waiting for the actual inventory screen fixed the automation and the scenario passed on rerun. The profile changed to two columns so all navigation buttons fit at the tested resolution.
 
-Direct replay of an obsolete native callback token and replacement by a separate third-party plugin were not exercised. The external-screen test used the vanilla inventory. No client UX claim is made for 26.4.
+Direct replay of an obsolete native callback token and replacement by a separate third-party plugin were not exercised. The 26.3 external-screen test used the vanilla inventory.
 
 ## Connected run
 
@@ -79,3 +132,9 @@ Direct replay of an obsolete native callback token and replacement by a separate
 6. In Async, start a successful request and observe Loading. After 60 ticks use Refresh for Ready. Simulate failure, refresh and retry. Leave immediately after starting a load and open another session; check that the later completion changes neither screen nor new state.
 
 Sources: [MCTest installation](https://mctest.coolerpromc.com/guide/getting-started), [client tool reference](https://mctest.coolerpromc.com/reference/tools), [run-task](https://github.com/jpenilla/run-task), [resource-factory](https://github.com/jpenilla/resource-factory).
+
+## Journal regression on Paper 26.4 build 58
+
+The current fixture exercises the relocated AnvilGUI editor and both locales. Earlier native-editor results above describe the native fixture. Run `node verification/mctest/anvil-scenario.mjs` in English for empty and overlength input, the exact 16-unit boundary, retry, literal Unicode text, cancel, repeated edits, session replacement, disconnect while editing and inventory conservation. The test plugin pins snapshot 1.10.13-20261012.033955-1 and includes the upstream license. Its 26_R1 adapter opened on this build. The library exposes an optional editor without an AnvilGUI dependency. [Upstream source](https://github.com/WesJD/AnvilGUI) · [Artifact repository](https://mvn.wesjd.net/)
+
+See the [design comparison](design-comparison/README.md) for fixtures, ten frames, coordinate extraction and the item size probe.

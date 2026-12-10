@@ -1,0 +1,134 @@
+import {buttonRect,sceneLeft} from "./journal-coordinates.mjs";
+import assert from "node:assert/strict";
+import { mkdir,writeFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { setTimeout as delay } from "node:timers/promises";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+
+const client=new Client({name:"viewel-canvas",version:"1"});
+await client.connect(new StdioClientTransport({command:process.execPath,args:[fileURLToPath(new URL("node_modules/mctest-mcp/dist/index.js",import.meta.url))],env:{MCTEST_PORT:"25599"}}));
+const ko=process.argv.includes("--korean");
+const title=Object.fromEntries(Object.entries({
+  profile:["Player Profile","플레이어 프로필"],stats:["Player Stats","플레이어 능력치"],equipment:["Equipment","장비"],
+  rename:["Profile Editor","프로필 편집"],animation:["Animation Showcase","애니메이션 테스트"],
+  async:["Async Showcase","비동기 테스트"],list:["List","목록"]
+}).map(([id,names])=>[id,names[+ko]]));
+const counts={profile:7,stats:3,equipment:3,animation:6,async:4,list:3};
+async function call(name,args={}) {
+  const r=await client.callTool({name,arguments:args});
+  if(r.isError) throw Error(r.content[0].text);
+  return r.content;
+}
+async function read(name,args) { return JSON.parse((await call(name,args)).find(p=>p.type==="text").text); }
+const snap=()=>read("mc_snapshot");
+const command=command=>read("mc_command",{command});
+const debug=async()=>(await command("vieweltest debug")).output.map(line=>line.text);
+const widget=s=>s.widgets.find(w=>w.class.endsWith("FocusableTextWidget"));
+async function screen(route) {
+  let s;
+  for(let n=0;n<30;n++) {
+    s=await snap();
+    if(route==="rename" && s.screen?.class.endsWith("AnvilScreen")) return s;
+    if((s.screen?.title??null)===(title[route]??null)) return s;
+    await delay(100);
+  }
+  throw Error("Expected "+route+", got "+s.screen?.title);
+}
+async function point(route,x,y,tool="mc_click") {
+  for(let n=0;n<24;n++) {
+    const s=await screen(route),w=widget(s),viewport=s.widgets.find(e=>e.type==="container");
+    assert(w?.w>=352,"Expected custom glyph canvas in "+route);
+    const px=Math.round(sceneLeft(w)+x),py=w.y+4+y;
+    const top=Math.max(32,viewport.y),bottom=Math.min(s.guiHeight-32,viewport.y+viewport.h);
+    if(py>=top && py<bottom) { await read(tool,{x:px,y:py}); return; }
+    await read("mc_scroll",{x:Math.floor(s.guiWidth/2),y:Math.floor(s.guiHeight/2),amount:py<top?3:-3});
+    await delay(100);
+  }
+  throw Error("Cannot scroll to "+route+" "+x+","+y);
+}
+async function action(route,i,next,edge=false) {
+  const r=buttonRect(route,i);
+  await point(route,r.x+(edge?1:r.width/2),r.y+(edge?1:12));
+  await delay(180);
+  return screen(next);
+}
+async function shot(name,size) {
+  if(!name.startsWith("profile-")) name+="-"+(ko?"ko":"en");
+  const dir=new URL("artifacts/canvas/",import.meta.url);
+  await mkdir(dir,{recursive:true});
+  const r=await call("mc_screenshot",{name,maxSize:size});
+  await writeFile(new URL(name+".jpg",dir),Buffer.from(r.find(p=>p.type==="image").data,"base64"));
+}
+async function nativeButton(label) {
+  const s=await snap(); await read("mc_click_widget",{id:s.widgets.find(w=>w.text===label && w.type==="button").id});
+  await delay(200);
+}
+const body=s=>widget(s)?.text??"";
+try {
+  await read("mc_connect",{address:"127.0.0.1:25574",timeoutMs:10000});
+  await command("gamemode creative");
+  await command("vieweltest"); assert((await screen("profile")).screen.class.includes("MultiButton"));
+  await command("vieweltest pack");
+  let s=await snap();
+  const yes=s.widgets.find(w=>w.type==="button" && ["Yes","예"].includes(w.text));
+  if(yes) await read("mc_click_widget",{id:yes.id});
+  await delay(4200);
+  await command("vieweltest"); await screen("profile");
+  await shot(ko?"profile-ko":"profile-en",768);
+  const initial=(await debug())[0].split(" ")[0];
+  await point("profile",14,140);
+  await screen("profile");
+  await action("profile",0,"stats",true);
+  await action("stats",0,"equipment");
+  await action("equipment",0,"equipment");
+  await delay(450);
+  const equipped=await debug();
+  assert(equipped.some(s=>s.startsWith("ATTACK state=7.0 live=7.0")),equipped.join("\n"));
+  assert(equipped.some(s=>s.startsWith("ARMOR state=8.0 live=8.0")),equipped.join("\n"));
+  console.log("Equipment",equipped);
+  await point("equipment",34,69,"mc_hover"); await shot("equipment-tooltip",1280);
+  await action("equipment",2,"stats"); assert((await debug())[0].startsWith(initial));
+  await action("stats",0,"equipment"); await action("equipment",0,"equipment");
+  await action("equipment",2,"stats"); await action("stats",2,"profile");
+  await action("profile",2,"rename");
+  s=await screen("rename");
+  const input=s.widgets.find(w=>w.type==="textbox"); assert(input);
+  await read("mc_click_widget",{id:input.id}); await read("mc_key",{key:"a",modifiers:["ctrl"]});
+  await read("mc_type",{text:"CanvasTester"});
+  await command("vieweltest invalidate"); await delay(400);
+  assert((await snap()).widgets.some(w=>w.type==="textbox" && w.text==="CanvasTester"));
+  if(s.screen.class.endsWith("AnvilScreen")) await read("mc_click_slot",{index:2}); else await nativeButton(ko?"저장":"Save");
+  assert(body(await screen("profile")).includes("CanvasTester"));
+  await action("profile",2,"rename"); if((await snap()).screen.class.endsWith("AnvilScreen")) await read("mc_key",{key:"escape"}); else await nativeButton(ko?"취소":"Cancel"); await screen("profile");
+  await action("profile",3,"animation"); await shot("animation-start",512);
+  await delay(800); await action("animation",4,"animation"); await shot("animation-refresh",512);
+  await action("animation",0,"animation"); await action("animation",0,"animation");
+  await action("animation",1,"animation"); await action("animation",2,"animation");
+  assert(body(await snap()).includes("100%"));
+  await action("animation",5,"profile"); await action("profile",4,"async");
+  await action("async",1,"async"); assert(body(await snap()).includes(ko?"불러오는 중":"Loading"));
+  await delay(3400); await action("async",2,"async"); assert(body(await snap()).includes(ko?"오류":"Request failed"));
+  await action("async",0,"async"); await delay(3400); await action("async",2,"async");
+  assert(body(await snap()).includes(ko?"준비 완료":"Profile loaded"));
+  await action("async",0,"async"); await action("async",3,"profile");
+  await action("profile",5,"list"); await action("list",0,"list");
+  for(let i=0;i<3;i++) await action("list",1,"list");
+  assert(body(await snap()).includes("Lee")); await action("list",1,"list");
+  assert(body(await snap()).includes("Lee")); await action("list",0,"list");
+  await action("list",2,"profile"); await action("profile",6,null);
+  assert.equal((await debug()).length,0);
+  await command("vieweltest"); await screen("profile"); await read("mc_key",{key:"escape"});
+  await command("vieweltest invalidate"); await delay(450); await screen(null);
+  await read("mc_key",{key:"e"}); await delay(350);
+  const inventory=(await snap()).screen.class;
+  assert(inventory.includes("InventoryScreen"));
+  await command("vieweltest invalidate"); await delay(450);
+  assert.equal((await snap()).screen.class,inventory);
+  await read("mc_key",{key:"escape"});
+  await command("vieweltest"); await screen("profile");
+  assert.notEqual((await debug())[0].split(" ")[0],initial);
+  assert(!body(await snap()).includes("CanvasTester"));
+  await action("profile",6,null);
+  console.log("PASS",ko?"ko_kr":"en_us",initial);
+} finally { await client.close(); }

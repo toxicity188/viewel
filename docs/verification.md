@@ -12,3 +12,7 @@ The automated tests exercise state ownership and YAML compilation. Compiling the
 | Quit, disable the host, or wait five minutes | Logical session closes and callbacks become inactive. |
 
 The 26.3 client run verified navigation, Escape, inventory preservation and editing during invalidation. See [client testing](client-testing.md) for measurements and outstanding scenarios. No compatibility claim is made for Folia, Spigot or older Paper builds.
+
+## Journal acceptance run
+
+The journal regression used Paper 26.4 build 58, Minecraft 26.4 and JDK 25. Eighteen JUnit tests passed. The local Maven verification repository contained API, resource-pack and Paper artifacts. Independent consumers ran with Gradle module metadata and POM-only resolution. The English and Korean MCTest scenarios exercised live navigation and equipment. The comparison fixture supplied reproducible design data separately. [Measured results, actual frames and reproduction](design-comparison/README.md)

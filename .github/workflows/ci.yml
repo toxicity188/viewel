@@ -11,6 +11,6 @@ jobs:
           java-version: '25'
       - uses: gradle/actions/setup-gradle@v4
       - run: bash gradlew clean test check build javadoc
-      - run: bash gradlew :api:publishAllPublicationsToVerificationRepository :paper:publishAllPublicationsToVerificationRepository
+      - run: bash gradlew :api:publishAllPublicationsToVerificationRepository :resource-pack:publishAllPublicationsToVerificationRepository :paper:publishAllPublicationsToVerificationRepository
       - run: bash gradlew -p verification/consumer run
       - run: bash gradlew -p verification/consumer run -PpomOnly --rerun-tasks

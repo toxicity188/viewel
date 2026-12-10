@@ -9,6 +9,12 @@ import java.util.function.BiConsumer;
 public final class ViewBuilder<P,I> {
     private final ComponentTemplate<P> title;
     private ViewContent.Layout layout = ViewContent.Layout.DEFAULT;
+    private CanvasLayout canvas;
+    private java.util.Map<String,ComponentTemplate<P>> captions=java.util.Map.of();
+    /** Projects this view onto the supplied scene when the host confirms the matching resource pack. */
+    public ViewBuilder<P,I> canvas(CanvasLayout scene) { return canvas(scene,java.util.Map.of()); }
+    /** Binds compiled Lexel captions without adding decorative text to the native form. */
+    public ViewBuilder<P,I> canvas(CanvasLayout scene, java.util.Map<String,ComponentTemplate<P>> labels) { canvas=Objects.requireNonNull(scene); captions=java.util.Map.copyOf(labels); return this; }
     public ViewBuilder<P,I> layout(ViewContent.Layout layout) { this.layout = Objects.requireNonNull(layout); return this; }
     private final List<java.util.function.BiFunction<P,Context,List<ViewContent.Body<I>>>> body = new ArrayList<>();
     public ViewBuilder<P,I> group(java.util.function.BiFunction<P,Context,List<ViewContent.Body<I>>> group) {
@@ -47,10 +53,11 @@ public final class ViewBuilder<P,I> {
         var actions = List.copyOf(buttons);
         var form = List.copyOf(inputs);
         var presentation = layout;
-        return (player, context) -> new ViewContent<>(title.build(player, context),
+        ViewTemplate<P,I> template = (player, context) -> new ViewContent<>(title.build(player, context),
                 renderBody(lines,player,context),
                 actions.stream().map(button -> new ViewContent.Button<>(button.label.build(player, context), button.action,null,150,button.readsInputs)).toList(),
                 form.stream().map(input -> input.apply(player, context)).toList(), presentation);
+        return canvas==null ? template : template.withCanvas(canvas,captions);
     }
     private static <P,I> List<ViewContent.Body<I>> renderBody(
             List<java.util.function.BiFunction<P,Context,List<ViewContent.Body<I>>>> groups,P player,Context context) {

@@ -1,6 +1,8 @@
 # Viewel
 
-Viewel compiles reusable text-and-button views and presents them as native Paper dialogs. The platform-neutral API owns declarations, state and templates. The Paper module owns presentation, callbacks, session navigation and cleanup.
+Viewel compiles reusable views and presents them as Paper dialogs. Views can opt into a resource-pack canvas with a native fallback. Both renderers share the same session, state, actions and input handling.
+
+The optional `io.github.toxicity188.viewel:viewel-resource-pack:1.0.0` module compiles PNG regions into bitmap fonts and exports deterministic packs. See [resource packs](docs/resource-pack.md), [canvas layouts](docs/canvas.md), [external pack merging](docs/pack-integration.md) and [real-client verification](docs/client-testing.md). The [reference plugin](test-plugin/src/main/resources/profile.yml) provides seven routes in English and Korean.
 
 Use Gradle coordinates `io.github.toxicity188.viewel:viewel-paper:1.0.0` and compile against the host Paper API. Supply the runtime libraries through your plugin class loader. The build targets JDK 25 and Paper 26.4 build 56 alpha. API classes target Java 21. Older hosts have not been validated.
 
@@ -34,6 +36,6 @@ Register definition adapters with `ViewelGaml.registerDefinitions(new GamlBuilde
 
 State edits and explicit invalidation coalesce for logical evaluation every five ticks. Only navigation and explicit refresh send a dialog. A displayed callback is single-use and checks player identity, active session and revision. A validated text submission remains in the current frame. Never interpolate submitted data into commands or markup.
 
-The native API provides full dialog presentation. The 26.3 MCTest client verified Escape, inventory preservation, input editing and explicit-action animation frames. See [client testing](docs/client-testing.md) for results and limits. Logical close retires callbacks. The engine issues no unsolicited screen-close request. AnvilGUI is not integrated.
+The native API provides full dialog presentation. The 26.3 MCTest client verified Escape, inventory preservation, input editing and explicit-action animation frames. See [client testing](docs/client-testing.md) for results and limits. Logical close retires callbacks. The engine issues no unsolicited screen-close request. The test plugin opts into a shaded AnvilGUI editor on Paper 26.4. Consumers can register a text editor or use the native dialog. See the [measured journal comparison](docs/design-comparison/README.md).
 
 Build with `./gradlew clean test check build javadoc`. Start the isolated demo with `./gradlew :test-plugin:runServer` after reviewing the server EULA. Use `/vieweltest` with permission `vieweltest.use` to open a profile, inspect the held item and return. The demo is not a Maven publication.

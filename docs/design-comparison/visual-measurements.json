@@ -1,0 +1,141 @@
+[
+  {
+    "id": "01-profile-ko",
+    "scene": [
+      144,
+      67,
+      352,
+      224
+    ],
+    "rgbErrorBefore": 26.68,
+    "rgbErrorAfter": 20.16,
+    "portraitInkBounds": [
+      28,
+      63,
+      52,
+      52
+    ],
+    "fill": {
+      "health": {
+        "pixels": 214,
+        "total": 214,
+        "fraction": 1
+      },
+      "experience": {
+        "pixels": 146,
+        "total": 214,
+        "fraction": 0.682
+      }
+    }
+  },
+  {
+    "id": "01-profile",
+    "scene": [
+      144,
+      67,
+      352,
+      224
+    ],
+    "rgbErrorBefore": 26.71,
+    "rgbErrorAfter": 20.6,
+    "portraitInkBounds": [
+      28,
+      63,
+      52,
+      52
+    ],
+    "fill": {
+      "health": {
+        "pixels": 214,
+        "total": 214,
+        "fraction": 1
+      },
+      "experience": {
+        "pixels": 146,
+        "total": 214,
+        "fraction": 0.682
+      }
+    }
+  },
+  {
+    "id": "02-stats",
+    "scene": [
+      144,
+      67,
+      352,
+      224
+    ],
+    "rgbErrorBefore": 21.52,
+    "rgbErrorAfter": 17.01
+  },
+  {
+    "id": "03-equipment",
+    "scene": [
+      144,
+      67,
+      352,
+      224
+    ],
+    "rgbErrorBefore": 22.62,
+    "rgbErrorAfter": 18.15,
+    "emptySlotInkX": [
+      140,
+      155
+    ]
+  },
+  {
+    "id": "05-animation",
+    "scene": [
+      144,
+      67,
+      352,
+      224
+    ],
+    "rgbErrorBefore": 26.52,
+    "rgbErrorAfter": 15.27
+  },
+  {
+    "id": "06-async-error",
+    "scene": [
+      144,
+      67,
+      352,
+      224
+    ],
+    "rgbErrorBefore": 20.14,
+    "rgbErrorAfter": 13.4
+  },
+  {
+    "id": "06-async-loading",
+    "scene": [
+      144,
+      67,
+      352,
+      224
+    ],
+    "rgbErrorBefore": 19.76,
+    "rgbErrorAfter": 14.46
+  },
+  {
+    "id": "06-async-ready",
+    "scene": [
+      144,
+      67,
+      352,
+      224
+    ],
+    "rgbErrorBefore": 20.5,
+    "rgbErrorAfter": 17.93
+  },
+  {
+    "id": "07-list",
+    "scene": [
+      144,
+      67,
+      352,
+      224
+    ],
+    "rgbErrorBefore": 14.01,
+    "rgbErrorAfter": 12.21
+  }
+]

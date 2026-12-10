@@ -1,0 +1,64 @@
+panel: {png: panel.png, codepoint: 57600}
+button: {png: button.png, codepoint: 57601}
+selected: {png: selected.png, codepoint: 57602}
+disabled: {png: disabled.png, codepoint: 57603}
+slot: {png: slot.png, codepoint: 57604}
+health: {png: health.png, codepoint: 57605}
+armor: {png: armor.png, codepoint: 57606}
+attack: {png: attack.png, codepoint: 57607}
+gem: {png: gem.png, codepoint: 57608}
+progress: {png: progress.png, codepoint: 57609}
+track: {png: track.png, codepoint: 57610}
+back: {png: back.png, codepoint: 57611}
+head: {png: head.png, codepoint: 57612}
+book: {png: book.png, codepoint: 57613}
+timer: {png: timer.png, codepoint: 57614}
+empty: {png: empty.png, codepoint: 57615}
+border_left: {png: border_left.png, codepoint: 58624}
+border_right: {png: border_right.png, codepoint: 58625}
+danger: {png: danger.png, codepoint: 58626}
+attack_8: {png: attack.png, codepoint: 58627, height: 8}
+attack_28: {png: attack.png, codepoint: 58628, height: 28}
+attack_40: {png: attack.png, codepoint: 58629, height: 40}
+armor_8: {png: armor.png, codepoint: 58630, height: 8}
+armor_28: {png: armor.png, codepoint: 58631, height: 28}
+armor_40: {png: armor.png, codepoint: 58632, height: 40}
+gem_8: {png: gem.png, codepoint: 58633, height: 8}
+gem_28: {png: gem.png, codepoint: 58634, height: 28}
+gem_40: {png: gem.png, codepoint: 58635, height: 40}
+timer_8: {png: timer.png, codepoint: 58636, height: 8}
+timer_28: {png: timer.png, codepoint: 58637, height: 28}
+timer_40: {png: timer.png, codepoint: 58638, height: 40}
+empty_8: {png: empty.png, codepoint: 58639, height: 8}
+empty_28: {png: empty.png, codepoint: 58640, height: 28}
+empty_40: {png: empty.png, codepoint: 58641, height: 40}
+slot_8: {png: slot.png, codepoint: 58642, height: 8}
+slot_28: {png: slot.png, codepoint: 58643, height: 28}
+slot_40: {png: slot.png, codepoint: 58644, height: 40}
+book_8: {png: book.png, codepoint: 58645, height: 8}
+book_28: {png: book.png, codepoint: 58646, height: 28}
+book_40: {png: book.png, codepoint: 58647, height: 40}
+head_8: {png: head.png, codepoint: 58648, height: 8}
+head_28: {png: head.png, codepoint: 58649, height: 28}
+head_40: {png: head.png, codepoint: 58650, height: 40}
+card_82_88_0: {png: card_82_88_0.png, codepoint: 58651}
+well_64_66_0: {png: well_64_66_0.png, codepoint: 58652}
+card_237_88_0: {png: card_237_88_0.png, codepoint: 58653}
+card_237_88_176: {png: card_237_88_176.png, codepoint: 58654}
+row_324_18_0: {png: row_324_18_0.png, codepoint: 58655}
+row_324_18_176: {png: row_324_18_176.png, codepoint: 58656}
+card_104_57_0: {png: card_104_57_0.png, codepoint: 58657}
+well_39_39_0: {png: well_39_39_0.png, codepoint: 58658}
+card_110_90_0: {png: card_110_90_0.png, codepoint: 58659}
+well_72_65_0: {png: well_72_65_0.png, codepoint: 58660}
+card_208_90_0: {png: card_208_90_0.png, codepoint: 58661}
+card_208_90_176: {png: card_208_90_176.png, codepoint: 58662}
+row_21_18_0: {png: row_21_18_0.png, codepoint: 58663}
+mark_21_18_0: {png: mark_21_18_0.png, codepoint: 58664}
+card_324_108_0: {png: card_324_108_0.png, codepoint: 58665}
+card_324_108_176: {png: card_324_108_176.png, codepoint: 58666}
+well_52_56_0: {png: well_52_56_0.png, codepoint: 58667}
+row_324_24_0: {png: row_324_24_0.png, codepoint: 58668}
+row_324_24_176: {png: row_324_24_176.png, codepoint: 58669}
+healthbar: {png: healthbar.png, codepoint: 59200}
+experience: {png: experience.png, codepoint: 59201}

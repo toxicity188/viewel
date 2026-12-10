@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1056" height="672" viewBox="0 0 352 224" role="img"><title>Player Stats — Viewel reference mockup</title><desc>Original RPG layout reference, illustrative data; not a Minecraft screenshot. Coordinates are logical GUI pixels.</desc>
+<defs><pattern id="grain" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 0h1v1H0z M5 4h1v1H5z" fill="#d7b477" opacity=".06"/></pattern><linearGradient id="paper" x2="0" y2="1"><stop stop-color="#34292c"/><stop offset="1" stop-color="#241f25"/></linearGradient></defs>
+<rect x="0" y="0" width="352" height="224" fill="#1b181c"/>
+<rect x="2" y="2" width="348" height="220" fill="url(#paper)" stroke="#89643c" stroke-width="1"/>
+<rect x="5" y="5" width="342" height="214" fill="none" stroke="#594632" stroke-width="1"/>
+<rect x="6" y="6" width="340" height="212" fill="url(#grain)"/>
+<polygon points="2,2 18,2 18,4 7,4 7,7 4,7 4,18 2,18" fill="#d7b477"/>
+<rect x="9" y="9" width="2" height="2" fill="#d7b477"/>
+<polygon points="350,2 334,2 334,4 345,4 345,7 348,7 348,18 350,18" fill="#d7b477"/>
+<rect x="341" y="9" width="2" height="2" fill="#d7b477"/>
+<polygon points="2,222 18,222 18,220 7,220 7,217 4,217 4,206 2,206" fill="#d7b477"/>
+<rect x="9" y="213" width="2" height="2" fill="#d7b477"/>
+<polygon points="350,222 334,222 334,220 345,220 345,217 348,217 348,206 350,206" fill="#d7b477"/>
+<rect x="341" y="213" width="2" height="2" fill="#d7b477"/>
+<text x="14" y="15" font-family="DejaVu Sans" font-size="6.8" fill="#b8a98e" text-anchor="start" font-weight="700" letter-spacing="0.6">VIEWEL  /  CHARACTER JOURNAL</text>
+<text x="338" y="15" font-family="DejaVu Sans" font-size="6.8" fill="#b8a98e" text-anchor="end" font-weight="400" letter-spacing="0.5">02 / 07</text>
+<text x="14" y="34" font-family="DejaVu Serif" font-size="17" fill="#f0e0bd" text-anchor="start" font-weight="700" letter-spacing="0">Player Stats</text>
+<text x="338" y="33" font-family="DejaVu Sans" font-size="7.5" fill="#d7b477" text-anchor="end" font-weight="700" letter-spacing="0">ATTRIBUTES</text>
+<path d="M14 41L338 41" fill="none" stroke="#89643c" stroke-width="1"/>
+<polygon points="176,38.3 178.7,41 176,43.7 173.3,41" fill="#d7b477"/>
+<path d="M14 195L338 195" fill="none" stroke="#514034" stroke-width="1"/>
+<rect x="14" y="48" width="324" height="20" fill="#272228" stroke="#514034" stroke-width="0.7"/>
+<rect x="14" y="48" width="2" height="20" fill="#b95051"/>
+<g transform="translate(20 51) scale(0.875)" shape-rendering="crispEdges">
+<polygon points="13,1 15,1 15,4 7,12 4,9" fill="#6eb8bd" stroke="#244c58" stroke-width=".7"/>
+<polygon points="13,2 14,2 14,4 6,10 5,9" fill="#c2e9df"/>
+<polygon points="3,8 9,14 7,15 2,10" fill="#b89048"/>
+<rect x="2" y="12" width="2" height="3" fill="#a57543"/>
+<rect x="1" y="14" width="2" height="2" fill="#785034"/>
+</g>
+<text x="41" y="61" font-family="DejaVu Sans" font-size="9" fill="#f0e0bd" text-anchor="start" font-weight="400" letter-spacing="0">Attack damage</text>
+<text x="327" y="61" font-family="DejaVu Sans" font-size="10" fill="#b95051" text-anchor="end" font-weight="700" letter-spacing="0">12.0</text>
+<rect x="14" y="70" width="324" height="20" fill="#2c252b" stroke="#514034" stroke-width="0.7"/>
+<rect x="14" y="70" width="2" height="20" fill="#719fbb"/>
+<g transform="translate(20 73) scale(0.875)" shape-rendering="crispEdges">
+<polygon points="2,2 8,0 14,2 14,9 8,15 2,9" fill="#779caf" stroke="#c4d5d3" stroke-width=".7"/>
+<polygon points="4,4 8,2 12,4 12,8 8,12 4,8" fill="#294a61"/>
+<rect x="7" y="4" width="2" height="6" fill="#d2ae69"/>
+<rect x="5" y="6" width="6" height="2" fill="#d2ae69"/>
+</g>
+<text x="41" y="83" font-family="DejaVu Sans" font-size="9" fill="#f0e0bd" text-anchor="start" font-weight="400" letter-spacing="0">Armor</text>
+<text x="327" y="83" font-family="DejaVu Sans" font-size="10" fill="#719fbb" text-anchor="end" font-weight="700" letter-spacing="0">20.0</text>
+<rect x="14" y="92" width="324" height="20" fill="#272228" stroke="#514034" stroke-width="0.7"/>
+<rect x="14" y="92" width="2" height="20" fill="#d7b477"/>
+<g transform="translate(20 95) scale(0.875)" shape-rendering="crispEdges">
+<polygon points="3,1 7,1 7,10 8,11 8,15 1,15 1,11 3,9" fill="#6daeb0" stroke="#b4e0ce" stroke-width=".7"/>
+<polygon points="10,1 14,1 14,10 15,11 15,15 9,15 9,11 10,9" fill="#4d8290" stroke="#b4e0ce" stroke-width=".7"/>
+<rect x="3" y="2" width="4" height="2" fill="#c1dfce"/>
+</g>
+<text x="41" y="105" font-family="DejaVu Sans" font-size="9" fill="#f0e0bd" text-anchor="start" font-weight="400" letter-spacing="0">Attack speed</text>
+<text x="327" y="105" font-family="DejaVu Sans" font-size="10" fill="#d7b477" text-anchor="end" font-weight="700" letter-spacing="0">1.6 /s</text>
+<rect x="14" y="114" width="324" height="20" fill="#2c252b" stroke="#514034" stroke-width="0.7"/>
+<rect x="14" y="114" width="2" height="20" fill="#6bbaa9"/>
+<g transform="translate(20 117) scale(0.875)" shape-rendering="crispEdges">
+<polygon points="3,1 7,1 7,10 8,11 8,15 1,15 1,11 3,9" fill="#6daeb0" stroke="#b4e0ce" stroke-width=".7"/>
+<polygon points="10,1 14,1 14,10 15,11 15,15 9,15 9,11 10,9" fill="#4d8290" stroke="#b4e0ce" stroke-width=".7"/>
+<rect x="3" y="2" width="4" height="2" fill="#c1dfce"/>
+</g>
+<text x="41" y="127" font-family="DejaVu Sans" font-size="9" fill="#f0e0bd" text-anchor="start" font-weight="400" letter-spacing="0">Movement speed</text>
+<text x="327" y="127" font-family="DejaVu Sans" font-size="10" fill="#6bbaa9" text-anchor="end" font-weight="700" letter-spacing="0">0.10</text>
+<rect x="14" y="136" width="324" height="20" fill="#272228" stroke="#514034" stroke-width="0.7"/>
+<rect x="14" y="136" width="2" height="20" fill="#76a776"/>
+<g transform="translate(20 139) scale(0.875)" shape-rendering="crispEdges">
+<polygon points="1,4 3,2 6,2 8,4 10,2 13,2 15,4 15,8 8,15 1,8" fill="#bb5755" stroke="#6e303c" stroke-width=".7"/>
+<rect x="3" y="4" width="3" height="2" fill="#f1a9a0"/>
+</g>
+<text x="41" y="149" font-family="DejaVu Sans" font-size="9" fill="#f0e0bd" text-anchor="start" font-weight="400" letter-spacing="0">Max health</text>
+<text x="327" y="149" font-family="DejaVu Sans" font-size="10" fill="#76a776" text-anchor="end" font-weight="700" letter-spacing="0">20.0</text>
+<text x="15" y="171" font-family="DejaVu Sans" font-size="8.5" fill="#b8a98e" text-anchor="start" font-weight="400" letter-spacing="0">Equipment changes: 3</text>
+<text x="337" y="171" font-family="DejaVu Sans" font-size="8" fill="#d7b477" text-anchor="end" font-weight="400" letter-spacing="0">Progress  68%</text>
+<rect x="15" y="177" width="322" height="9" fill="#141419" stroke="#775e43" stroke-width="1"/>
+<rect x="17" y="179" width="318" height="5" fill="#3a3033"/>
+<rect x="17" y="179" width="216" height="5" fill="#76a776"/>
+<rect x="17" y="179" width="216" height="1" fill="#f2dec2"/>
+<rect x="17" y="183" width="216" height="1" fill="#49302d"/>
+<path d="M48.8 179L48.8 184" fill="none" stroke="#2b262b" stroke-width="0.35"/>
+<path d="M80.6 179L80.6 184" fill="none" stroke="#2b262b" stroke-width="0.35"/>
+<path d="M112.4 179L112.4 184" fill="none" stroke="#2b262b" stroke-width="0.35"/>
+<path d="M144.2 179L144.2 184" fill="none" stroke="#2b262b" stroke-width="0.35"/>
+<path d="M176.0 179L176.0 184" fill="none" stroke="#2b262b" stroke-width="0.35"/>
+<path d="M207.8 179L207.8 184" fill="none" stroke="#2b262b" stroke-width="0.35"/>
+<path d="M239.6 179L239.6 184" fill="none" stroke="#2b262b" stroke-width="0.35"/>
+<path d="M271.4 179L271.4 184" fill="none" stroke="#2b262b" stroke-width="0.35"/>
+<path d="M303.2 179L303.2 184" fill="none" stroke="#2b262b" stroke-width="0.35"/>
+<rect x="14" y="199" width="104" height="14" fill="#111115"/>
+<rect x="15" y="200" width="102" height="12" fill="#665036" stroke="#89643c" stroke-width="1"/>
+<path d="M17 202L115 202" fill="none" stroke="#d7b477" stroke-width="0.8"/>
+<path d="M17 210L115 210" fill="none" stroke="#201a20" stroke-width="0.8"/>
+<polygon points="19,204.3 20.7,206.0 19,207.7 17.3,206.0" fill="#d7b477"/>
+<polygon points="113,204.3 114.7,206.0 113,207.7 111.3,206.0" fill="#d7b477"/>
+<text x="66.0" y="209.0" font-family="DejaVu Sans" font-size="8.3" fill="#f0e0bd" text-anchor="middle" font-weight="700" letter-spacing="0">Equipment</text>
+<rect x="124" y="199" width="104" height="14" fill="#111115"/>
+<rect x="125" y="200" width="102" height="12" fill="#44342e" stroke="#89643c" stroke-width="1"/>
+<path d="M127 202L225 202" fill="none" stroke="#d7b477" stroke-width="0.8"/>
+<path d="M127 210L225 210" fill="none" stroke="#201a20" stroke-width="0.8"/>
+<polygon points="129,204.3 130.7,206.0 129,207.7 127.3,206.0" fill="#d7b477"/>
+<polygon points="223,204.3 224.7,206.0 223,207.7 221.3,206.0" fill="#d7b477"/>
+<text x="176.0" y="209.0" font-family="DejaVu Sans" font-size="8.3" fill="#f0e0bd" text-anchor="middle" font-weight="700" letter-spacing="0">Refresh</text>
+<rect x="234" y="199" width="104" height="14" fill="#111115"/>
+<rect x="235" y="200" width="102" height="12" fill="#44342e" stroke="#89643c" stroke-width="1"/>
+<path d="M237 202L335 202" fill="none" stroke="#d7b477" stroke-width="0.8"/>
+<path d="M237 210L335 210" fill="none" stroke="#201a20" stroke-width="0.8"/>
+<polygon points="239,204.3 240.7,206.0 239,207.7 237.3,206.0" fill="#d7b477"/>
+<polygon points="333,204.3 334.7,206.0 333,207.7 331.3,206.0" fill="#d7b477"/>
+<text x="286.0" y="209.0" font-family="DejaVu Sans" font-size="8.3" fill="#f0e0bd" text-anchor="middle" font-weight="700" letter-spacing="0">Back</text>
+</svg>

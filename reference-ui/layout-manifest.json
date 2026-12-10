@@ -1,0 +1,1290 @@
+{
+  "logical_size": [
+    352,
+    224
+  ],
+  "preview_scale": 3,
+  "note": "Illustrative design reference, not actual client screenshots. Rectangles are intended scene bounds, not verified client hitboxes. Actual source actions are authoritative.",
+  "screens": {
+    "01-profile": {
+      "source_view": "profile",
+      "body": [
+        {
+          "type": "item",
+          "item": {
+            "type": "demo:head"
+          }
+        },
+        {
+          "type": "text",
+          "text": {
+            "type": "demo:name"
+          }
+        },
+        {
+          "type": "text",
+          "text": {
+            "type": "demo:vitals"
+          }
+        }
+      ],
+      "inputs": [],
+      "buttons": [
+        {
+          "rect": [
+            14,
+            140,
+            104,
+            21
+          ],
+          "source_button": 0,
+          "label": "Stats",
+          "enabled_in_mockup": true,
+          "binding": {
+            "label": {
+              "value": "Stats",
+              "lang": {
+                "ko": {
+                  "value": "능력치"
+                }
+              }
+            },
+            "action": {
+              "type": "push",
+              "target": "stats",
+              "context": {
+                "origin": "profile"
+              }
+            }
+          }
+        },
+        {
+          "rect": [
+            124,
+            140,
+            104,
+            21
+          ],
+          "source_button": 1,
+          "label": "Equipment",
+          "enabled_in_mockup": true,
+          "binding": {
+            "label": {
+              "value": "Equipment",
+              "lang": {
+                "ko": {
+                  "value": "장비"
+                }
+              }
+            },
+            "action": {
+              "type": "push",
+              "target": "equipment",
+              "context": {
+                "origin": "profile"
+              }
+            }
+          }
+        },
+        {
+          "rect": [
+            234,
+            140,
+            104,
+            21
+          ],
+          "source_button": 2,
+          "label": "Edit name",
+          "enabled_in_mockup": true,
+          "binding": {
+            "label": {
+              "value": "Edit name",
+              "lang": {
+                "ko": {
+                  "value": "이름 편집"
+                }
+              }
+            },
+            "action": {
+              "type": "push",
+              "target": "rename",
+              "context": {
+                "origin": "profile"
+              }
+            }
+          }
+        },
+        {
+          "rect": [
+            14,
+            165,
+            104,
+            21
+          ],
+          "source_button": 3,
+          "label": "Animation",
+          "enabled_in_mockup": true,
+          "binding": {
+            "label": {
+              "value": "Animation",
+              "lang": {
+                "ko": {
+                  "value": "애니메이션"
+                }
+              }
+            },
+            "action": {
+              "type": "push",
+              "target": "animation",
+              "context": {
+                "origin": "profile"
+              }
+            }
+          }
+        },
+        {
+          "rect": [
+            124,
+            165,
+            104,
+            21
+          ],
+          "source_button": 4,
+          "label": "Async data",
+          "enabled_in_mockup": true,
+          "binding": {
+            "label": {
+              "value": "Async data",
+              "lang": {
+                "ko": {
+                  "value": "비동기 데이터"
+                }
+              }
+            },
+            "action": {
+              "type": "push",
+              "target": "async",
+              "context": {
+                "origin": "profile"
+              }
+            }
+          }
+        },
+        {
+          "rect": [
+            234,
+            165,
+            104,
+            21
+          ],
+          "source_button": 5,
+          "label": "List",
+          "enabled_in_mockup": true,
+          "binding": {
+            "label": {
+              "value": "List",
+              "lang": {
+                "ko": {
+                  "value": "목록"
+                }
+              }
+            },
+            "action": {
+              "type": "push",
+              "target": "list",
+              "context": {
+                "origin": "profile"
+              }
+            }
+          }
+        },
+        {
+          "rect": [
+            250,
+            199,
+            88,
+            14
+          ],
+          "source_button": 6,
+          "label": "Close",
+          "enabled_in_mockup": true,
+          "binding": {
+            "preset": "exit"
+          }
+        }
+      ]
+    },
+    "01-profile-ko": {
+      "source_view": "profile",
+      "body": [
+        {
+          "type": "item",
+          "item": {
+            "type": "demo:head"
+          }
+        },
+        {
+          "type": "text",
+          "text": {
+            "type": "demo:name"
+          }
+        },
+        {
+          "type": "text",
+          "text": {
+            "type": "demo:vitals"
+          }
+        }
+      ],
+      "inputs": [],
+      "buttons": [
+        {
+          "rect": [
+            14,
+            140,
+            104,
+            21
+          ],
+          "source_button": 0,
+          "label": "능력치",
+          "enabled_in_mockup": true,
+          "binding": {
+            "label": {
+              "value": "Stats",
+              "lang": {
+                "ko": {
+                  "value": "능력치"
+                }
+              }
+            },
+            "action": {
+              "type": "push",
+              "target": "stats",
+              "context": {
+                "origin": "profile"
+              }
+            }
+          }
+        },
+        {
+          "rect": [
+            124,
+            140,
+            104,
+            21
+          ],
+          "source_button": 1,
+          "label": "장비",
+          "enabled_in_mockup": true,
+          "binding": {
+            "label": {
+              "value": "Equipment",
+              "lang": {
+                "ko": {
+                  "value": "장비"
+                }
+              }
+            },
+            "action": {
+              "type": "push",
+              "target": "equipment",
+              "context": {
+                "origin": "profile"
+              }
+            }
+          }
+        },
+        {
+          "rect": [
+            234,
+            140,
+            104,
+            21
+          ],
+          "source_button": 2,
+          "label": "이름 편집",
+          "enabled_in_mockup": true,
+          "binding": {
+            "label": {
+              "value": "Edit name",
+              "lang": {
+                "ko": {
+                  "value": "이름 편집"
+                }
+              }
+            },
+            "action": {
+              "type": "push",
+              "target": "rename",
+              "context": {
+                "origin": "profile"
+              }
+            }
+          }
+        },
+        {
+          "rect": [
+            14,
+            165,
+            104,
+            21
+          ],
+          "source_button": 3,
+          "label": "애니메이션",
+          "enabled_in_mockup": true,
+          "binding": {
+            "label": {
+              "value": "Animation",
+              "lang": {
+                "ko": {
+                  "value": "애니메이션"
+                }
+              }
+            },
+            "action": {
+              "type": "push",
+              "target": "animation",
+              "context": {
+                "origin": "profile"
+              }
+            }
+          }
+        },
+        {
+          "rect": [
+            124,
+            165,
+            104,
+            21
+          ],
+          "source_button": 4,
+          "label": "비동기 데이터",
+          "enabled_in_mockup": true,
+          "binding": {
+            "label": {
+              "value": "Async data",
+              "lang": {
+                "ko": {
+                  "value": "비동기 데이터"
+                }
+              }
+            },
+            "action": {
+              "type": "push",
+              "target": "async",
+              "context": {
+                "origin": "profile"
+              }
+            }
+          }
+        },
+        {
+          "rect": [
+            234,
+            165,
+            104,
+            21
+          ],
+          "source_button": 5,
+          "label": "목록",
+          "enabled_in_mockup": true,
+          "binding": {
+            "label": {
+              "value": "List",
+              "lang": {
+                "ko": {
+                  "value": "목록"
+                }
+              }
+            },
+            "action": {
+              "type": "push",
+              "target": "list",
+              "context": {
+                "origin": "profile"
+              }
+            }
+          }
+        },
+        {
+          "rect": [
+            250,
+            199,
+            88,
+            14
+          ],
+          "source_button": 6,
+          "label": "닫기",
+          "enabled_in_mockup": true,
+          "binding": {
+            "preset": "exit"
+          }
+        }
+      ]
+    },
+    "02-stats": {
+      "source_view": "stats",
+      "body": [
+        {
+          "type": "text",
+          "text": {
+            "type": "demo:attribute",
+            "key": "attack"
+          }
+        },
+        {
+          "type": "text",
+          "text": {
+            "type": "demo:attribute",
+            "key": "armor"
+          }
+        },
+        {
+          "type": "text",
+          "text": {
+            "type": "demo:attribute",
+            "key": "speed"
+          }
+        },
+        {
+          "type": "text",
+          "text": {
+            "type": "demo:attribute",
+            "key": "movement"
+          }
+        },
+        {
+          "type": "text",
+          "text": {
+            "type": "demo:attribute",
+            "key": "health"
+          }
+        },
+        {
+          "type": "text",
+          "text": {
+            "value": "Equipment changes: [context:changesLabel]",
+            "lang": {
+              "ko": {
+                "value": "장비 변경 횟수: [context:changesLabel]"
+              }
+            }
+          }
+        },
+        {
+          "type": "text",
+          "text": {
+            "type": "demo:progress"
+          }
+        }
+      ],
+      "inputs": [],
+      "buttons": [
+        {
+          "rect": [
+            14,
+            199,
+            104,
+            14
+          ],
+          "source_button": 0,
+          "label": "Equipment",
+          "enabled_in_mockup": true,
+          "binding": {
+            "label": {
+              "value": "Equipment",
+              "lang": {
+                "ko": {
+                  "value": "장비"
+                }
+              }
+            },
+            "action": {
+              "type": "push",
+              "target": "equipment",
+              "context": {
+                "origin": "stats"
+              }
+            }
+          }
+        },
+        {
+          "rect": [
+            124,
+            199,
+            104,
+            14
+          ],
+          "source_button": 1,
+          "label": "Refresh",
+          "enabled_in_mockup": true,
+          "binding": {
+            "preset": "update"
+          }
+        },
+        {
+          "rect": [
+            234,
+            199,
+            104,
+            14
+          ],
+          "source_button": 2,
+          "label": "Back",
+          "enabled_in_mockup": true,
+          "binding": {
+            "preset": "return"
+          }
+        }
+      ]
+    },
+    "03-equipment": {
+      "source_view": "equipment",
+      "body": [
+        {
+          "type": "text",
+          "text": {
+            "value": "Main hand",
+            "lang": {
+              "ko": {
+                "value": "주 손"
+              }
+            }
+          }
+        },
+        {
+          "type": "item",
+          "item": {
+            "type": "demo:equipment",
+            "slot": "HAND"
+          }
+        },
+        {
+          "type": "text",
+          "text": {
+            "value": "Off hand",
+            "lang": {
+              "ko": {
+                "value": "보조 손"
+              }
+            }
+          }
+        },
+        {
+          "type": "item",
+          "item": {
+            "type": "demo:equipment",
+            "slot": "OFF_HAND"
+          }
+        },
+        {
+          "type": "text",
+          "text": {
+            "value": "Head",
+            "lang": {
+              "ko": {
+                "value": "머리"
+              }
+            }
+          }
+        },
+        {
+          "type": "item",
+          "item": {
+            "type": "demo:equipment",
+            "slot": "HEAD"
+          }
+        },
+        {
+          "type": "text",
+          "text": {
+            "value": "Chest",
+            "lang": {
+              "ko": {
+                "value": "가슴"
+              }
+            }
+          }
+        },
+        {
+          "type": "item",
+          "item": {
+            "type": "demo:equipment",
+            "slot": "CHEST"
+          }
+        },
+        {
+          "type": "text",
+          "text": {
+            "value": "Legs",
+            "lang": {
+              "ko": {
+                "value": "다리"
+              }
+            }
+          }
+        },
+        {
+          "type": "item",
+          "item": {
+            "type": "demo:equipment",
+            "slot": "LEGS"
+          }
+        },
+        {
+          "type": "text",
+          "text": {
+            "value": "Feet",
+            "lang": {
+              "ko": {
+                "value": "발"
+              }
+            }
+          }
+        },
+        {
+          "type": "item",
+          "item": {
+            "type": "demo:equipment",
+            "slot": "FEET"
+          }
+        }
+      ],
+      "inputs": [],
+      "buttons": [
+        {
+          "rect": [
+            14,
+            199,
+            154,
+            14
+          ],
+          "source_button": 0,
+          "label": "Toggle test gear",
+          "enabled_in_mockup": true,
+          "binding": {
+            "label": {
+              "value": "Toggle test gear",
+              "lang": {
+                "ko": {
+                  "value": "테스트 장비 전환"
+                }
+              }
+            },
+            "action": {
+              "type": "callback",
+              "id": "demo:equip"
+            }
+          }
+        },
+        {
+          "rect": [
+            174,
+            199,
+            79,
+            14
+          ],
+          "source_button": 1,
+          "label": "Refresh",
+          "enabled_in_mockup": true,
+          "binding": {
+            "preset": "update"
+          }
+        },
+        {
+          "rect": [
+            259,
+            199,
+            79,
+            14
+          ],
+          "source_button": 2,
+          "label": "Back",
+          "enabled_in_mockup": true,
+          "binding": {
+            "preset": "return"
+          }
+        }
+      ]
+    },
+    "04-rename": {
+      "source_view": "rename",
+      "body": [],
+      "inputs": [
+        {
+          "type": "text",
+          "id": "nickname",
+          "label": {
+            "value": "Display name",
+            "lang": {
+              "ko": {
+                "value": "표시 이름"
+              }
+            }
+          },
+          "initial": {
+            "context": "nickname"
+          },
+          "max-length": 16
+        }
+      ],
+      "buttons": [
+        {
+          "rect": [
+            48,
+            199,
+            124,
+            14
+          ],
+          "source_button": 0,
+          "label": "Save",
+          "enabled_in_mockup": true,
+          "binding": {
+            "label": {
+              "value": "Save",
+              "lang": {
+                "ko": {
+                  "value": "저장"
+                }
+              }
+            },
+            "action": {
+              "type": "submit",
+              "action": {
+                "type": "callback",
+                "id": "demo:save"
+              }
+            }
+          }
+        },
+        {
+          "rect": [
+            180,
+            199,
+            124,
+            14
+          ],
+          "source_button": 1,
+          "label": "Cancel",
+          "enabled_in_mockup": true,
+          "binding": {
+            "preset": "back",
+            "label": {
+              "value": "Cancel",
+              "lang": {
+                "ko": {
+                  "value": "취소"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "05-animation": {
+      "source_view": "animation",
+      "body": [
+        {
+          "type": "text",
+          "text": {
+            "type": "demo:frame"
+          }
+        },
+        {
+          "type": "item",
+          "item": {
+            "type": "demo:frame-item"
+          }
+        },
+        {
+          "type": "text",
+          "text": {
+            "type": "demo:progress"
+          }
+        }
+      ],
+      "inputs": [],
+      "buttons": [
+        {
+          "rect": [
+            14,
+            143,
+            104,
+            20
+          ],
+          "source_button": 0,
+          "label": "Pause / resume",
+          "enabled_in_mockup": true,
+          "binding": {
+            "label": {
+              "value": "Pause / resume",
+              "lang": {
+                "ko": {
+                  "value": "일시 중단 / 재개"
+                }
+              }
+            },
+            "action": {
+              "type": "callback",
+              "id": "demo:pause"
+            }
+          }
+        },
+        {
+          "rect": [
+            124,
+            143,
+            104,
+            20
+          ],
+          "source_button": 1,
+          "label": "Restart",
+          "enabled_in_mockup": true,
+          "binding": {
+            "label": {
+              "value": "Restart",
+              "lang": {
+                "ko": {
+                  "value": "다시 시작"
+                }
+              }
+            },
+            "action": {
+              "type": "callback",
+              "id": "demo:restart"
+            }
+          }
+        },
+        {
+          "rect": [
+            234,
+            143,
+            104,
+            20
+          ],
+          "source_button": 2,
+          "label": "Stop",
+          "enabled_in_mockup": true,
+          "binding": {
+            "label": {
+              "value": "Stop",
+              "lang": {
+                "ko": {
+                  "value": "종료"
+                }
+              }
+            },
+            "action": {
+              "type": "callback",
+              "id": "demo:stop"
+            }
+          }
+        },
+        {
+          "rect": [
+            14,
+            169,
+            104,
+            18
+          ],
+          "source_button": 3,
+          "label": "Inspect stats",
+          "enabled_in_mockup": true,
+          "binding": {
+            "label": {
+              "value": "Inspect stats",
+              "lang": {
+                "ko": {
+                  "value": "능력치 확인"
+                }
+              }
+            },
+            "action": {
+              "type": "push",
+              "target": "stats",
+              "context": {
+                "origin": "animation"
+              }
+            }
+          }
+        },
+        {
+          "rect": [
+            124,
+            169,
+            104,
+            18
+          ],
+          "source_button": 4,
+          "label": "Refresh",
+          "enabled_in_mockup": true,
+          "binding": {
+            "preset": "update"
+          }
+        },
+        {
+          "rect": [
+            234,
+            169,
+            104,
+            18
+          ],
+          "source_button": 5,
+          "label": "Back",
+          "enabled_in_mockup": true,
+          "binding": {
+            "preset": "return"
+          }
+        }
+      ]
+    },
+    "06-async-loading": {
+      "source_view": "async",
+      "body": [
+        {
+          "type": "text",
+          "text": {
+            "type": "demo:status"
+          }
+        }
+      ],
+      "inputs": [],
+      "buttons": [
+        {
+          "rect": [
+            14,
+            160,
+            159,
+            25
+          ],
+          "source_button": 0,
+          "label": "Load / retry",
+          "enabled_in_mockup": true,
+          "binding": {
+            "label": {
+              "value": "Load / retry",
+              "lang": {
+                "ko": {
+                  "value": "로드 / 재시도"
+                }
+              }
+            },
+            "action": {
+              "type": "callback",
+              "id": "demo:load"
+            }
+          }
+        },
+        {
+          "rect": [
+            179,
+            160,
+            159,
+            25
+          ],
+          "source_button": 1,
+          "label": "Simulate failure",
+          "enabled_in_mockup": true,
+          "binding": {
+            "label": {
+              "value": "Simulate failure",
+              "lang": {
+                "ko": {
+                  "value": "실패 시뮬레이션"
+                }
+              }
+            },
+            "action": {
+              "type": "callback",
+              "id": "demo:fail"
+            }
+          }
+        },
+        {
+          "rect": [
+            14,
+            199,
+            159,
+            14
+          ],
+          "source_button": 2,
+          "label": "Refresh",
+          "enabled_in_mockup": true,
+          "binding": {
+            "preset": "update"
+          }
+        },
+        {
+          "rect": [
+            179,
+            199,
+            159,
+            14
+          ],
+          "source_button": 3,
+          "label": "Back",
+          "enabled_in_mockup": true,
+          "binding": {
+            "preset": "return"
+          }
+        }
+      ]
+    },
+    "06-async-error": {
+      "source_view": "async",
+      "body": [
+        {
+          "type": "text",
+          "text": {
+            "type": "demo:status"
+          }
+        }
+      ],
+      "inputs": [],
+      "buttons": [
+        {
+          "rect": [
+            14,
+            160,
+            159,
+            25
+          ],
+          "source_button": 0,
+          "label": "Load / retry",
+          "enabled_in_mockup": true,
+          "binding": {
+            "label": {
+              "value": "Load / retry",
+              "lang": {
+                "ko": {
+                  "value": "로드 / 재시도"
+                }
+              }
+            },
+            "action": {
+              "type": "callback",
+              "id": "demo:load"
+            }
+          }
+        },
+        {
+          "rect": [
+            179,
+            160,
+            159,
+            25
+          ],
+          "source_button": 1,
+          "label": "Simulate failure",
+          "enabled_in_mockup": true,
+          "binding": {
+            "label": {
+              "value": "Simulate failure",
+              "lang": {
+                "ko": {
+                  "value": "실패 시뮬레이션"
+                }
+              }
+            },
+            "action": {
+              "type": "callback",
+              "id": "demo:fail"
+            }
+          }
+        },
+        {
+          "rect": [
+            14,
+            199,
+            159,
+            14
+          ],
+          "source_button": 2,
+          "label": "Refresh",
+          "enabled_in_mockup": true,
+          "binding": {
+            "preset": "update"
+          }
+        },
+        {
+          "rect": [
+            179,
+            199,
+            159,
+            14
+          ],
+          "source_button": 3,
+          "label": "Back",
+          "enabled_in_mockup": true,
+          "binding": {
+            "preset": "return"
+          }
+        }
+      ]
+    },
+    "06-async-ready": {
+      "source_view": "async",
+      "body": [
+        {
+          "type": "text",
+          "text": {
+            "type": "demo:status"
+          }
+        }
+      ],
+      "inputs": [],
+      "buttons": [
+        {
+          "rect": [
+            14,
+            160,
+            159,
+            25
+          ],
+          "source_button": 0,
+          "label": "Load / retry",
+          "enabled_in_mockup": true,
+          "binding": {
+            "label": {
+              "value": "Load / retry",
+              "lang": {
+                "ko": {
+                  "value": "로드 / 재시도"
+                }
+              }
+            },
+            "action": {
+              "type": "callback",
+              "id": "demo:load"
+            }
+          }
+        },
+        {
+          "rect": [
+            179,
+            160,
+            159,
+            25
+          ],
+          "source_button": 1,
+          "label": "Simulate failure",
+          "enabled_in_mockup": true,
+          "binding": {
+            "label": {
+              "value": "Simulate failure",
+              "lang": {
+                "ko": {
+                  "value": "실패 시뮬레이션"
+                }
+              }
+            },
+            "action": {
+              "type": "callback",
+              "id": "demo:fail"
+            }
+          }
+        },
+        {
+          "rect": [
+            14,
+            199,
+            159,
+            14
+          ],
+          "source_button": 2,
+          "label": "Refresh",
+          "enabled_in_mockup": true,
+          "binding": {
+            "preset": "update"
+          }
+        },
+        {
+          "rect": [
+            179,
+            199,
+            159,
+            14
+          ],
+          "source_button": 3,
+          "label": "Back",
+          "enabled_in_mockup": true,
+          "binding": {
+            "preset": "return"
+          }
+        }
+      ]
+    },
+    "07-list": {
+      "source_view": "list",
+      "body": [
+        {
+          "type": "repeat",
+          "source": "names",
+          "text": "[context:item]",
+          "page-size": 5
+        }
+      ],
+      "inputs": [],
+      "buttons": [
+        {
+          "rect": [
+            14,
+            199,
+            104,
+            14
+          ],
+          "source_button": 0,
+          "label": "Previous",
+          "enabled_in_mockup": false,
+          "binding": {
+            "preset": "previous-page",
+            "label": {
+              "value": "Previous",
+              "lang": {
+                "ko": {
+                  "value": "이전"
+                }
+              }
+            }
+          }
+        },
+        {
+          "rect": [
+            124,
+            199,
+            104,
+            14
+          ],
+          "source_button": 1,
+          "label": "Next",
+          "enabled_in_mockup": true,
+          "binding": {
+            "preset": "next-page",
+            "label": {
+              "value": "Next",
+              "lang": {
+                "ko": {
+                  "value": "다음"
+                }
+              }
+            }
+          }
+        },
+        {
+          "rect": [
+            234,
+            199,
+            104,
+            14
+          ],
+          "source_button": 2,
+          "label": "Back",
+          "enabled_in_mockup": true,
+          "binding": {
+            "preset": "return"
+          }
+        }
+      ]
+    }
+  }
+}

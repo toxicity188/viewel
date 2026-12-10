@@ -20,7 +20,13 @@ public final class ViewelGaml {
     private static final Gaml TEXT = LexelGaml.registerDefinitions(new GamlBuilder()).create();
 
     public static GamlBuilder registerDefinitions(GamlBuilder builder) {
-        return builder.registerSerializer(ViewBundle.class, (value,type,context) -> value == null ? new YamlNull() : value.fields())
+        return builder.registerSerializer(CanvasLayout.class,(value,type,context)->value==null?new YamlNull():CanvasCompiler.encode(value))
+                .registerDeserializer(CanvasLayout.class,(node,type,context)->{
+                    var scene=node.asMapping().deepCopy();
+                    var theme=scene.remove("theme");
+                    return CanvasCompiler.compile(scene,theme==null?"rpg":theme.asScalar().asString());
+                })
+                .registerSerializer(ViewBundle.class, (value,type,context) -> value == null ? new YamlNull() : value.fields())
                 .registerDeserializer(ViewBundle.class, (node,type,context) -> new ViewBundle(node.asMapping()))
                 .registerSerializer(ViewDefinition.class, (value, type, context) ->
                 value == null ? new YamlNull() : value.fields())
@@ -47,7 +53,7 @@ public final class ViewelGaml {
             Map<String,Function<YamlElement,io.github.toxicity188.itemel.ItemTemplate<P,I>>> itemProviders,
             java.util.function.UnaryOperator<I> copy) {
         var fields = definition.fields();
-        check(fields, "title", "body", "buttons", "inputs", "layout", "options", "refresh");
+        check(fields, "title", "body", "buttons", "inputs", "layout", "options", "refresh","renderer","canvas","theme");
         var view = new ViewBuilder<P,I>(text(lexel, require(fields, "title"), textProviders));
         var layout = fields.contains("layout") ? require(fields,"layout").asMapping() : new YamlMapping();
         check(layout,"type","columns");
@@ -186,7 +192,15 @@ public final class ViewelGaml {
                                 action(action,actionProviders,0,new int[]{128}));
             }
         }
-        var result = view.build();
+        var captions=new LinkedHashMap<String,ComponentTemplate<P>>();
+        if(fields.contains("renderer") && string(fields,"renderer").equals("canvas")) {
+            var scene=require(fields,"canvas").asMapping().deepCopy();
+            var labels=scene.remove("captions");
+            if(labels!=null) for(var entry:labels.asMapping()) captions.put(entry.getKey(),text(lexel,entry.getValue(),textProviders));
+            view.canvas(CanvasCompiler.compile(scene,fields.contains("theme")?string(fields,"theme"):"rpg"),captions);
+        } else if(fields.contains("canvas") || fields.contains("theme") || fields.contains("renderer") && !string(fields,"renderer").equals("native"))
+            throw new IllegalArgumentException("Invalid renderer configuration");
+        var result=view.build();
         if (!fields.contains("refresh")) return result;
         var refresh = require(fields,"refresh").asMapping();
         check(refresh,"policy","watch","min-interval-ticks");
