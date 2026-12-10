@@ -58,9 +58,21 @@ for(const {id,buttons} of layout){
     }
 }
 await writeFile(root+"button-caption-margins.json",JSON.stringify(buttonMargins,null,2)+"\n");
-const reference=await sharp(path("../../reference-ui/anvil/rename.svg")).png().toBuffer();
-await writeFile(path("../../reference-ui/anvil/rename.png"),reference);
+const reference=await sharp(path("../../reference-ui/04-rename.png")).resize(704,664,{fit:"contain",background:"#201b20"}).png().toBuffer();
 const screen=sharp(raw+"04-rename.png"),meta=await screen.metadata();
+// Check the real EditBox and item stacks survived the title glyph draw pass.
+const viewport=await screen.clone().extract({left:(meta.width-352)/2,top:(meta.height-332)/2,width:352,height:332}).removeAlpha().raw().toBuffer();
+function bright(x,y,width,height) {
+    let n=0;
+    for(let j=y;j<y+height;j++) for(let i=x;i<x+width;i++){
+        const offset=3*(j*2*352+i*2);
+        if(Math.min(...viewport.subarray(offset,offset+3))>225) n++;
+    }
+    return n;
+}
+const editorInk={input:bright(61,21,106,13),left:bright(27,47,16,16),middle:bright(76,47,16,16),output:bright(134,47,16,16)};
+assert(editorInk.input>12 && editorInk.left>12 && editorInk.middle===0 && editorInk.output>12,"Native text or item was covered");
+await writeFile(root+"rename-native-ink.json",JSON.stringify(editorInk,null,2)+"\n");
 const native=await screen.extract({left:(meta.width-352)/2,top:(meta.height-332)/2,width:352,height:332}).resize(704,664,{kernel:"nearest"}).png().toBuffer();
 await sharp({create:{width:1416,height:664,channels:3,background:"#201b20"}}).composite([
     {input:reference,left:0,top:0},{input:native,left:712,top:0}

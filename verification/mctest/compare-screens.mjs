@@ -53,6 +53,14 @@ try {
     await read("mc_click",{x:sceneLeft(w)+r.x+8,y:w.y+4+r.y+10}); await wait(500);
     assert((await snap()).screen.class.endsWith("AnvilScreen"));
     await capture(ko?"anvil-ko":"anvil-en","Profile Editor",null,false);
+    if(process.argv.includes("--editing")) {
+      const field=(await snap()).widgets.find(w=>w.type==="textbox");
+      await read("mc_click_widget",{id:field.id}); await read("mc_key",{key:"a",modifiers:["ctrl"]});
+      const draft=ko?"\uac00\uc628":"Aster";
+      await read("mc_type",{text:draft});
+      assert((await snap()).widgets.some(w=>w.type==="textbox" && w.text===draft));
+      await capture("anvil-draft","Profile Editor",null,false);
+    }
     await read("mc_key",{key:"escape"});
   } else if(process.argv.includes("--korean")) {
     await capture(process.argv.includes("--wide")?"profile-wide-ko":"01-profile-ko","플레이어 프로필","Steve");

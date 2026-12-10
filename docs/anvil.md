@@ -29,4 +29,4 @@ The native form and its localized title were captured in [English at scale 2](de
 
 The English scenario exercised submit, cancel, invalid-input retry, Unicode, session replacement, disconnect, inventory comparison, shift-click, hotbar and offhand swap, and double-click on the input slot. Explicit refresh and invalidation preserved the draft. The packaged renderer passed the existing English Canvas scenario. Drag sequences, occupied cursor, external inventory replacement, disable during editing and revision changes during an active anvil form still need dedicated client coverage.
 
-The updated test journal composes a transparent brass border with the title glyph and uses a dark localized heading on the light native panel. See the [native reference and actual framebuffer](design-comparison/alignment/rename-reference-client.png).
+The journal uses a 176×166 background derived from the original Profile Editor design. [Original and actual framebuffer](design-comparison/alignment/rename-reference-client.png).

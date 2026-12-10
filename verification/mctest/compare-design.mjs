@@ -15,7 +15,7 @@ const visual=[];
 for(const name of (await readdir(refs)).filter(f=>f.endsWith(".svg")).sort()) {
   const id=name.slice(0,-4),s=JSON.parse(await readFile(raw+id+".json","utf8"));
   const editor=id==="04-rename";
-  const ref=await sharp(await readFile(editor?refs+"anvil/rename.svg":refs+name)).resize(1056,672,{fit:"contain",background:"#201b20"}).png().toBuffer();
+  const ref=await sharp(await readFile(refs+name)).resize(1056,672,{fit:"contain",background:"#201b20"}).png().toBuffer();
   const {width,height}=await sharp(ref).metadata(); assert.equal(width,1056); assert.equal(height,672);
   await writeFile(out+id+"-svg.png",ref);
   const original=raw+id+".png";

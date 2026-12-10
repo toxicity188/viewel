@@ -6,9 +6,9 @@ The reference column contains the original SVG rasterized at 1056×672. The adja
 
 ## Caption alignment and native editor
 
-[Anvil reference and actual client, side by side](alignment/rename-reference-client.png) ? [Editable SVG](../../reference-ui/anvil/rename.svg) ? [Rendered reference](../../reference-ui/anvil/rename.png) ? [Korean client](anvil-26.4-ko.jpg)
+[Anvil reference and actual client, side by side](alignment/rename-reference-client.png) · [Editable SVG](../../reference-ui/04-rename.svg) · [Rendered reference](../../reference-ui/04-rename.png) · [Korean client](anvil-26.4-ko.jpg)
 
-The editor reference uses the native 176?166 logical-pixel inventory. The three slot wells, field and cursor remain native. Brass corner brackets, a field separator and a darker heading carry the journal style. The earlier free-layout editor mockup is preserved in `reference-ui/04-rename.svg`. The contact sheet now compares the editor against the native-layout reference.
+The original 352×224 Profile Editor SVG and PNG guide this 176×166 native inventory skin. The full panel, layered border, pencil and fields follow the original palette. The editable name, item stacks and actions use native widget and slot positions. The comparison preserves each aspect ratio.
 
 In each close-up, the upper strip is the previous framebuffer and the lower strip is the current framebuffer, enlarged with nearest-neighbor sampling. Margins below count logical pixels above and below the light caption ink within the same box.
 
@@ -62,4 +62,6 @@ The native anvil uses the vanilla inventory layout. Submit by clicking the outpu
 3. Install Sharp under `verification/mctest/artifacts/comparison-tools` using `npm install --prefix verification/mctest/artifacts/comparison-tools sharp@0.35.6`. Run `node verification/mctest/compare-design.mjs` to rasterize all ten SVGs and rebuild the pairs and measurements.
 4. For an additional size check, set GUI scale 3, relaunch in Korean and run `node verification/mctest/compare-screens.mjs --korean --wide`. At 1440×900 the observed logical viewport was 480×300 and the journal began at (74, 37). [Representative frame](profile-wide-ko-client.jpg)
 
-The earlier Canvas-only comparison used a 46,613-byte ZIP. The current journal ZIP is 67,658 bytes with SHA-1 `8c76001902a60578885a76ce069006cfe436743e`. The first redesign capture exposed a small default portrait and repeated button corners; the second pass changed the face reference and preserved five-pixel corners in the fitted skins.
+The earlier Canvas-only comparison used a 46,613-byte ZIP. The current journal ZIP is 69,850 bytes with SHA-1 `6d98d03abff1d3e4b6a3dcaf8979f04ec7049936`. The first redesign capture exposed a small default portrait and repeated button corners; the second pass changed the face reference and preserved five-pixel corners in the fitted skins.
+
+The journal paints a 176 by 166 background at the vanilla container origin. The first opaque version obscured the text while leaving both real paper items visible. A 106 by 13 transparent aperture at (61, 21) preserves the native editor. The original design supplies the palette, grain, borders and pencil. Native slot positions determine interaction geometry. [Runtime skin](../../test-plugin/src/main/resources/journal/rename_border.png) | [Korean editing capture](alignment/rename-draft-ko.jpg) | [Framebuffer ink check](alignment/rename-native-ink.json). Rebuild the runtime skin with `node verification/mctest/build-rename-skin.mjs`.

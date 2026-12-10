@@ -227,7 +227,7 @@ views:
   rename:
     renderer: anvil
     renderer-options: {theme: rpg, background: rename_panel}
-    title: {"value":"<#593e2e><bold>Profile Editor","lang":{"ko":{"value":"<#593e2e><bold>프로필 편집"}}}
+    title: {"value":"<#f0e0bd><bold>Profile Editor","lang":{"ko":{"value":"<#f0e0bd><bold>프로필 편집"}}}
     inputs:
       - {"type":"text","id":"nickname","label":{"value":"Display name","lang":{"ko":{"value":"표시 이름"}}},"initial":{"context":"nickname"},"max-length":16}
     buttons:
