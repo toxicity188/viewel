@@ -1,0 +1,13 @@
+[libraries]
+publisher = "com.vanniktech:gradle-maven-publish-plugin:0.37.0"
+paper = "io.papermc.paper:paper-api:26.4.build.56-alpha"
+clientTestPaper = "io.papermc.paper:paper-api:26.3.build.273-stable"
+itemel = "io.github.toxicity188.itemel:itemel-api:1.0.0"
+itemel-paper = "io.github.toxicity188.itemel:itemel-paper:1.0.0"
+lexel = "io.github.toxicity188.lexel:lexel-core:1.0.0"
+lexel-gaml = "io.github.toxicity188.lexel:lexel-gaml:1.0.0"
+gaml = "io.github.toxicity188.gaml:gaml:1.0.0"
+junit = "org.junit:junit-bom:6.1.3"
+[plugins]
+run-paper = { id = "xyz.jpenilla.run-paper", version = "3.1.0" }
+resource-factory = { id = "xyz.jpenilla.resource-factory-paper-convention", version = "1.5.0" }

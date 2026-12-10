@@ -1,0 +1,93 @@
+config-version: 1
+button-presets:
+  exit: {"preset":"close","label":{"value":"Close","lang":{"ko":{"value":"닫기"}}}}
+  update: {"preset":"refresh","label":{"value":"Refresh","lang":{"ko":{"value":"새로 고침"}}}}
+  return: {"preset":"back","label":{"value":"Back","lang":{"ko":{"value":"뒤로"}}}}
+views:
+  profile:
+    layout: {type: multi-action, columns: 2}
+    title: {"value":"Player Profile","lang":{"ko":{"value":"플레이어 프로필"}}}
+    body:
+      - {"type":"item","item":{"type":"demo:head"}}
+      - {"type":"text","text":{"type":"demo:name"}}
+      - {"type":"text","text":{"type":"demo:vitals"}}
+    buttons:
+      - {"label":{"value":"Stats","lang":{"ko":{"value":"능력치"}}},"action":{"type":"push","target":"stats","context":{"origin":"profile"}}}
+      - {"label":{"value":"Equipment","lang":{"ko":{"value":"장비"}}},"action":{"type":"push","target":"equipment","context":{"origin":"profile"}}}
+      - {"label":{"value":"Edit name","lang":{"ko":{"value":"이름 편집"}}},"action":{"type":"push","target":"rename","context":{"origin":"profile"}}}
+      - {"label":{"value":"Animation","lang":{"ko":{"value":"애니메이션"}}},"action":{"type":"push","target":"animation","context":{"origin":"profile"}}}
+      - {"label":{"value":"Async data","lang":{"ko":{"value":"비동기 데이터"}}},"action":{"type":"push","target":"async","context":{"origin":"profile"}}}
+      - {"label":{"value":"List","lang":{"ko":{"value":"목록"}}},"action":{"type":"push","target":"list","context":{"origin":"profile"}}}
+      - {"preset":"exit"}
+  stats:
+    title: {"value":"Player Stats","lang":{"ko":{"value":"플레이어 능력치"}}}
+    body:
+      - {"type":"text","text":{"type":"demo:attribute","key":"attack"}}
+      - {"type":"text","text":{"type":"demo:attribute","key":"armor"}}
+      - {"type":"text","text":{"type":"demo:attribute","key":"speed"}}
+      - {"type":"text","text":{"type":"demo:attribute","key":"movement"}}
+      - {"type":"text","text":{"type":"demo:attribute","key":"health"}}
+      - {"type":"text","text":{"value":"Equipment changes: [context:changesLabel]","lang":{"ko":{"value":"장비 변경 횟수: [context:changesLabel]"}}}}
+      - {"type":"text","text":{"type":"demo:progress"}}
+    buttons:
+      - {"label":{"value":"Equipment","lang":{"ko":{"value":"장비"}}},"action":{"type":"push","target":"equipment","context":{"origin":"stats"}}}
+      - {"preset":"update"}
+      - {"preset":"return"}
+  equipment:
+    title: {"value":"Equipment","lang":{"ko":{"value":"장비"}}}
+    body:
+      - {"type":"text","text":{"value":"Main hand","lang":{"ko":{"value":"주 손"}}}}
+      - {"type":"item","item":{"type":"demo:equipment","slot":"HAND"}}
+      - {"type":"text","text":{"value":"Off hand","lang":{"ko":{"value":"보조 손"}}}}
+      - {"type":"item","item":{"type":"demo:equipment","slot":"OFF_HAND"}}
+      - {"type":"text","text":{"value":"Head","lang":{"ko":{"value":"머리"}}}}
+      - {"type":"item","item":{"type":"demo:equipment","slot":"HEAD"}}
+      - {"type":"text","text":{"value":"Chest","lang":{"ko":{"value":"가슴"}}}}
+      - {"type":"item","item":{"type":"demo:equipment","slot":"CHEST"}}
+      - {"type":"text","text":{"value":"Legs","lang":{"ko":{"value":"다리"}}}}
+      - {"type":"item","item":{"type":"demo:equipment","slot":"LEGS"}}
+      - {"type":"text","text":{"value":"Feet","lang":{"ko":{"value":"발"}}}}
+      - {"type":"item","item":{"type":"demo:equipment","slot":"FEET"}}
+    buttons:
+      - {"label":{"value":"Toggle test gear","lang":{"ko":{"value":"테스트 장비 전환"}}},"action":{"type":"callback","id":"demo:equip"}}
+      - {"preset":"update"}
+      - {"preset":"return"}
+  rename:
+    title: {"value":"Profile Editor","lang":{"ko":{"value":"프로필 편집"}}}
+    inputs:
+      - {"type":"text","id":"nickname","label":{"value":"Display name","lang":{"ko":{"value":"표시 이름"}}},"initial":{"context":"nickname"},"max-length":16}
+    buttons:
+      - {"label":{"value":"Save","lang":{"ko":{"value":"저장"}}},"action":{"type":"submit","action":{"type":"callback","id":"demo:save"}}}
+      - {"preset":"back","label":{"value":"Cancel","lang":{"ko":{"value":"취소"}}}}
+  animation:
+    layout: {type: multi-action, columns: 2}
+    title: {"value":"Animation Showcase","lang":{"ko":{"value":"애니메이션 테스트"}}}
+    refresh: {"policy":"interval","min-interval-ticks":5}
+    body:
+      - {"type":"text","text":{"type":"demo:frame"}}
+      - {"type":"item","item":{"type":"demo:frame-item"}}
+      - {"type":"text","text":{"type":"demo:progress"}}
+    buttons:
+      - {"label":{"value":"Pause / resume","lang":{"ko":{"value":"일시 중단 / 재개"}}},"action":{"type":"callback","id":"demo:pause"}}
+      - {"label":{"value":"Restart","lang":{"ko":{"value":"다시 시작"}}},"action":{"type":"callback","id":"demo:restart"}}
+      - {"label":{"value":"Stop","lang":{"ko":{"value":"종료"}}},"action":{"type":"callback","id":"demo:stop"}}
+      - {"label":{"value":"Inspect stats","lang":{"ko":{"value":"능력치 확인"}}},"action":{"type":"push","target":"stats","context":{"origin":"animation"}}}
+      - {"preset":"update"}
+      - {"preset":"return"}
+  async:
+    title: {"value":"Async Showcase","lang":{"ko":{"value":"비동기 테스트"}}}
+    body:
+      - {"type":"text","text":{"type":"demo:status"}}
+    buttons:
+      - {"label":{"value":"Load / retry","lang":{"ko":{"value":"로드 / 재시도"}}},"action":{"type":"callback","id":"demo:load"}}
+      - {"label":{"value":"Simulate failure","lang":{"ko":{"value":"실패 시뮬레이션"}}},"action":{"type":"callback","id":"demo:fail"}}
+      - {"preset":"update"}
+      - {"preset":"return"}
+  list:
+    title: {"value":"List","lang":{"ko":{"value":"목록"}}}
+    body:
+      - {"type":"repeat","source":"names","text":"[context:item]","page-size":5}
+    buttons:
+      - {"preset":"previous-page","label":{"value":"Previous","lang":{"ko":{"value":"이전"}}}}
+      - {"preset":"next-page","label":{"value":"Next","lang":{"ko":{"value":"다음"}}}}
+      - {"preset":"return"}
