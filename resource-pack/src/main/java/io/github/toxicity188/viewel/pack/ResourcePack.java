@@ -51,24 +51,46 @@ public final class ResourcePack {
      * @since 1.0.0
      */
     public enum Target {
-        /**
-         * Uses the standalone pack format for Minecraft 26.3.
-         *
-         * @since 1.0.0
-         */
-        MC_26_3(97, 1),
-        /**
-         * Uses the standalone pack format for Minecraft 26.4.
-         *
-         * @since 1.0.0
-         */
-        MC_26_4(104, 0);
-        final int major;
-        final int minor;
-
-        Target(int major, int minor) {
+        /** Minecraft 1.21.6. */
+        MC_1_21_6("1.21.6", 63, 0),
+        /** Minecraft 1.21.7. */
+        MC_1_21_7("1.21.7", 64, 0),
+        /** Minecraft 1.21.8. */
+        MC_1_21_8("1.21.8", 64, 0),
+        /** Minecraft 1.21.9. */
+        MC_1_21_9("1.21.9", 69, 0),
+        /** Minecraft 1.21.10. */
+        MC_1_21_10("1.21.10", 69, 0),
+        /** Minecraft 1.21.11. */
+        MC_1_21_11("1.21.11", 75, 0),
+        /** Minecraft 26.1. */
+        MC_26_1("26.1", 84, 0),
+        /** Minecraft 26.1.1. */
+        MC_26_1_1("26.1.1", 84, 0),
+        /** Minecraft 26.1.2. */
+        MC_26_1_2("26.1.2", 84, 0),
+        /** Minecraft 26.2. */
+        MC_26_2("26.2", 88, 0),
+        /** Minecraft 26.3. */
+        MC_26_3("26.3", 97, 1),
+        /** Minecraft 26.4. */
+        MC_26_4("26.4", 104, 0);
+        private final String version;
+        private final int major, minor;
+        Target(String version, int major, int minor) {
+            this.version = version;
             this.major = major;
             this.minor = minor;
+        }
+        /**
+         * Looks up an exact Minecraft release identifier.
+         *
+         * @param version release identifier, such as "1.21.8"
+         * @return the corresponding target, or empty for an unknown identifier
+         * @since 1.0.0
+         */
+        public static Optional<Target> find(String version) {
+            return Arrays.stream(values()).filter(target -> target.version.equals(version)).findFirst();
         }
     }
 
@@ -180,9 +202,30 @@ public final class ResourcePack {
      * @since 1.0.0
      */
     public byte[] zip(Target target) throws IOException {
+        return zip(target, "Viewel");
+    }
+
+    /**
+     * Creates a standalone pack with a literal description.
+     *
+     * @param target client pack format
+     * @param description non-null plain text for the client pack list
+     * @return fresh ZIP bytes
+     * @throws IOException if ZIP generation fails
+     * @since 1.0.0
+     */
+    public byte[] zip(Target target, String description) throws IOException {
         var out = new ByteArrayOutputStream();
         String version = "[" + target.major + "," + target.minor + "]";
-        String meta = "{\"pack\":{\"description\":\"Viewel RPG journal\",\"min_format\":" + version + ",\"max_format\":" + version + "}}";
+        String format = target.major < 69 ? "\"pack_format\":" + target.major
+            : "\"min_format\":" + version + ",\"max_format\":" + version;
+        var escaped = new StringBuilder();
+        for (char c : description.toCharArray()) {
+            if (c == '"' || c == '\\') escaped.append('\\').append(c);
+            else if (c < 32 || Character.isSurrogate(c)) escaped.append(String.format(Locale.ROOT, "\\u%04x", (int) c));
+            else escaped.append(c);
+        }
+        String meta = "{\"pack\":{\"description\":\"" + escaped + "\"," + format + "}}";
         try (var zip = new ZipOutputStream(out)) {
             write(zip, "pack.mcmeta", meta.getBytes(StandardCharsets.UTF_8));
             for (var e : files.values()) {

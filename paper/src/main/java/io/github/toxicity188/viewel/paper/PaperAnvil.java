@@ -26,16 +26,18 @@ final class PaperAnvil implements Renderer<Player, ItemStack> {
     record Options(@YamlNullable String theme, @YamlNullable String background) {}
 
     private final Plugin plugin;
+    private final PlayerScheduler scheduler;
     private final PaperCanvas pack;
     private final Component decoration;
 
-    private PaperAnvil(Plugin plugin, PaperCanvas pack, Component decoration) {
+    private PaperAnvil(Plugin plugin, PlayerScheduler scheduler, PaperCanvas pack, Component decoration) {
         this.plugin = plugin;
+        this.scheduler = scheduler;
         this.pack = pack;
         this.decoration = decoration;
     }
 
-    static PaperAnvil compile(Plugin plugin, PaperCanvas pack, Presentation.Extension<Player> settings) {
+    static PaperAnvil compile(Plugin plugin, PlayerScheduler scheduler, PaperCanvas pack, Presentation.Extension<Player> settings) {
         var options = settings.payload() == null ? new Options(null, null)
             : Objects.requireNonNull(new GamlBuilder().create().fromYamlTree(settings.payload(), Options.class));
         if ((options.theme() == null) != (options.background() == null)) {
@@ -43,12 +45,12 @@ final class PaperAnvil implements Renderer<Player, ItemStack> {
         }
         var decoration = pack != null && pack.theme().equals(options.theme())
             ? pack.sprite().apply(options.background()) : Component.empty();
-        return new PaperAnvil(plugin, pack, decoration);
+        return new PaperAnvil(plugin, scheduler, pack, decoration);
     }
 
     @Override
     public boolean available(Player player, ViewContent<Player, ItemStack> content) {
-        return Bukkit.getMinecraftVersion().equals("26.4") && content.inputs().size() == 1
+        return !scheduler.folia() && Bukkit.getMinecraftVersion().equals("26.4") && content.inputs().size() == 1
             && content.inputs().getFirst() instanceof ViewContent.TextInput && content.buttons().size() == 2
             && PaperViewel.buttonWithIntent(content, ActionIntent.SUBMIT) >= 0
             && PaperViewel.buttonWithIntent(content, ActionIntent.CANCEL) >= 0;
@@ -109,7 +111,7 @@ final class PaperAnvil implements Renderer<Player, ItemStack> {
         }
 
         private void schedule(ActionIntent intent, Map<String, ?> fields) {
-            Bukkit.getScheduler().runTask(plugin, () -> {
+            scheduler.next(request.player(), () -> {
                 if (disposed || !request.player().isOnline()
                     || request.player().getOpenInventory().getTopInventory().getType() != org.bukkit.event.inventory.InventoryType.CRAFTING) return;
                 request.submit().accept(request.player(), PaperViewel.buttonWithIntent(request.content(), intent), fields, null);

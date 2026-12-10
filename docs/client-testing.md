@@ -140,3 +140,11 @@ The current fixture exercises the relocated AnvilGUI editor and both locales. Ea
 See the [design comparison](design-comparison/README.md) for fixtures, ten frames, coordinate extraction and the item size probe.
 
 The integrated Paper renderer accepts a revision-scoped title decoration. See [Anvil configuration and lifecycle](anvil.md).
+
+## Folia region verification
+
+The local regression used Folia 26.3 build 30 and two Minecraft 26.3 clients with MCTest 26.3.0.4. Start the server on loopback port 25573, install the built test plugin, and grant both local test users permission to teleport and change game mode. Launch `./gradlew -p verification/mctest runClient` and `./gradlew -p verification/mctest -PsecondRegionClient runClient` separately. The second run uses its own game directory and MCP port 25600. The first uses port 25599. With both clients on the title screen, run `node verification/mctest/folia-regions.mjs` from the repository root.
+
+The two clients opened independent sessions 8,192 blocks apart, changed equipment, returned to the parent, exercised animation and async completion concurrently, and retained their session IDs across teleport and refresh. The editor used the Native text field. A pack reload in one region preserved the other session ID. Three invalidations produced one evaluation and no additional presentation. The second session counters stayed unchanged. The `--timeout` run observed both sessions expire after 6,000 ticks and opened a new session. In a separate `--canvas` run, the client loaded the 69,837-byte ZIP (SHA-1 `11245937c3748fee2562fb645aea204dddf36a15`) and clicked the Stats glyph in the profile. Server shutdown disabled the plugin. AnvilGUI itself was disabled on Folia.
+
+Paper 26.4 build 58 with MCTest 26.4.0.1 passed the Canvas and Anvil scenarios, including live attributes and inventory conservation. A Folia 26.4 release was unavailable during verification. The other pack targets were verified from official client metadata. The same RPG artifact has not been run on 1.21.x, including the Adventure 4.x hosts.

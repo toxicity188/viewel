@@ -11,7 +11,7 @@ The automated tests exercise state ownership and YAML compilation. Compiling the
 | Submit a stale or repeated callback | No action runs on the replacement frame. |
 | Quit, disable the host, or wait five minutes | Logical session closes and callbacks become inactive. |
 
-The 26.3 client run verified navigation, Escape, inventory preservation and editing during invalidation. See [client testing](client-testing.md) for measurements and outstanding scenarios. No compatibility claim is made for Folia, Spigot or older Paper builds.
+The 26.3 client run verified navigation, Escape, inventory preservation and editing during invalidation. See [client testing](client-testing.md) for measurements and outstanding scenarios. For Folia results, see [region verification](client-testing.md#folia-region-verification). Spigot remains unverified.
 
 ## Journal acceptance run
 

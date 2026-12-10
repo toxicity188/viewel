@@ -1,6 +1,6 @@
 # Merging assets into another pack
 
-`ResourcePack.writeTo` visits immutable entries in lexical path order. Use `entries()` to inspect them or `toMap()` for a defensive asset-only snapshot. Each entry exposes its pack-root path, exact byte count and a supplier returning a fresh byte array. Only namespaced font and texture files are exported. Standalone metadata is generated only by `zip(target)`.
+`ResourcePack.writeTo` visits immutable entries in lexical path order. Use `entries()` to inspect them or `toMap()` for a defensive asset-only snapshot. Each entry exposes its pack-root path, exact byte count and a supplier returning a fresh byte array. Only namespaced font and texture files are exported. Standalone metadata is generated only by `zip(target)` and `zip(target, description)`.
 
 For a host with an existing map, stage a candidate before making it visible:
 

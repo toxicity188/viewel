@@ -13,6 +13,8 @@ import io.github.toxicity188.viewel.view.ViewBuilder;
 public final class Consumer {
     public static void main(String[] args) throws ClassNotFoundException {
         var loader = Consumer.class.getClassLoader();
+        Class.forName("io.github.toxicity188.viewel.paper.internal.folialib.FoliaLib", false, loader);
+        if (loader.getResource("com/tcoded/folialib/FoliaLib.class") != null) throw new AssertionError("Unrelocated FoliaLib");
         Class.forName("io.github.toxicity188.viewel.paper.internal.anvilgui.AnvilGUI", false, loader);
         if (loader.getResource("net/wesjd/anvilgui/AnvilGUI.class") != null) throw new AssertionError("Unrelocated AnvilGUI");
         if (BitmapFont.space(-9).length() != 2) throw new AssertionError("Missing pack compiler");

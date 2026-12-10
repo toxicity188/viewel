@@ -37,7 +37,8 @@ tasks.runServer {
     args("--host", "127.0.0.1", "--port", if (canvas) "25574" else if (target) "25573" else "25565")
 }
 paperPluginYaml {
+    foliaSupported = true
     name = "ViewelTest"
     main = "io.github.toxicity188.viewel.demo.ViewelTest"
-    apiVersion = if (providers.gradleProperty("mctest26_3").isPresent) "26.3" else "26.4"
+    apiVersion = "26.3"
 }

@@ -51,9 +51,9 @@ public final class ViewelTest extends JavaPlugin implements Listener {
     private static final StateKey<String> STATUS = new StateKey<>("status", String.class);
     private static final Timeline<Integer> FRAMES = new Timeline<>(List.of(0, 1, 2, 3, 4, 5, 6, 7), 10, 2);
     private PaperViewel engine;
-    private JournalPack pack;
+    private volatile JournalPack pack;
     private ViewBundle definitions;
-    private final Set<UUID> pendingEquipment = new HashSet<>();
+    private final Set<UUID> pendingEquipment = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     @Override
     public void onEnable() {
@@ -185,11 +185,13 @@ public final class ViewelTest extends JavaPlugin implements Listener {
                 JournalPack candidate = null;
                 try {
                     candidate = new JournalPack(this);
-                    engine.reload(definitions, candidate.style());
-                    var old = pack;
-                    pack = candidate;
-                    old.close();
-                    pack.offer(p);
+                    synchronized (this) {
+                        engine.reload(definitions, candidate.style());
+                        var old = pack;
+                        pack = candidate;
+                        old.close();
+                        candidate.offer(p);
+                    }
                 } catch (RuntimeException | java.io.IOException error) {
                     if (candidate != null && candidate != pack) {
                         candidate.close();
@@ -253,7 +255,7 @@ public final class ViewelTest extends JavaPlugin implements Listener {
         var id = player.getUniqueId();
         var session = engine.session(player).orElse(null);
         if (session == null || !pendingEquipment.add(id)) return;
-        getServer().getScheduler().runTask(this, () -> {
+        player.getScheduler().execute(this, () -> {
             pendingEquipment.remove(id);
             if (!session.isActive()) return;
             session.state().batch(state -> {
@@ -261,7 +263,7 @@ public final class ViewelTest extends JavaPlugin implements Listener {
                     state.set(stat.key(), attribute(player, stat.attribute));
                 }
             });
-        });
+        }, () -> pendingEquipment.remove(id), 1);
     }
 
     /**
@@ -285,11 +287,11 @@ public final class ViewelTest extends JavaPlugin implements Listener {
     }
 
     private void sampleExperience(Player player) {
-        engine.session(player).ifPresent(session -> getServer().getScheduler().runTask(this, () -> {
+        engine.session(player).ifPresent(session -> player.getScheduler().execute(this, () -> {
             if (session.isActive()) {
                 session.state().set(XP, (double) player.getExp());
             }
-        }));
+        }, null, 1));
     }
 
     private void toggleGear(ActionContext<Player> action) {
@@ -326,13 +328,13 @@ public final class ViewelTest extends JavaPlugin implements Listener {
 
     private void load(ViewSession<Player> session, boolean fail) {
         var stage = new CompletableFuture<String>();
-        getServer().getScheduler().runTaskLaterAsynchronously(this, () -> {
+        getServer().getAsyncScheduler().runDelayed(this, ignored -> {
             if (fail) {
                 stage.completeExceptionally(new IllegalStateException("Requested demo failure"));
             } else {
                 stage.complete("ready");
             }
-        }, 60);
+        }, 3000, java.util.concurrent.TimeUnit.MILLISECONDS);
         session.load(stage, result -> session.locals().set(STATUS, switch (result) {
             case LoadResult.Loading<String> ignored -> "loading";
             case LoadResult.Ready<String> ready -> ready.value();
@@ -422,7 +424,7 @@ public final class ViewelTest extends JavaPlugin implements Listener {
     }
 
     @Override
-    public void onDisable() {
+    public synchronized void onDisable() {
         if (engine != null) {
             engine.close();
         }

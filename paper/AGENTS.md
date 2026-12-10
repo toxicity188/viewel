@@ -51,3 +51,7 @@ Anvil request handle owns temporary inventory and listeners; distinguish success
 ## Integrated Anvil contract
 
 The built-in anvil provider owns its renderer-options schema and optional adapter failure boundary. Inventory handles dispose only their owned top inventory. A pending editing handle prevents full-screen refresh. Replace an active editor before presenting its replacement. Preserve native fallback and the existing guarded submission path.
+
+### Entity ownership on Paper and Folia
+
+Keep synchronous session mutation, rendering, inventory access and actions on the player's entity owner thread. Each active session owns one cancellable entity timer. Share registry snapshots atomically. Never cancel all tasks belonging to a consumer plugin. Use Native input on Folia while the embedded AnvilGUI remains unverified there.

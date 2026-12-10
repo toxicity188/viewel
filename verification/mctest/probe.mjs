@@ -8,7 +8,7 @@ const bridge = new URL("node_modules/mctest-mcp/dist/index.js", import.meta.url)
 const client = new Client({ name: "viewel-client-check", version: "1" });
 await client.connect(new StdioClientTransport({
   command: process.execPath, args: [fileURLToPath(bridge)],
-  env: { MCTEST_PORT: "25599" }
+  env: { MCTEST_PORT: process.env.VIEWEL_MC_PORT ?? "25599" }
 }));
 try {
   const name = process.argv[2] ?? "mc_snapshot";

@@ -1,4 +1,5 @@
 [libraries]
+folialib = "com.tcoded:FoliaLib:0.5.1"
 anvilgui = "net.wesjd:anvilgui:1.10.13-20261012.033955-1"
 publisher = "com.vanniktech:gradle-maven-publish-plugin:0.37.0"
 paper = "io.papermc.paper:paper-api:26.4.build.56-alpha"

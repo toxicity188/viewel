@@ -51,3 +51,4 @@ bin/
 .projectmem/watch.pid
 .projectmem/watch.log
 .projectmem/structure.json
+/verification/mctest/run-region-second/

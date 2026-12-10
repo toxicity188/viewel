@@ -15,7 +15,7 @@ var engine = PaperViewel.builder(plugin, lexel, itemel).view("profile", profile)
 engine.open(player, "profile");
 ```
 
-Use the server main thread. Call `engine.close()` during shutdown. Itemel must retain the same Lexel instance. Use `session.state()` for shared values and `session.locals()` for frame-specific values. Navigation supports push, replace and back. Back at the root keeps the current frame. The stack admits 32 frames. Quit, disable and the five-minute session lifetime retire callbacks.
+Use the player's owning thread for synchronous player and session APIs. On Folia use the entity scheduler. On Paper use the primary thread. Call `engine.close()` during shutdown. Itemel must retain the same Lexel instance. Use `session.state()` for shared values and `session.locals()` for frame-specific values. Navigation supports push, replace and back. Back at the root keeps the current frame. The stack admits 32 frames. Quit, disable and the five-minute session lifetime retire callbacks.
 
 ## YAML
 
@@ -39,3 +39,9 @@ State edits and explicit invalidation coalesce for logical evaluation every five
 The native API provides full dialog presentation. The 26.3 MCTest client verified Escape, inventory preservation, input editing and explicit-action animation frames. See [client testing](docs/client-testing.md) for results and limits. Logical close retires callbacks. The engine issues no unsolicited screen-close request. The Paper module embeds the optional anvil renderer. Select it with `renderer: anvil`. See [Anvil configuration and lifecycle](docs/anvil.md). See the [measured journal comparison](docs/design-comparison/README.md).
 
 Build with `./gradlew clean test check build javadoc`. Start the isolated demo with `./gradlew :test-plugin:runServer` after reviewing the server EULA. Use `/vieweltest` with permission `vieweltest.use` to open a profile, inspect the held item and return. The demo is not a Maven publication.
+
+### Paper and Folia ownership
+
+The Paper artifact privately embeds FoliaLib 0.5.1 and AnvilGUI in separate relocated packages. Hosts install the ordinary Paper artifact. A single entity timer per active session handles dirty-state coalescing, async completion, interval evaluation and the 6,000-tick timeout. Independent regions can render concurrently. Hosts must use thread-safe providers for shared data and access player state on its owner thread. Engine shutdown invalidates outstanding callbacks immediately. If the plugin has already been disabled, shutdown skips foreign-region inventory access and lifecycle callbacks there.
+
+Native navigation and a pack-backed Canvas profile-to-stats click were exercised on Folia 26.3. The anvil renderer selects the native input fallback there. The bundled AnvilGUI builder defaults to the Bukkit scheduler and its version wrapper was verified on Paper 26.4. See [client verification](docs/client-testing.md#folia-region-verification) and [pack targets](docs/resource-pack.md#single-release-targets).

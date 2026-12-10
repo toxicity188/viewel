@@ -40,8 +40,8 @@ final class JournalPack implements Listener, AutoCloseable {
     final UUID id;
     final BitmapFont.Result catalog;
     private final Map<String, Component> symbols = new HashMap<>();
-    private final Map<Integer, Component> spaces = new HashMap<>();
-    final Set<UUID> ready = new HashSet<>();
+    private final Map<Integer, Component> spaces = new java.util.concurrent.ConcurrentHashMap<>();
+    final Set<UUID> ready = java.util.concurrent.ConcurrentHashMap.newKeySet();
     final JavaPlugin plugin;
 
     JournalPack(JavaPlugin plugin) throws IOException {
@@ -100,11 +100,7 @@ final class JournalPack implements Listener, AutoCloseable {
             .append(glyph("rename_border"))
             .append(Component.text(BitmapFont.space(60 - catalog.glyphs().get("rename_border").advance())).font(font))
             .append(glyph("rename_panel")));
-        var target = switch (Bukkit.getMinecraftVersion()) {
-            case "26.4" -> ResourcePack.Target.MC_26_4;
-            case "26.3" -> ResourcePack.Target.MC_26_3;
-            default -> throw new IOException("Unsupported journal pack target");
-        };
+        var target = ResourcePack.Target.find(Bukkit.getMinecraftVersion()).orElseThrow(() -> new IOException("Unknown Minecraft pack target: " + Bukkit.getMinecraftVersion()));
         var entries = new java.util.ArrayList<>(catalog.pack().entries());
         for (var name : List.of("caption.json", "caption_ko.png")) {
             try (var source = Objects.requireNonNull(plugin.getResource("journal/" + name))) {

@@ -27,6 +27,8 @@ loom.runs.named("client") {
     if (target26_4) {
         runDir("run-26.4")
     }
-    vmArg("-Dmctest.port=25599")
-    programArgs("--width", "1280", "--height", "720", "--username", "ViewelTester")
+    val second = providers.gradleProperty("secondRegionClient").isPresent
+    if (second) runDir("run-region-second")
+    vmArg("-Dmctest.port=" + if (second) "25600" else "25599")
+    programArgs("--width", "1280", "--height", "720", "--username", if (second) "ViewelRegion" else "ViewelTester")
 }

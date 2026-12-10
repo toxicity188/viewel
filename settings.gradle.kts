@@ -4,6 +4,7 @@ include("api", "resource-pack", "paper", "test-plugin")
 dependencyResolutionManagement {
     repositories {
         mavenCentral()
+        maven("https://repo.tcoded.com/releases") { content { includeGroup("com.tcoded") } }
         maven("https://mvn.wesjd.net/") {
             content {
                 includeGroup("net.wesjd")

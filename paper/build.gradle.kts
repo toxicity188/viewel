@@ -5,6 +5,8 @@ plugins {
 val embedded by configurations.creating
 
 dependencies {
+    embedded(libs.folialib) { isTransitive = false }
+    compileOnly(libs.folialib) { isTransitive = false }
     embedded(libs.anvilgui) { isTransitive = false }
     compileOnly(libs.anvilgui) { isTransitive = false }
     api(project(":api"))
@@ -15,14 +17,15 @@ dependencies {
 tasks.shadowJar {
     configurations = listOf(embedded)
     archiveClassifier.set("adapter")
+    relocate("com.tcoded.folialib", "io.github.toxicity188.viewel.paper.internal.folialib")
     relocate("net.wesjd.anvilgui", "io.github.toxicity188.viewel.paper.internal.anvilgui")
 }
 tasks.jar {
     val compiledClasses = sourceSets.main.get().output.classesDirs.files
     eachFile {
-        if (name.startsWith("PaperAnvil") && compiledClasses.any { file.startsWith(it) }) exclude()
+        if ((name.startsWith("PaperAnvil") || name.startsWith("PlayerScheduler")) && compiledClasses.any { file.startsWith(it) }) exclude()
     }
     from(tasks.shadowJar.map { zipTree(it.archiveFile.get().asFile) }) {
-        include("io/github/toxicity188/viewel/paper/PaperAnvil*.class", "io/github/toxicity188/viewel/paper/internal/anvilgui/**")
+        include("io/github/toxicity188/viewel/paper/PlayerScheduler*.class", "io/github/toxicity188/viewel/paper/internal/folialib/**", "io/github/toxicity188/viewel/paper/PaperAnvil*.class", "io/github/toxicity188/viewel/paper/internal/anvilgui/**")
     }
 }
