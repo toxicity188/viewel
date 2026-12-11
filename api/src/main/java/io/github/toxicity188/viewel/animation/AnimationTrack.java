@@ -8,6 +8,7 @@ import java.util.function.Supplier;
 
 /**
  * A typed render binding which creates independent playback for each owner.
+ *
  * @param <P> player type
  * @param <T> resolved value type
  * @since 1.0.0
@@ -15,6 +16,7 @@ import java.util.function.Supplier;
 public final class AnimationTrack<P, T> {
     interface Instance<P, T> {
         AnimationPlayback.Sample<T> sample(P player, Context context, long tick);
+
         boolean control(AnimationPlayback.Operation operation, long tick, long target);
     }
 
@@ -42,6 +44,7 @@ public final class AnimationTrack<P, T> {
 
     /**
      * Registers directly sampled Java values.
+     *
      * @param template reusable timing and values
      * @param <P> player type
      * @param <T> value type
@@ -54,6 +57,7 @@ public final class AnimationTrack<P, T> {
 
     /**
      * Binds precompiled providers, evaluating only the selected sample.
+     *
      * @param template timing and providers
      * @param <P> player type
      * @param <T> result type
@@ -87,6 +91,7 @@ public final class AnimationTrack<P, T> {
     /**
      * Tracks a destination from the host context. A changed destination starts a fresh segment
      * from the value displayed at the current tick. Unchanged targets keep their original timing.
+     *
      * @param template tween with initial endpoints, duration and lifecycle
      * @param target pure destination provider
      * @param <P> player type

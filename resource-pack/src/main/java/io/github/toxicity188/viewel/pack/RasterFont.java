@@ -13,6 +13,7 @@ import java.util.TreeMap;
 /**
  * Immutable font for dynamic rasters. Compile once for a maximum row count and
  * pixel size. All widths and shorter rasters share its row glyphs and one atlas.
+ *
  * @since 1.0.0
  */
 public final class RasterFont {
@@ -28,13 +29,16 @@ public final class RasterFont {
         this.catalog = catalog;
         this.scale = scale;
         rows = new String[height];
-        for (int y = 0; y < height; y++) rows[y] = catalog.glyphs().get("row_" + y).text();
+        for (int y = 0; y < height; y++) {
+            rows[y] = catalog.glyphs().get("row_" + y).text();
+        }
     }
 
     /**
      * Creates an independent named font with one atlas. The namespace and font name use
      * lowercase letters, digits and underscores. Height is 1..64, scale is 1..15,
      * and the caller reserves a contiguous range of private-use characters for this font.
+     *
      * @param font host-owned font key
      * @param height maximum row count
      * @param scale logical pixels per cell edge
@@ -42,6 +46,7 @@ public final class RasterFont {
      * @return compiled immutable font
      * @throws IOException if atlas encoding fails
      * @throws IllegalArgumentException for invalid keys, dimensions or glyph range
+     * @since 1.0.0
      */
     public static RasterFont compile(Key font, int height, int scale, int firstCodepoint) throws IOException {
         Raster.checkEdge(height);
@@ -64,7 +69,9 @@ public final class RasterFont {
 
     /**
      * Returns immutable entries and row glyph metrics to contribute to the host pack.
+     *
      * @return compiled assets and metrics
+     * @since 1.0.0
      */
     public BitmapFont.Result catalog() {
         return catalog;
@@ -72,6 +79,7 @@ public final class RasterFont {
 
     /**
      * A component and its reserved logical rectangle, including transparent cells.
+     *
      * @param component styled content
      * @param width reserved width in logical pixels
      * @param height reserved height in logical pixels
@@ -89,9 +97,11 @@ public final class RasterFont {
      * Paints from the top left and leaves the cursor at the right edge even for an empty
      * raster. Alpha zero skips ink. Other alpha values use opaque RGB, so composite
      * translucent overlays onto their background before rendering. Height must fit the font.
+     *
      * @param raster immutable pixels
      * @return styled content with logical dimensions and advance
      * @throws IllegalArgumentException if the raster exceeds the compiled row count
+     * @since 1.0.0
      */
     public Rendered render(Raster raster) {
         if (raster.height() > rows.length) throw new IllegalArgumentException("Raster exceeds font height");
@@ -115,7 +125,9 @@ public final class RasterFont {
                 int rgb = pixel & 0xffffff;
                 while (x < raster.width()) {
                     int next = raster.pixel(x, y);
-                    if ((next >>> 24) == 0 || (next & 0xffffff) != rgb) break;
+                    if ((next >>> 24) == 0 || (next & 0xffffff) != rgb) {
+                        break;
+                    }
                     x++;
                 }
                 int delta = start * scale - cursor;
@@ -125,7 +137,9 @@ public final class RasterFont {
                 cursor = x * scale + 1;
             }
         }
-        if (cursor != width) text.append(Component.text(BitmapFont.space(width - cursor)));
+        if (cursor != width) {
+            text.append(Component.text(BitmapFont.space(width - cursor)));
+        }
         return new Rendered(text.build(), width, raster.height() * scale, width);
     }
 }

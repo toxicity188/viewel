@@ -21,11 +21,7 @@ import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 import java.time.Duration;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.function.Predicate;
 
 final class PaperDialogRenderers {
@@ -34,8 +30,12 @@ final class PaperDialogRenderers {
 
     static final Renderer<Player, ItemStack> NATIVE = request -> dialog(request, nativeBody(request.content()), null, null);
 
-    private static Renderer.Handle dialog(Renderer.Request<Player, ItemStack> request, List<DialogBody> body,
-                                          @Nullable PaperCanvas style, @Nullable CanvasLayout layout) {
+    private static Renderer.Handle dialog(
+        Renderer.Request<Player, ItemStack> request,
+        List<DialogBody> body,
+        @Nullable PaperCanvas style,
+        @Nullable CanvasLayout layout
+    ) {
         var content = request.content();
         var buttons = new ArrayList<ActionButton>();
         for (int index = 0; index < content.buttons().size(); index++) {

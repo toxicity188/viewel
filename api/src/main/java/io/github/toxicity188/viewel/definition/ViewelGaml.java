@@ -122,8 +122,11 @@ public final class ViewelGaml {
      * @return the supplied builder
      * @since 1.0.0
      */
-    public static <P, I> GamlBuilder registerTemplates(GamlBuilder builder, Function<ViewDefinition, ViewTemplate<P, I>> compiler,
-                                                       TypeToken<ViewTemplate<P, I>> token) {
+    public static <P, I> GamlBuilder registerTemplates(
+        GamlBuilder builder,
+        Function<ViewDefinition, ViewTemplate<P, I>> compiler,
+        TypeToken<ViewTemplate<P, I>> token
+    ) {
         return builder.registerDeserializer(token, (node, type, context) ->
             compiler.apply(context.deserialize(node, ViewDefinition.class)));
     }
@@ -209,15 +212,15 @@ public final class ViewelGaml {
      */
     @ApiStatus.Internal
     public record WidgetPlacement(
-        @YamlNullable String id,
-        @YamlNullable Integer x,
-        @YamlNullable Integer y,
-        @YamlNullable Integer width,
-        @YamlNullable Integer height,
-        @YamlNullable Integer margin,
-        @YamlNullable String anchor,
-        @YamlNullable String visible,
-        @YamlNullable String align
+        @YamlNullable @Nullable String id,
+        @YamlNullable @Nullable Integer x,
+        @YamlNullable @Nullable Integer y,
+        @YamlNullable @Nullable Integer width,
+        @YamlNullable @Nullable Integer height,
+        @YamlNullable @Nullable Integer margin,
+        @YamlNullable @Nullable String anchor,
+        @YamlNullable @Nullable String visible,
+        @YamlNullable @Nullable String align
     ) {
     }
 

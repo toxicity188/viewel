@@ -6,12 +6,12 @@ import io.github.toxicity188.lexel.Lexel;
 import io.github.toxicity188.lexel.context.Context;
 import io.github.toxicity188.viewel.animation.AnimationKey;
 import io.github.toxicity188.viewel.animation.AnimationPlayback;
-import io.github.toxicity188.viewel.state.ComputedState;
-import io.github.toxicity188.viewel.state.StateKey;
 import io.github.toxicity188.viewel.definition.ViewBundle;
 import io.github.toxicity188.viewel.definition.ViewelGaml;
 import io.github.toxicity188.viewel.input.InputProvider;
 import io.github.toxicity188.viewel.render.Renderer;
+import io.github.toxicity188.viewel.state.ComputedState;
+import io.github.toxicity188.viewel.state.StateKey;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -28,7 +28,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 class AnimationSessionTest {
@@ -85,8 +86,10 @@ class AnimationSessionTest {
                     renderer: test:screen
                     title: Child
                 """, ViewBundle.class);
+            assertNotNull(bundle);
             engine.reload(bundle);
             var cyclic = gaml.fromYaml(gaml.toYaml(bundle).replace("target: destination", "target: display"), ViewBundle.class);
+            assertNotNull(cyclic);
             assertThrows(IllegalArgumentException.class, () -> engine.reload(cyclic));
             var session = engine.open(player, "animated", Context.empty());
             var fade = new AnimationKey<>("fade", Double.class);
@@ -126,7 +129,9 @@ class AnimationSessionTest {
             assertEquals(5, session.animation("meter").orElseThrow().elapsed());
             assertEquals(beforeInput.sends(), session.diagnostics().sends());
 
-            engine.reload(gaml.fromYaml("config-version: 1\nviews: {other: {title: New}}", ViewBundle.class));
+            var replacement = gaml.fromYaml("config-version: 1\nviews: {other: {title: New}}", ViewBundle.class);
+            assertNotNull(replacement);
+            engine.reload(replacement);
             session.animation("meter", AnimationPlayback.Operation.SEEK, 12);
             session.animation("meter", AnimationPlayback.Operation.STOP, 0);
             long beforeStop = session.diagnostics().renders();

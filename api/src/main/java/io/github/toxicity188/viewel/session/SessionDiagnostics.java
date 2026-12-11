@@ -1,5 +1,7 @@
 package io.github.toxicity188.viewel.session;
 
+import org.jetbrains.annotations.Nullable;
+
 /**
  * Logical owner-thread counters. Counts do not establish client screen visibility.
  *
@@ -19,6 +21,6 @@ public record SessionDiagnostics(
     long revision,
     boolean active,
     boolean suspended,
-    String lastError
+    @Nullable String lastError
 ) {
 }

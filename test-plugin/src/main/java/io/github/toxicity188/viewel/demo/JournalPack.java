@@ -1,14 +1,9 @@
 package io.github.toxicity188.viewel.demo;
 
 import com.sun.net.httpserver.HttpServer;
-import io.github.toxicity188.viewel.pack.AssetCatalog;
 import io.github.toxicity188.lexel.context.Context;
 import io.github.toxicity188.viewel.layout.CanvasLayout;
-import io.github.toxicity188.viewel.pack.BitmapFont;
-import io.github.toxicity188.viewel.pack.NineSlice;
-import io.github.toxicity188.viewel.pack.ResourcePack;
-import io.github.toxicity188.viewel.pack.RasterFont;
-import io.github.toxicity188.viewel.pack.Raster;
+import io.github.toxicity188.viewel.pack.*;
 import io.github.toxicity188.viewel.paper.PaperCanvas;
 import io.papermc.paper.dialog.Dialog;
 import io.papermc.paper.registry.data.dialog.DialogBase;
@@ -68,7 +63,8 @@ final class JournalPack implements Listener, AutoCloseable {
             }
         } else {
             try (var in = new InputStreamReader(Objects.requireNonNull(plugin.getResource("journal/assets.yml")), StandardCharsets.UTF_8)) {
-                sprites = Objects.requireNonNull(gaml.fromYaml(in, AssetCatalog.class)).load(path -> plugin.getResource("journal/" + path));
+                sprites = Objects.requireNonNull(gaml.fromYaml(in, AssetCatalog.class))
+                    .load(path -> Objects.requireNonNull(plugin.getResource("journal/" + path)));
             }
         }
         if (!sprites.keySet().containsAll(Set.of("panel", "button", "disabled", "selected", "progress", "track", "armor", "attack", "health", "timer", "empty", "gem", "slot", "head"))) {
@@ -168,31 +164,36 @@ final class JournalPack implements Listener, AutoCloseable {
         var playerId = p.getUniqueId();
         var skin = p.getPlayerProfile().getTextures().getSkin();
         boolean fixture = !Bukkit.getOnlineMode() && plugin.getConfig().getBoolean("offline-portrait-fixture");
-        if (skin != null || fixture) faces.computeIfAbsent(playerId, ignored -> {
-            var result = new java.util.concurrent.CompletableFuture<Optional<RasterFont.Rendered>>();
-            Bukkit.getAsyncScheduler().runNow(plugin, _ -> {
-                try {
-                    Raster pixels;
-                    if (skin != null) {
-                        pixels = JournalPortrait.load(skin);
-                    } else {
-                        var path = plugin.getDataFolder().toPath().resolve("test-skins").resolve(playerId + ".png");
-                        try (var input = Files.newInputStream(path)) {
-                            pixels = JournalPortrait.decode(input);
+        if (skin != null || fixture) {
+            faces.computeIfAbsent(playerId, ignored -> {
+                var result = new java.util.concurrent.CompletableFuture<Optional<RasterFont.Rendered>>();
+                Bukkit.getAsyncScheduler().runNow(plugin, _ -> {
+                    try {
+                        Raster pixels;
+                        if (skin != null) {
+                            pixels = JournalPortrait.load(skin);
+                        } else {
+                            var path = plugin.getDataFolder().toPath().resolve("test-skins").resolve(playerId + ".png");
+                            try (var input = Files.newInputStream(path)) {
+                                pixels = JournalPortrait.decode(input);
+                            }
                         }
+                        result.complete(Optional.of(rasterFonts.get(portraitSize / 8).render(pixels)));
+                    } catch (IOException | RuntimeException failure) {
+                        plugin.getLogger().fine("Player portrait unavailable: " + failure.getMessage());
+                        result.complete(Optional.empty());
                     }
-                    result.complete(Optional.of(rasterFonts.get(portraitSize / 8).render(pixels)));
-                } catch (IOException | RuntimeException failure) {
-                    plugin.getLogger().fine("Player portrait unavailable: " + failure.getMessage());
-                    result.complete(Optional.empty());
-                }
+                });
+                return result;
             });
-            return result;
-        });
+        }
         Runnable present = () -> {
             var face = faces.get(playerId);
-            if (face == null || face.isDone()) open.run();
-            else face.thenRun(() -> p.getScheduler().execute(plugin, open, null, 1));
+            if (face == null || face.isDone()) {
+                open.run();
+            } else {
+                face.thenRun(() -> p.getScheduler().execute(plugin, open, null, 1));
+            }
         };
         if (ready.contains(playerId)) {
             present.run();
@@ -235,7 +236,9 @@ final class JournalPack implements Listener, AutoCloseable {
         if (e.getStatus() == PlayerResourcePackStatusEvent.Status.SUCCESSFULLY_LOADED) {
             ready.add(playerId);
             var open = pendingOpen.remove(playerId);
-            if (open != null && player.hasPermission("vieweltest.use")) open.run();
+            if (open != null && player.hasPermission("vieweltest.use")) {
+                open.run();
+            }
         } else {
             ready.remove(playerId);
             switch (e.getStatus()) {
@@ -339,7 +342,9 @@ final class JournalPack implements Listener, AutoCloseable {
                 }
                 if (icon instanceof net.kyori.adventure.text.TextComponent text) {
                     var large = largeIcons.get(text.content() + "_" + height);
-                    if (large != null) icon = large;
+                    if (large != null) {
+                        icon = large;
+                    }
                 }
                 if (icon instanceof net.kyori.adventure.text.TextComponent text && metrics.containsKey(text.content())) {
                     var g = metrics.get(text.content());
@@ -358,7 +363,9 @@ final class JournalPack implements Listener, AutoCloseable {
         int[] pixels = new int[size * height];
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < size; x++) {
-                if (x + y < 4) continue;
+                if (x + y < 4) {
+                    continue;
+                }
                 pixels[y * size + x] = x < size / 2 + y % 3 ? (step % 2 == 0 ? 0xff408855 : 0xff50aa66) : 0xff315988;
             }
         }

@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.run.paper)
     alias(libs.plugins.resource.factory)
 }
+
 dependencies {
     implementation(project(":paper"))
     implementation(project(":resource-pack"))
@@ -13,17 +14,21 @@ dependencies {
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
+
 configurations.runtimeClasspath {
     exclude(group = "net.kyori")
 }
+
 tasks.shadowJar {
     archiveClassifier.set("")
     exclude("META-INF/*.SF", "META-INF/*.RSA", "META-INF/*.DSA", "module-info.class")
 }
+
 tasks.jar {
     archiveClassifier.set("plain")
     dependsOn(tasks.shadowJar)
 }
+
 tasks.runServer {
     val target = providers.gradleProperty("mctest26_3").isPresent
     minecraftVersion(if (target) "26.3" else "26.4")
@@ -36,6 +41,7 @@ tasks.runServer {
     }
     args("--host", "127.0.0.1", "--port", if (canvas) "25574" else if (target) "25573" else "25565")
 }
+
 paperPluginYaml {
     foliaSupported = true
     name = "ViewelTest"

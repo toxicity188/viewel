@@ -5,4 +5,7 @@
  *
  * @since 1.0.0
  */
+@NotNullByDefault
 package io.github.toxicity188.viewel.pack;
+
+import org.jetbrains.annotations.NotNullByDefault;

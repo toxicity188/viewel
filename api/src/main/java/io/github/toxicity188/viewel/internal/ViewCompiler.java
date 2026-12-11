@@ -11,8 +11,8 @@ import io.github.toxicity188.lexel.config.ComponentDefinition;
 import io.github.toxicity188.lexel.context.Context;
 import io.github.toxicity188.lexel.gaml.LexelGaml;
 import io.github.toxicity188.viewel.action.ActionContext;
-import io.github.toxicity188.viewel.action.AnimationAction;
 import io.github.toxicity188.viewel.action.ActionIntent;
+import io.github.toxicity188.viewel.action.AnimationAction;
 import io.github.toxicity188.viewel.action.ViewAction;
 import io.github.toxicity188.viewel.animation.AnimationPlayback;
 import io.github.toxicity188.viewel.animation.AnimationTemplate;
@@ -48,6 +48,7 @@ import static io.github.toxicity188.viewel.definition.ViewDefinition.*;
  *
  * @param <P> player type
  * @param <I> item type
+ * @since 1.0.0
  */
 @ApiStatus.Internal
 public final class ViewCompiler<P, I> {
@@ -74,9 +75,13 @@ public final class ViewCompiler<P, I> {
      * @param copy    operation for detaching a rendered item
      * @since 1.0.0
      */
-    public ViewCompiler(Lexel<P> lexel, Map<String, Function<YamlElement, ComponentTemplate<P>>> texts,
-                        Map<String, Function<YamlElement, ViewAction<P>>> actions,
-                        Map<String, Function<YamlElement, ItemTemplate<P, I>>> items, UnaryOperator<I> copy) {
+    public ViewCompiler(
+        Lexel<P> lexel,
+        Map<String, Function<YamlElement, ComponentTemplate<P>>> texts,
+        Map<String, Function<YamlElement, ViewAction<P>>> actions,
+        Map<String, Function<YamlElement, ItemTemplate<P, I>>> items,
+        UnaryOperator<I> copy
+    ) {
         this(lexel, texts, actions, items, copy, Map.of(), Map.of(), ignored -> Audience.empty());
     }
 
@@ -93,11 +98,16 @@ public final class ViewCompiler<P, I> {
      * @param audience  resolves the owner's platform audience
      * @since 1.0.0
      */
-    public ViewCompiler(Lexel<P> lexel, Map<String, Function<YamlElement, ComponentTemplate<P>>> texts,
-                        Map<String, Function<YamlElement, ViewAction<P>>> actions,
-                        Map<String, Function<YamlElement, ItemTemplate<P, I>>> items, UnaryOperator<I> copy,
-                        Map<String, RendererProvider<P, I>> renderers, Map<String, ViewAction<P>> callbacks,
-                        Function<P, Audience> audience) {
+    public ViewCompiler(
+        Lexel<P> lexel,
+        Map<String, Function<YamlElement, ComponentTemplate<P>>> texts,
+        Map<String, Function<YamlElement, ViewAction<P>>> actions,
+        Map<String, Function<YamlElement, ItemTemplate<P, I>>> items,
+        UnaryOperator<I> copy,
+        Map<String, RendererProvider<P, I>> renderers,
+        Map<String, ViewAction<P>> callbacks,
+        Function<P, Audience> audience
+    ) {
         this(lexel, texts, actions, items, copy, renderers, callbacks, audience, Map.of());
     }
 
@@ -115,11 +125,17 @@ public final class ViewCompiler<P, I> {
      * @param audience  resolves the owner's platform audience
      * @since 1.0.0
      */
-    public ViewCompiler(Lexel<P> lexel, Map<String, Function<YamlElement, ComponentTemplate<P>>> texts,
-                        Map<String, Function<YamlElement, ViewAction<P>>> actions,
-                        Map<String, Function<YamlElement, ItemTemplate<P, I>>> items, UnaryOperator<I> copy,
-                        Map<String, RendererProvider<P, I>> renderers, Map<String, ViewAction<P>> callbacks,
-                        Function<P, Audience> audience, Map<String, AnimationTemplate.Easing> curves) {
+    public ViewCompiler(
+        Lexel<P> lexel,
+        Map<String, Function<YamlElement, ComponentTemplate<P>>> texts,
+        Map<String, Function<YamlElement, ViewAction<P>>> actions,
+        Map<String, Function<YamlElement, ItemTemplate<P, I>>> items,
+        UnaryOperator<I> copy,
+        Map<String, RendererProvider<P, I>> renderers,
+        Map<String, ViewAction<P>> callbacks,
+        Function<P, Audience> audience,
+        Map<String, AnimationTemplate.Easing> curves
+    ) {
         this(lexel, texts, actions, items, copy, renderers, callbacks, audience, curves, Set.of());
     }
 
@@ -138,11 +154,18 @@ public final class ViewCompiler<P, I> {
      * @param audience  resolves the owner's platform audience
      * @since 1.0.0
      */
-    public ViewCompiler(Lexel<P> lexel, Map<String, Function<YamlElement, ComponentTemplate<P>>> texts,
-                        Map<String, Function<YamlElement, ViewAction<P>>> actions,
-                        Map<String, Function<YamlElement, ItemTemplate<P, I>>> items, UnaryOperator<I> copy,
-                        Map<String, RendererProvider<P, I>> renderers, Map<String, ViewAction<P>> callbacks,
-                        Function<P, Audience> audience, Map<String, AnimationTemplate.Easing> curves, Set<String> downstreamKeys) {
+    public ViewCompiler(
+        Lexel<P> lexel,
+        Map<String, Function<YamlElement, ComponentTemplate<P>>> texts,
+        Map<String, Function<YamlElement, ViewAction<P>>> actions,
+        Map<String, Function<YamlElement, ItemTemplate<P, I>>> items,
+        UnaryOperator<I> copy,
+        Map<String, RendererProvider<P, I>> renderers,
+        Map<String, ViewAction<P>> callbacks,
+        Function<P, Audience> audience,
+        Map<String, AnimationTemplate.Easing> curves,
+        Set<String> downstreamKeys
+    ) {
         this.downstreamKeys = Set.copyOf(downstreamKeys);
         var registry = new HashMap<>(Map.of("linear", AnimationTemplate.Easing.LINEAR, "smoothstep", AnimationTemplate.Easing.SMOOTHSTEP));
         curves.forEach((id, easing) -> {
@@ -199,8 +222,13 @@ public final class ViewCompiler<P, I> {
         return result;
     }
 
-    private static void expand(List<Body> body, Map<String, ViewBundle.Fragment> fragments, Set<String> path,
-                               List<Body> result, int[] remaining) {
+    private static void expand(
+        List<Body> body,
+        Map<String, ViewBundle.Fragment> fragments,
+        Set<String> path,
+        List<Body> result,
+        int[] remaining
+    ) {
         for (var element : body) {
             if (--remaining[0] < 0) throw new IllegalArgumentException("Fragment expansion limit exceeded");
             if (element instanceof Include(String id)) {
@@ -300,7 +328,9 @@ public final class ViewCompiler<P, I> {
         }
         var plan = provider == null ? null : Objects.requireNonNull(provider.compile(settings));
         var template = view.build().withPresentation(settings, plan);
-        if (!tracks.isEmpty()) template = template.withAnimations(tracks);
+        if (!tracks.isEmpty()) {
+            template = template.withAnimations(tracks);
+        }
         var refresh = definition.refresh();
         return refresh == null ? template : template.withRefreshPolicy(new RefreshPolicy(
             enumValue(RefreshPolicy.Mode.class, refresh.policy()), Set.copyOf(refresh.watch()),
@@ -422,8 +452,12 @@ public final class ViewCompiler<P, I> {
             case Tween ignored -> {}
             case Track track -> {
                 var key = "animation." + track.id() + ".value";
-                if (track.kind().equals("item")) view.group((p, c) -> List.of(new ViewContent.Item<>((I) c.get(key))));
-                if (track.kind().equals("text")) view.group((p, c) -> List.of(new ViewContent.Text<>(c.get(key, Component.class))));
+                if (track.kind().equals("item")) {
+                    view.group((p, c) -> List.of(new ViewContent.Item<>((I) c.get(key))));
+                }
+                if (track.kind().equals("text")) {
+                    view.group((p, c) -> List.of(new ViewContent.Text<>(c.get(key, Component.class))));
+                }
             }
             case Animation animation -> {
                 var frames = animation.frames().stream().map(this::text).toList();
@@ -483,7 +517,9 @@ public final class ViewCompiler<P, I> {
                     long revision = session.revision();
                     for (var step : steps) {
                         step.execute(context);
-                        if (!session.isActive() || session.revision() != revision) break;
+                        if (!session.isActive() || session.revision() != revision) {
+                            break;
+                        }
                     }
                 };
             }

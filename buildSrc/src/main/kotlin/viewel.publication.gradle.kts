@@ -32,6 +32,7 @@ mavenPublishing {
         signAllPublications()
     }
 }
+
 publishing.repositories.maven {
     name = "verification"
     url = rootProject.layout.buildDirectory.dir("verification-repo").get().asFile.toURI()

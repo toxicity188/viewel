@@ -25,14 +25,22 @@ class RasterCosts {
                     };
                 }
                 var raster = Raster.argb(size, size, pixels);
-                for (int i = 0; i < 250; i++) sink = font.render(raster);
+                for (int i = 0; i < 250; i++) {
+                    sink = font.render(raster);
+                }
                 long start = System.nanoTime();
-                for (int i = 0; i < 1000; i++) sink = font.render(raster);
+                for (int i = 0; i < 1000; i++) {
+                    sink = font.render(raster);
+                }
                 long elapsed = System.nanoTime() - start;
                 var serializer = GsonComponentSerializer.gson();
-                for (int i = 0; i < 50; i++) json = serializer.serialize(sink.component());
+                for (int i = 0; i < 50; i++) {
+                    json = serializer.serialize(sink.component());
+                }
                 long jsonStart = System.nanoTime();
-                for (int i = 0; i < 250; i++) json = serializer.serialize(sink.component());
+                for (int i = 0; i < 250; i++) {
+                    json = serializer.serialize(sink.component());
+                }
                 long jsonElapsed = System.nanoTime() - jsonStart;
                 int bytes = json.getBytes(StandardCharsets.UTF_8).length;
                 System.out.printf("%d,%s,%d,%d,%d,%d,%d%n", size, pattern, font.catalog().glyphs().size(),

@@ -13,8 +13,17 @@ import net.kyori.adventure.text.Component;
 
 /**
  * Verifies public dependency exposure through the local verification repository.
+ *
+ * @since 1.0.0
  */
 public final class Consumer {
+    /**
+     * Exercises published API and verifies the relocated adapters on the consumer classpath.
+     *
+     * @param args unused command-line arguments
+     * @throws ClassNotFoundException if a required relocated adapter is missing
+     * @since 1.0.0
+     */
     public static void main(String[] args) throws ClassNotFoundException {
         var loader = Consumer.class.getClassLoader();
         Class.forName("io.github.toxicity188.viewel.paper.internal.folialib.FoliaLib", false, loader);

@@ -23,12 +23,9 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 
 record PaperContainer(
     PaperViewel engine,
@@ -39,14 +36,14 @@ record PaperContainer(
     record Slot(
         int slot,
         int body,
-        @YamlNullable Integer button,
-        @YamlNullable Integer lore
+        @YamlNullable @Nullable Integer button,
+        @YamlNullable @Nullable Integer lore
     ) {}
 
     record Options(
         int rows,
         List<Slot> slots,
-        @YamlNullable String background
+        @YamlNullable @Nullable String background
     ) {
         Options {
             if (rows < 1 || rows > 6) throw new IllegalArgumentException("Container rows must be 1 to 6");
@@ -104,7 +101,10 @@ record PaperContainer(
         return true;
     }
 
-    private record Header(Component title, String spriteRevision) {}
+    private record Header(
+        Component title,
+        String spriteRevision
+    ) {}
 
     private Header header(Request<Player, ItemStack> request) {
         var title = request.content().title();
@@ -116,7 +116,10 @@ record PaperContainer(
             .append(pack.space().apply(8 - pack.iconAdvance().applyAsInt(image))).append(title), pack.revision());
     }
 
-    private record SlotItem(int slot, ItemStack item) {}
+    private record SlotItem(
+        int slot,
+        ItemStack item
+    ) {}
 
     private List<SlotItem> prepare(ViewContent<Player, ItemStack> content) {
         options.validate(content.body(), content.buttons().size());
@@ -130,7 +133,9 @@ record PaperContainer(
                     yield paper;
                 }
             };
-            if (slot.button != null) item.setData(DataComponentTypes.CUSTOM_NAME, content.buttons().get(slot.button).label());
+            if (slot.button != null) {
+                item.setData(DataComponentTypes.CUSTOM_NAME, content.buttons().get(slot.button).label());
+            }
             if (slot.lore != null) {
                 var text = (ViewContent.Text<ItemStack>) content.body().get(slot.lore);
                 item.setData(DataComponentTypes.LORE, ItemLore.lore(List.of(text.component())));
@@ -164,7 +169,9 @@ record PaperContainer(
                     }
                 }
             } catch (RuntimeException failure) {
-                for (var slot : previous) inventory.setItem(slot.slot, slot.item);
+                for (var slot : previous) {
+                    inventory.setItem(slot.slot, slot.item);
+                }
                 throw failure;
             }
             displayed = request;
@@ -189,19 +196,25 @@ record PaperContainer(
         public void dispose() {
             boolean close = owns();
             disposed = true;
-            if (close) displayed.player().closeInventory();
+            if (close) {
+                displayed.player().closeInventory();
+            }
         }
 
         private void click(int index) {
             if (pendingClick) return;
             var request = displayed;
             for (var slot : options.slots) {
-                if (index != slot.slot || slot.button == null) continue;
+                if (index != slot.slot || slot.button == null) {
+                    continue;
+                }
                 pendingClick = true;
                 try {
                     scheduler.next(request.player(), () -> {
                         pendingClick = false;
-                        if (owns() && displayed == request) request.submit().accept(request.player(), slot.button, Map.of(), null);
+                        if (owns() && displayed == request) {
+                            request.submit().accept(request.player(), slot.button, Map.of(), null);
+                        }
                     });
                 } catch (RuntimeException failure) {
                     pendingClick = false;

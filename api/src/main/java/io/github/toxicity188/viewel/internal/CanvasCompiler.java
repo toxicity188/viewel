@@ -11,6 +11,8 @@ import java.util.Objects;
 
 /**
  * Resolves declarative groups to a bounded, ordered rectangle list at template compilation.
+ *
+ * @since 1.0.0
  */
 @ApiStatus.Internal
 public final class CanvasCompiler {
@@ -33,8 +35,16 @@ public final class CanvasCompiler {
         return new CanvasLayout(width, height, columns, theme, out);
     }
 
-    private static void arrange(List<CanvasDefinition.Node> nodes, CanvasLayout.Rect parent, String mode, int columns, int gap,
-                                List<CanvasLayout.Element> out, int depth, int[] budget) {
+    private static void arrange(
+        List<CanvasDefinition.Node> nodes,
+        CanvasLayout.Rect parent,
+        String mode,
+        int columns,
+        int gap,
+        List<CanvasLayout.Element> out,
+        int depth,
+        int[] budget
+    ) {
         if (depth > 16 || columns < 1 || columns > 64 || gap < 0 || gap > 512) throw new IllegalArgumentException("Invalid layout group");
         int cursor = 0, rowHeight = 0;
         for (int i = 0; i < nodes.size(); i++) {

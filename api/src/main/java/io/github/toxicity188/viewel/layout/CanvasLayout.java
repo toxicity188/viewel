@@ -361,8 +361,11 @@ public record CanvasLayout(
 
         /**
          * Resolves a literal sprite or an explicit named animation reference.
+         *
          * @param context sampled render context
          * @return selected pack sprite identifier
+         * @throws NullPointerException if the referenced track has no string value in the context
+         * @since 1.0.0
          */
         public String resolve(Context context) {
             if (!sprite.startsWith("@animation:")) return sprite;

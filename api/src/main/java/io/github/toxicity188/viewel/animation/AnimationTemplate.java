@@ -8,6 +8,7 @@ import java.util.Objects;
 
 /**
  * Shared sequence of frame references. A loop repeats the entire finite timeline.
+ *
  * @param timeline ordered frames and number of passes in one cycle
  * @param loop whether to repeat cycles indefinitely
  * @param easing easing applied to the normalized cycle progress
@@ -29,6 +30,7 @@ public record AnimationTemplate<T>(
 ) {
     /**
      * Blends two frame values without mutating either input.
+     *
      * @param <T> frame value type
      * @since 1.0.0
      */
@@ -36,6 +38,7 @@ public record AnimationTemplate<T>(
     public interface Interpolation<T> {
         /**
          * Samples one segment between two keyframes.
+         *
          * @param from current frame
          * @param to next frame
          * @param fraction eased segment fraction
@@ -47,6 +50,7 @@ public record AnimationTemplate<T>(
 
     /**
      * Creates a discrete frame animation.
+     *
      * @param timeline ordered frames
      * @param loop repeat cycles indefinitely
      * @param easing progress curve
@@ -56,24 +60,49 @@ public record AnimationTemplate<T>(
         this(timeline, loop, easing, null);
     }
 
-    /** Playback lifetime of a declared track. */
+    /**
+     * Playback lifetime of a declared track.
+     *
+     * @since 1.0.0
+     */
     public enum Scope {
-        /** Each frame entry owns fresh playback. */
+        /**
+         * Each frame entry owns fresh playback.
+         *
+         * @since 1.0.0
+         */
         FRAME,
-        /** Revisiting the same declaration reuses playback within its owning session. */
+        /**
+         * Revisiting the same declaration reuses playback within its owning session.
+         *
+         * @since 1.0.0
+         */
         SESSION
     }
 
-    /** Pure progress curve on the closed unit interval. */
+    /**
+     * Pure progress curve on the closed unit interval.
+     *
+     * @since 1.0.0
+     */
     @FunctionalInterface
     public interface Easing {
-        /** Constant rate. */
+        /**
+         * Constant rate.
+         *
+         * @since 1.0.0
+         */
         Easing LINEAR = t -> t;
-        /** Cubic ease-in and ease-out. */
+        /**
+         * Cubic ease-in and ease-out.
+         *
+         * @since 1.0.0
+         */
         Easing SMOOTHSTEP = t -> t * t * (3 - 2 * t);
 
         /**
          * Transforms normalized time. Endpoints must map to themselves.
+         *
          * @param fraction normalized time
          * @return finite progress between zero and one
          * @since 1.0.0
@@ -83,6 +112,7 @@ public record AnimationTemplate<T>(
 
     /**
      * Creates an automatically playing, frame-local keyframe template.
+     *
      * @param timeline shared frame sequence
      * @param loop whether cycles repeat
      * @param easing progress curve
@@ -95,6 +125,7 @@ public record AnimationTemplate<T>(
 
     /**
      * Creates a finite tween reaching its endpoint at exactly duration ticks.
+     *
      * @param from initial value
      * @param to final value
      * @param duration positive duration in ticks
@@ -113,6 +144,7 @@ public record AnimationTemplate<T>(
 
     /**
      * Configures initial playback and lifetime.
+     *
      * @param automatic whether a new instance advances immediately
      * @param lifetime frame or session
      * @return configured copy
@@ -122,7 +154,11 @@ public record AnimationTemplate<T>(
         return new AnimationTemplate<>(timeline, loop, easing, interpolation, tweenTicks, automatic, lifetime);
     }
 
-    /** Validates timing before a template can be shared. */
+    /**
+     * Validates timing before a template can be shared.
+     *
+     * @since 1.0.0
+     */
     public AnimationTemplate {
         Objects.requireNonNull(timeline);
         Objects.requireNonNull(easing);
@@ -138,6 +174,7 @@ public record AnimationTemplate<T>(
 
     /**
      * Reads the cycle length including all configured repetitions.
+     *
      * @return ticks occupied by one complete cycle
      * @since 1.0.0
      */
@@ -149,6 +186,7 @@ public record AnimationTemplate<T>(
 
     /**
      * Starts an independent instance.
+     *
      * @return playback starting at tick zero on a frame-local clock
      * @since 1.0.0
      */

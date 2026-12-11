@@ -3,6 +3,7 @@ package io.github.toxicity188.viewel.pack;
 import io.github.toxicity188.gaml.GamlBuilder;
 import io.github.toxicity188.gaml.tree.YamlMapping;
 import io.github.toxicity188.gaml.tree.YamlNull;
+import org.jetbrains.annotations.Unmodifiable;
 
 import javax.imageio.ImageIO;
 import java.awt.*;
@@ -85,7 +86,7 @@ public record AssetCatalog(
      * @throws IllegalArgumentException if a sprite declaration is invalid
      * @since 1.0.0
      */
-    public Map<String, BitmapFont.Sprite> load(Path directory) throws IOException {
+    public @Unmodifiable Map<String, BitmapFont.Sprite> load(Path directory) throws IOException {
         var root = directory.toRealPath();
         return load(relative -> {
             var path = root.resolve(relative).toRealPath();
@@ -103,7 +104,7 @@ public record AssetCatalog(
      * @throws IllegalArgumentException if a sprite declaration is invalid
      * @since 1.0.0
      */
-    public Map<String, BitmapFont.Sprite> load(Source source) throws IOException {
+    public @Unmodifiable Map<String, BitmapFont.Sprite> load(Source source) throws IOException {
         if (fields.size() > 256) throw new IllegalArgumentException("Too many sprites");
         var sprites = new TreeMap<String, BitmapFont.Sprite>();
         long pixels = 0, bytes = 0;

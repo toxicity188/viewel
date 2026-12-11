@@ -58,9 +58,15 @@ public record PaperCanvas(
      * @param sizedItemIcon renderer of an item icon at a requested height
      * @since 1.0.0
      */
-    public PaperCanvas(String revision, Predicate<Player> applied, Function<String, Component> sprite, IntFunction<Component> space,
-                       Function<ItemStack, Component> itemIcon, ToIntFunction<Component> iconAdvance,
-                       BiFunction<ItemStack, Integer, Component> sizedItemIcon) {
+    public PaperCanvas(
+        String revision,
+        Predicate<Player> applied,
+        Function<String, Component> sprite,
+        IntFunction<Component> space,
+        Function<ItemStack, Component> itemIcon,
+        ToIntFunction<Component> iconAdvance,
+        BiFunction<ItemStack, Integer, Component> sizedItemIcon
+    ) {
         this(revision, applied, sprite, space, itemIcon, iconAdvance, sizedItemIcon, "rpg");
     }
 
@@ -75,8 +81,14 @@ public record PaperCanvas(
      * @param iconAdvance measurement of an icon's horizontal advance
      * @since 1.0.0
      */
-    public PaperCanvas(String revision, Predicate<Player> applied, Function<String, Component> sprite, IntFunction<Component> space,
-                       Function<ItemStack, Component> itemIcon, ToIntFunction<Component> iconAdvance) {
+    public PaperCanvas(
+        String revision,
+        Predicate<Player> applied,
+        Function<String, Component> sprite,
+        IntFunction<Component> space,
+        Function<ItemStack, Component> itemIcon,
+        ToIntFunction<Component> iconAdvance
+    ) {
         this(revision, applied, sprite, space, itemIcon, iconAdvance, (item, _) -> itemIcon.apply(item));
     }
 
@@ -125,9 +137,11 @@ public record PaperCanvas(
     public interface SizedIcons extends BiFunction<ItemStack, Integer, Component> {
         /**
          * Resolves an owned stack at the requested logical height.
+         *
          * @param item owned item copy
          * @param height requested logical height
          * @return resolved icon and measurements
+         * @since 1.0.0
          */
         MeasuredComponent resolve(ItemStack item, int height);
 
@@ -139,6 +153,7 @@ public record PaperCanvas(
 
     /**
      * Rendered item with its logical dimensions and signed horizontal cursor advance.
+     *
      * @param component styled content
      * @param width reserved width in logical pixels
      * @param height reserved height in logical pixels
@@ -222,10 +237,12 @@ public record PaperCanvas(
         /**
          * Resolves a dynamic image for the displayed session snapshot. A null result
          * delegates to the static sprite. Oversized measured images leave the box empty.
+         *
          * @param name resolved sprite ID for this frame
          * @param bounds requested Canvas rectangle
          * @param context displayed session context
          * @return measured content, or null for a static sprite
+         * @since 1.0.0
          */
         default @Nullable MeasuredComponent measured(String name, CanvasLayout.Rect bounds, Context context) {
             return null;
@@ -243,6 +260,7 @@ public record PaperCanvas(
 
         /**
          * Styles a native form action label for this pack revision.
+         *
          * @param label native action label
          * @return the styled label
          * @since 1.0.0
@@ -287,14 +305,20 @@ public record PaperCanvas(
     private DialogBody scene(CanvasLayout layout, ViewContent<Player, ItemStack> view, Context context, IntFunction<ClickEvent<?>> bind, Function<String, Component> caption) {
         var lines = new TreeMap<Integer, List<Run>>();
         for (var e : layout.elements()) {
-            if (!e.shown(context)) continue;
+            if (!e.shown(context)) {
+                continue;
+            }
             var r = e.bounds();
             Component face;
             int advance;
             int visualWidth = -1;
             if (e instanceof CanvasLayout.Action action) {
-                if (!view.inputs().isEmpty()) continue;
-                if (action.buttonIndex() >= view.buttons().size()) continue;
+                if (!view.inputs().isEmpty()) {
+                    continue;
+                }
+                if (action.buttonIndex() >= view.buttons().size()) {
+                    continue;
+                }
                 var button = view.buttons().get(action.buttonIndex());
                 boolean enabled = action.active(context);
                 var style = enabled ? (action.kind() == CanvasLayout.ActionKind.BUTTON && "danger".equals(action.sprite()) ? "danger" : "button") : "disabled";
@@ -343,7 +367,9 @@ public record PaperCanvas(
                     String name = image.resolve(context);
                     var measured = sprite instanceof SpriteCatalog catalog ? catalog.measured(name, r, context) : null;
                     if (measured != null) {
-                        if (!fits(measured, r.width(), r.height(), 0)) continue;
+                        if (!fits(measured, r.width(), r.height(), 0)) {
+                            continue;
+                        }
                         face = measured.component();
                         advance = measured.advance();
                         visualWidth = measured.width();
@@ -355,7 +381,9 @@ public record PaperCanvas(
                         && face.children().stream().allMatch(child -> child instanceof ObjectComponent object
                             && object.contents() instanceof SpriteObjectContents)) {
                         advance = face.children().size() * 8;
-                    } else advance = iconAdvance.applyAsInt(face);
+                    } else {
+                        advance = iconAdvance.applyAsInt(face);
+                    }
                 }
                 case CanvasLayout.Spacer ignored -> {
                     continue;
@@ -375,10 +403,14 @@ public record PaperCanvas(
                     var owned = stack.clone();
                     int suffix = measure(count);
                     var icon = fitIcon(h -> resolveIcon(owned, h), r.width(), r.height(), suffix);
-                    if (icon == null) continue;
+                    if (icon == null) {
+                        continue;
+                    }
                     int countStart = suffix == 0 ? icon.advance() : Math.max(icon.width(), icon.advance());
                     var item = Component.text().append(icon.component());
-                    if (countStart != icon.advance()) item.append(space.apply(countStart - icon.advance()));
+                    if (countStart != icon.advance()) {
+                        item.append(space.apply(countStart - icon.advance()));
+                    }
                     face = item.append(count).build().hoverEvent(stack.asHoverEvent());
                     advance = countStart + suffix;
                     visualWidth = suffix == 0 ? icon.width() : advance;

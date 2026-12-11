@@ -1,51 +1,113 @@
 # Viewel
 
-Viewel compiles reusable views for Paper. Native dialogs are the default. Views can select a resource-pack Canvas, a read-only chest or an Anvil editor. All presentations use the same session, actions, input validation and animation controls.
+Viewel is a Java library for building player interfaces in Paper plugins. Define a view in Java or YAML, open it for a player, and use the session to handle actions, keep state, and navigate between screens.
 
-The standalone `io.github.toxicity188.viewel:viewel-resource-pack:1.0.0` compiler exports deterministic packs with bitmap fonts and reusable row glyphs for dynamic rasters. The Paper artifact exposes its measured component API. See [resource packs](docs/resource-pack.md), [canvas layouts](docs/canvas.md), [external pack merging](docs/pack-integration.md) and [real-client verification](docs/client-testing.md). The [reference plugin](test-plugin/src/main/resources/profile.yml) includes the journal, chest and raster-map views in English and Korean.
+## Install in your plugin
 
-Use Gradle coordinates `io.github.toxicity188.viewel:viewel-paper:1.0.0` and compile against the host Paper API. Supply the runtime libraries through your plugin class loader. The build uses JDK 25 and compiles against Paper 26.4 build 56 alpha. The main client fixture uses Paper 26.4 build 58. API classes target Java 21. See the client testing matrix for older hosts.
+Use JDK 25 for the Paper integration. If the Viewel version you need is available on Maven Central, add the following to your Gradle Kotlin DSL build. The RedLance repository supplies the MochaFloats runtime.
+
+```kotlin
+repositories {
+    mavenCentral()
+    maven("https://repo.papermc.io/repository/maven-public/")
+    maven("https://repo.redlance.org/public")
+}
+
+dependencies {
+    compileOnly("io.papermc.paper:paper-api:26.4.build.56-alpha")
+    implementation("io.github.toxicity188.viewel:viewel-paper:1.0.0")
+    implementation("io.github.toxicity188.itemel:itemel-paper:1.0.0")
+}
+```
+
+Make Viewel and its runtime dependencies available to your plugin's class loader. Viewel starts when your plugin creates the engine. The Paper artifact bundles FoliaLib and AnvilGUI privately. See the [artifact and consumer checks](docs/verification.md) for local publication and packaging.
+
+## Open your first dialog
+
+Create the engine in `onEnable()` and store it in a plugin field. Pass the same Lexel instance to Itemel and Viewel.
 
 ```java
+var lexel = Lexel.<Player>builder().localeProvider(Player::locale).create();
+var itemel = PaperItemel.builder(lexel).create();
 var profile = new ViewBuilder<Player, ItemStack>(lexel.parse("Profile"))
     .text((player, context) -> Component.text(player.getName()))
     .button(lexel.parse("Close"), ActionIntent.NORMAL, action -> action.session().close())
     .build();
-var engine = PaperViewel.builder(plugin, lexel, itemel).view("profile", profile).create();
-engine.open(player, "profile");
+var engine = PaperViewel.builder(this, lexel, itemel)
+    .view("profile", profile)
+    .create();
 ```
 
-Use the player's owning thread for synchronous player and session APIs. On Folia use the entity scheduler. On Paper use the primary thread. Call `engine.close()` during shutdown. Itemel must retain the same Lexel instance. Use `session.state()` for shared values and `session.locals()` for frame-specific values. Navigation supports push, replace and back. Back at the root keeps the current frame. The stack admits 32 frames. Quit, disable and the five-minute session lifetime retire callbacks.
+From a command or listener, call `engine.open(player, "profile")` on the player's owning thread. Use the primary thread on Paper and the player's entity scheduler on Folia. Call `engine.close()` in `onDisable()`.
 
-## YAML
+## Define views in YAML
+
+Save this bundle as `profile.yml`. It opens a profile dialog with a Close button.
 
 ```yaml
-title: '<gold>Profile'
-body:
-  - type: text
-    text: {type: literal, value: 'Equipment'}
-buttons:
-  - label: Details
-    action: {type: push, target: details}
-  - preset: close
+config-version: 1
+views:
+  profile:
+    title: '<gold>Profile'
+    body:
+      - type: text
+        text: {type: literal, value: 'Equipment'}
+    buttons:
+      - preset: close
 ```
 
-Register definition adapters with `ViewelGaml.registerDefinitions(new GamlBuilder()).create()`. Read a bundle as `ViewBundle.class` and call `engine.reload(bundle)`. For one declaration, read `ViewDefinition.class` and call `engine.parse(definition)`. Active sessions retain their original registry. Register extension providers on the Paper builder. Each receives a detached payload with its dispatch field removed. [Version-one schema](docs/schema.md) · [Named animation playback](docs/schema.md#named-animation-playback) · [Java API and migration](docs/api-migration.md)
+Create the parser with `ViewelGaml.registerDefinitions(new GamlBuilder()).create()`. Read the file with `gaml.fromYaml(reader, ViewBundle.class)`, then pass the bundle to `engine.reload(bundle)`. Open the view by its ID as in the Java example. New sessions use the new bundle. Active sessions keep their original definitions.
 
-## Presentation and verification
+Register text and item providers or Java callbacks on the Paper builder when your views need plugin data or actions. See the [YAML schema and provider examples](docs/schema.md) and the [Java API guide](docs/api-migration.md).
 
-A single owner-thread timer coalesces state invalidations and advances named playback. A verified chest can refresh changed slots while keeping the same menu. Dialogs receive a full presentation on navigation, accepted interactions that request it or explicit refresh. A displayed callback is single-use and checks player identity, active session and revision. A validated text submission remains in the current frame. Never interpolate submitted data into commands or markup.
+## Choose a presentation
 
-The native API provides full dialog presentation. The 26.3 MCTest client verified Escape, inventory preservation, input editing and explicit-action animation frames. See [client testing](docs/client-testing.md) for results and limits. Logical close retires callbacks. Closing an inventory-backed presentation checks the current top inventory first. The Paper module embeds the optional anvil renderer. Select it with `renderer: anvil`. See [Anvil configuration and lifecycle](docs/anvil.md). See the [measured journal comparison](docs/design-comparison/README.md).
+| Presentation | Use it for | Setup |
+| --- | --- | --- |
+| Native dialog | Text, choices, and forms | Default renderer |
+| Canvas | Resource-pack graphics, custom layouts, and clickable glyphs | Set `renderer: canvas` and configure the [Canvas layout](docs/canvas.md) |
+| Chest | Read-only slots that display equipment or animated items | Configure the [container renderer](docs/container.md) |
+| Anvil | Editing a short text value in the same session | Set `renderer: anvil` and configure the [Anvil form](docs/anvil.md) |
 
-Build with `./gradlew clean test check build javadoc`. Start the isolated demo with `./gradlew :test-plugin:runServer` after reviewing the server EULA. With permission `vieweltest.use`, run `/vieweltest` and accept the journal pack. The profile opens automatically when the client confirms the current pack. Later opens on the same connection use the loaded pack immediately. The demo is not a Maven publication.
+For Canvas graphics or raster tiles, use the [resource-pack compiler](docs/resource-pack.md). The standalone artifact is `io.github.toxicity188.viewel:viewel-resource-pack:1.0.0`. See [pack integration](docs/pack-integration.md) to merge assets into a pack you already ship.
 
-### Paper and Folia ownership
+## Manage state, actions, and updates
 
-The Paper artifact privately embeds FoliaLib 0.5.1 and AnvilGUI in separate relocated packages. Hosts install the ordinary Paper artifact. A single entity timer per active session handles dirty-state coalescing, async completion, interval evaluation and the 6,000-tick timeout. Independent regions can render concurrently. Hosts must use thread-safe providers for shared data and access player state on its owner thread. Engine shutdown invalidates outstanding callbacks immediately. If the plugin has already been disabled, shutdown skips foreign-region inventory access and lifecycle callbacks there.
+- **State and navigation.** Use `session.state()` for values shared across views and `session.locals()` for values scoped to the current frame. Navigate with push, replace, and back. Back keeps the current view at the root. Sessions allow up to 32 frames.
+- **Forms and callbacks.** Viewel validates submitted inputs before invoking your action. Each displayed callback can run once and is tied to the player, session, and presentation revision. Closing or expiring a session retires its callbacks. Treat submitted values as literal text when displaying them, and validate them before using them in commands.
+- **Refresh and animation.** State changes are coalesced on the player's owning thread. Native dialogs use full presentations. Use `session.refresh()` to request a visible update. The chest renderer can update changed slots in place. See [animation playback](docs/schema.md#named-animation-playback) for sampled frames and playback controls.
+- **Threading.** Access player state on the owning thread. Folia can render sessions in separate regions concurrently, so keep shared providers and data thread-safe.
 
-Native navigation and a pack-backed Canvas profile-to-stats click were exercised on Folia 26.3. The anvil renderer injects a player-owned executor into the bundled AnvilGUI builder. Its real inventory, submit and cancel paths were exercised on Folia 26.3 and Paper 26.4. See [client verification](docs/client-testing.md#folia-region-verification) and [pack targets](docs/resource-pack.md#single-release-targets).
+## Try the demo
 
-### Profile renderers
+Review the server EULA, then start the isolated server with `./gradlew :test-plugin:runServer`. Join with the `vieweltest.use` permission and try these commands.
 
-Use `/vieweltest profile` for the RPG journal. Its Profile Editor combines a bitmap header with a native text field and Save/Cancel actions. Use `/vieweltest container` for a chest with live equipment and an animated item. Open Edit name to edit the same session in an anvil. Use `/vieweltest raster` to move the map marker while keeping the same pack revision. See [Canvas forms and measured images](docs/canvas.md), [chest slot configuration](docs/container.md) and [playback in YAML and Java](docs/schema.md#named-animation-playback).
+- `/vieweltest` opens the RPG journal. Accept the resource pack to see the Canvas presentation.
+- `/vieweltest container` opens a chest with live equipment and an animated item. Choose **Edit name** to try Anvil input.
+- `/vieweltest raster` opens map tiles. Choose **Move player** to update the marker with the same applied pack.
+
+The demo includes English and Korean views. See the [demo guide](test-plugin/README.md) and its [profile bundle](test-plugin/src/main/resources/profile.yml).
+
+## Compatibility and verification
+
+| Host | Observed client coverage |
+| --- | --- |
+| Paper 26.4 build 58 | Native and Canvas flows, chest updates, Anvil input, and resource-pack failure and reload |
+| Paper 26.3 | Native Escape, inventory preservation, input editing, and explicit-action animation |
+| Folia 26.3 build 30 | Native and Canvas navigation, independent sessions across regions, chest actions, and Anvil input |
+
+The main build compiles against Paper 26.4 build 56 alpha. The platform-neutral API targets Java 21 bytecode. See the [client test record](docs/client-testing.md) for exact fixtures, test scope, and coverage limits.
+
+## Build from source
+
+Run the wrapper with JDK 25.
+
+```sh
+./gradlew clean test check build javadoc
+```
+
+On Windows, run `gradlew.bat clean test check build javadoc`.
+
+## License
+
+Viewel is licensed under the [MIT License](LICENSE.md).

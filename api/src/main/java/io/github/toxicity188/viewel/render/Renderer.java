@@ -60,6 +60,7 @@ public interface Renderer<P, I> {
     interface OwnedHandle extends Handle {
         /**
          * Checks ownership of the currently visible platform screen.
+         *
          * @return true while this handle owns that screen
          * @since 1.0.0
          */
@@ -67,6 +68,7 @@ public interface Renderer<P, I> {
 
         /**
          * Lets a short, deferred interaction finish against its displayed revision before refreshing.
+         *
          * @return true while an interaction needs the current display to remain stable
          * @since 1.0.0
          */
@@ -77,6 +79,7 @@ public interface Renderer<P, I> {
         /**
          * Selects whether a consumed action should rearm callbacks on the same frame.
          * The view's on-action policy may also request a refresh.
+         *
          * @return true to refresh after an action that leaves this revision consumed
          * @since 1.0.0
          */

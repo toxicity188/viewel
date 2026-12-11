@@ -19,6 +19,7 @@ import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Map;
@@ -36,18 +37,24 @@ final class PaperAnvil implements Renderer<Player, ItemStack> {
      * @since 1.0.0
      */
     record Options(
-        @YamlNullable String theme,
-        @YamlNullable String background
+        @YamlNullable @Nullable String theme,
+        @YamlNullable @Nullable String background
     ) {
     }
 
     private final Plugin plugin;
     private final PlayerScheduler scheduler;
-    private final PaperCanvas pack;
+    private final @Nullable PaperCanvas pack;
     private final Component decoration;
     private final Predicate<Request<Player, ItemStack>> current;
 
-    private PaperAnvil(Plugin plugin, PlayerScheduler scheduler, PaperCanvas pack, Component decoration, Predicate<Request<Player, ItemStack>> current) {
+    private PaperAnvil(
+        Plugin plugin,
+        PlayerScheduler scheduler,
+        @Nullable PaperCanvas pack,
+        Component decoration,
+        Predicate<Request<Player, ItemStack>> current
+    ) {
         this.plugin = plugin;
         this.scheduler = scheduler;
         this.pack = pack;
@@ -55,8 +62,13 @@ final class PaperAnvil implements Renderer<Player, ItemStack> {
         this.current = current;
     }
 
-    static PaperAnvil compile(Plugin plugin, PlayerScheduler scheduler, PaperCanvas pack, Presentation.Extension<Player> settings,
-                              Predicate<Request<Player, ItemStack>> current) {
+    static PaperAnvil compile(
+        Plugin plugin,
+        PlayerScheduler scheduler,
+        @Nullable PaperCanvas pack,
+        Presentation.Extension<Player> settings,
+        Predicate<Request<Player, ItemStack>> current
+    ) {
         var payload = settings.payload();
         var options = payload == null ? new Options(null, null)
             : Objects.requireNonNull(new GamlBuilder().create().fromYamlTree(payload, Options.class));
@@ -139,7 +151,9 @@ final class PaperAnvil implements Renderer<Player, ItemStack> {
         private void schedule(ActionIntent intent, Map<String, ?> fields) {
             scheduler.next(request.player(), () -> {
                 if (disposed || !request.player().isOnline()
-                    || request.player().getOpenInventory().getTopInventory().getType() != InventoryType.CRAFTING) return;
+                    || request.player().getOpenInventory().getTopInventory().getType() != InventoryType.CRAFTING) {
+                    return;
+                }
                 request.submit().accept(request.player(), PaperViewel.buttonWithIntent(request.content(), intent), fields, null);
             });
         }
@@ -160,7 +174,9 @@ final class PaperAnvil implements Renderer<Player, ItemStack> {
             boolean close = ownsInventory();
             disposed = true;
             HandlerList.unregisterAll(this);
-            if (close) gui.closeInventory();
+            if (close) {
+                gui.closeInventory();
+            }
         }
     }
 }

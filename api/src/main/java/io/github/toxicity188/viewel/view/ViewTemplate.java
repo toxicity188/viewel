@@ -37,7 +37,9 @@ public interface ViewTemplate<P, I> {
 
     /**
      * Reads the named tracks belonging to each instance of this frame.
+     *
      * @return shared named frame providers compiled for this view
+     * @since 1.0.0
      */
     default Map<String, AnimationTrack<P, ?>> animations() {
         return Map.of();
@@ -45,9 +47,11 @@ public interface ViewTemplate<P, I> {
 
     /**
      * Renders with values already sampled by the frame owner.
+     *
      * @param player render owner
      * @param context prepared context
      * @return logical content
+     * @since 1.0.0
      */
     default ViewContent<P, I> renderSampled(P player, Context context) {
         return render(player, context);
@@ -151,10 +155,12 @@ public interface ViewTemplate<P, I> {
 
     /**
      * Adds a typed Java animation to the current declarations.
+     *
      * @param key unique local ID and result type
      * @param template timing and values
      * @param <T> value type
      * @return decorated template
+     * @since 1.0.0
      */
     default <T> ViewTemplate<P, I> withAnimation(AnimationKey<T> key, AnimationTemplate<T> template) {
         return withAnimation(key, AnimationTrack.of(template));
@@ -162,10 +168,12 @@ public interface ViewTemplate<P, I> {
 
     /**
      * Adds a typed provider or reactive tween.
+     *
      * @param key unique local ID and result type
      * @param track compiled binding
      * @param <T> value type
      * @return decorated template
+     * @since 1.0.0
      */
     default <T> ViewTemplate<P, I> withAnimation(AnimationKey<T> key, AnimationTrack<P, T> track) {
         var tracks = new java.util.LinkedHashMap<>(animations());
@@ -175,8 +183,10 @@ public interface ViewTemplate<P, I> {
 
     /**
      * Adds named playback to this template. Detached renders sample from the supplied animation.elapsed clock.
+     *
      * @param tracks named immutable timing and provider definitions
      * @return decorated view
+     * @since 1.0.0
      */
     default ViewTemplate<P, I> withAnimations(Map<String, AnimationTrack<P, ?>> tracks) {
         var definitions = Map.copyOf(tracks);

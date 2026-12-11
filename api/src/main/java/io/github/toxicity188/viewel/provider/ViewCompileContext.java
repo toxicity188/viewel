@@ -5,6 +5,7 @@ import io.github.toxicity188.gaml.reflect.TypeToken;
 import io.github.toxicity188.gaml.tree.YamlElement;
 import io.github.toxicity188.itemel.Itemel;
 import io.github.toxicity188.lexel.Lexel;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
 
@@ -41,16 +42,17 @@ public record ViewCompileContext<P, I>(
      * Binds a detached payload to a provider-owned type, preserving generic arguments.
      *
      * @param gaml    provider-selected binder
-     * @param payload detached payload for this provider
+     * @param payload detached payload for this provider, or null if omitted
      * @param type    expected payload type
      * @param <T>     payload type
      * @return bound non-null payload
-     * @throws IllegalArgumentException if the payload cannot be bound
+     * @throws IllegalArgumentException if the payload is missing or cannot be bound
      * @since 1.0.0
      */
-    public <T> T bind(Gaml gaml, YamlElement payload, TypeToken<T> type) {
+    public <T> T bind(Gaml gaml, @Nullable YamlElement payload, TypeToken<T> type) {
         try {
-            return Objects.requireNonNull(gaml.fromYamlTree(payload, type), "Missing provider payload");
+            var node = Objects.requireNonNull(payload, "Missing provider payload");
+            return Objects.requireNonNull(gaml.fromYamlTree(node, type), "Missing provider payload");
         } catch (RuntimeException failure) {
             throw new IllegalArgumentException("Invalid payload for " + providerId, failure);
         }

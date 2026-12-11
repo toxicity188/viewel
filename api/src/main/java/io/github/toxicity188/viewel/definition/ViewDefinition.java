@@ -219,6 +219,7 @@ public record ViewDefinition(
 
     /**
      * Named animation source. Text and item tracks also emit a body entry.
+     *
      * @param id local track identifier
      * @param kind text, item, number or sprite
      * @param frames provider definitions or scalar values
@@ -228,6 +229,7 @@ public record ViewDefinition(
      * @param autoStart null or true to start on entry
      * @param scope frame (default) or session
      * @param easing registered progress curve, or null for linear
+     * @since 1.0.0
      */
     public record Track(
         String id,
@@ -240,7 +242,9 @@ public record ViewDefinition(
         @SerializedName("auto-start") @YamlNullable @Nullable Boolean autoStart,
         @YamlNullable @Nullable String scope
     ) implements Body {
-        /** Creates a frame-local track that starts on entry.
+        /**
+         * Creates a frame-local track that starts on entry.
+         *
          * @param id name
          * @param kind value kind
          * @param frames sources
@@ -248,6 +252,7 @@ public record ViewDefinition(
          * @param repetitions pass count
          * @param loop repeat indefinitely
          * @param easing curve name, or null for linear
+         * @since 1.0.0
          */
         public Track(
             String id,
@@ -261,7 +266,11 @@ public record ViewDefinition(
             this(id, kind, frames, ticksPerFrame, repetitions, loop, easing, null, null);
         }
 
-        /** Validates the name and snapshots the frame sources. */
+        /**
+         * Validates the name and snapshots the frame sources.
+         *
+         * @since 1.0.0
+         */
         public Track {
             if (!id.matches("[a-zA-Z0-9_-]+")) throw new IllegalArgumentException("Invalid animation ID: " + id);
             frames = List.copyOf(frames);
@@ -270,6 +279,7 @@ public record ViewDefinition(
 
     /**
      * Finite numeric interpolation with a literal or a state-bound destination.
+     *
      * @param id name
      * @param from starting value
      * @param to literal target, mutually exclusive with target
@@ -278,6 +288,7 @@ public record ViewDefinition(
      * @param easing registered curve (default linear)
      * @param autoStart start on entry (default true)
      * @param scope frame or session
+     * @since 1.0.0
      */
     public record Tween(
         String id,
@@ -289,7 +300,11 @@ public record ViewDefinition(
         @SerializedName("auto-start") @YamlNullable @Nullable Boolean autoStart,
         @YamlNullable @Nullable String scope
     ) implements Body {
-        /** Validates endpoints and rejects dependencies on sibling animations. */
+        /**
+         * Validates endpoints and rejects dependencies on sibling animations.
+         *
+         * @since 1.0.0
+         */
         public Tween {
             if (!id.matches("[a-zA-Z0-9_-]+") || (to == null) == (target == null)
                 || !Double.isFinite(from) || to != null && !Double.isFinite(to)
@@ -537,11 +552,17 @@ public record ViewDefinition(
 
     /**
      * Controls a named animation in the current frame.
+     *
      * @param id local animation identifier
      * @param operation playback operation
      * @param tick absolute target for seek
+     * @since 1.0.0
      */
-    public record Playback(String id, String operation, @YamlNullable @Nullable Long tick) implements Action {}
+    public record Playback(
+        String id,
+        String operation,
+        @YamlNullable @Nullable Long tick
+    ) implements Action {}
 
     /**
      * Runs the nested action after input validation.

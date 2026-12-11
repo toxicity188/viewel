@@ -1,5 +1,7 @@
 package io.github.toxicity188.viewel.pack;
 
+import org.jetbrains.annotations.Unmodifiable;
+
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -43,7 +45,11 @@ public final class ResourcePack {
          * @since 1.0.0
          */
         REPLACE,
-        /** Keeps shared assets only when the complete bytes match. */
+        /**
+         * Keeps shared assets only when the complete bytes match.
+         *
+         * @since 1.0.0
+         */
         IDENTICAL
     }
 
@@ -174,7 +180,7 @@ public final class ResourcePack {
      * @return an immutable snapshot of entries sorted by path
      * @since 1.0.0
      */
-    public List<PackEntry> entries() {
+    public @Unmodifiable List<PackEntry> entries() {
         return List.copyOf(files.values());
     }
 
@@ -184,7 +190,7 @@ public final class ResourcePack {
      * @return an immutable asset map with fresh byte arrays
      * @since 1.0.0
      */
-    public Map<String, byte[]> toMap() {
+    public @Unmodifiable Map<String, byte[]> toMap() {
         return merged(Map.of(), Collision.FAIL);
     }
 
@@ -217,7 +223,7 @@ public final class ResourcePack {
      * @throws IllegalArgumentException if a path collides under the fail policy
      * @since 1.0.0
      */
-    public Map<String, byte[]> merged(Map<String, byte[]> existing, Collision policy) {
+    public @Unmodifiable Map<String, byte[]> merged(Map<String, byte[]> existing, Collision policy) {
         Objects.requireNonNull(policy);
         var result = new TreeMap<String, byte[]>();
         existing.forEach((k, v) -> result.put(k, v.clone()));
@@ -227,7 +233,9 @@ public final class ResourcePack {
                 if (policy == Collision.IDENTICAL && !Arrays.equals(result.get(e.path()), e.bytes())) {
                     throw new IllegalArgumentException("Asset content differs: " + e.path());
                 }
-                if (policy != Collision.REPLACE) continue;
+                if (policy != Collision.REPLACE) {
+                    continue;
+                }
             }
             result.put(e.path(), e.bytes());
         }

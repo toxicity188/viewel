@@ -1,5 +1,7 @@
 package io.github.toxicity188.viewel.input;
 
+import org.jetbrains.annotations.Unmodifiable;
+
 import java.util.Map;
 import java.util.Optional;
 
@@ -34,12 +36,23 @@ public record InputValues(
     }
 
     /**
+     * Returns the validated fields of this submission.
+     *
+     * @return an unmodifiable snapshot keyed by field ID
+     * @since 1.0.0
+     */
+    @Override
+    public @Unmodifiable Map<String, Object> values() {
+        return values;
+    }
+
+    /**
      * Reads the field using its declared Java type.
      *
      * @param id   field ID
      * @param type expected type
      * @param <T>  expected value type
-     * @return empty if the field was absent
+     * @return the typed field value, or empty if the field was absent
      * @throws ClassCastException if the field has another type
      * @since 1.0.0
      */

@@ -7,6 +7,7 @@ import io.github.toxicity188.viewel.definition.ViewBundle;
 import io.github.toxicity188.viewel.definition.ViewDefinition;
 import io.github.toxicity188.viewel.session.ViewSession;
 import io.github.toxicity188.viewel.view.ViewTemplate;
+import org.jetbrains.annotations.Unmodifiable;
 
 import java.util.Map;
 import java.util.Optional;
@@ -35,6 +36,7 @@ public interface Viewel<P, I> extends AutoCloseable {
      * @return the current immutable registry snapshot
      * @since 1.0.0
      */
+    @Unmodifiable
     Map<String, ViewTemplate<P, I>> registry();
 
     /**
@@ -146,6 +148,11 @@ public interface Viewel<P, I> extends AutoCloseable {
      */
     Itemel<P, I> itemel();
 
+    /**
+     * Releases this engine's sessions and platform resources. The host still owns the supplied engines.
+     *
+     * @since 1.0.0
+     */
     @Override
     void close();
 }

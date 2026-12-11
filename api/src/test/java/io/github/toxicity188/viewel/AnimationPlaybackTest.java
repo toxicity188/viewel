@@ -3,11 +3,7 @@ package io.github.toxicity188.viewel;
 import io.github.toxicity188.gaml.GamlBuilder;
 import io.github.toxicity188.lexel.Lexel;
 import io.github.toxicity188.lexel.context.Context;
-import io.github.toxicity188.viewel.animation.AnimationKey;
-import io.github.toxicity188.viewel.animation.AnimationTemplate;
-import io.github.toxicity188.viewel.animation.AnimationTrack;
-import io.github.toxicity188.viewel.animation.FrameAnimations;
-import io.github.toxicity188.viewel.animation.Timeline;
+import io.github.toxicity188.viewel.animation.*;
 import io.github.toxicity188.viewel.definition.ViewDefinition;
 import io.github.toxicity188.viewel.definition.ViewelGaml;
 import io.github.toxicity188.viewel.internal.ViewCompiler;
@@ -23,7 +19,8 @@ import java.util.function.UnaryOperator;
 
 import static io.github.toxicity188.viewel.animation.AnimationPlayback.Operation.*;
 import static io.github.toxicity188.viewel.animation.AnimationPlayback.State.*;
-import static io.github.toxicity188.viewel.animation.AnimationTemplate.Easing.*;
+import static io.github.toxicity188.viewel.animation.AnimationTemplate.Easing.LINEAR;
+import static io.github.toxicity188.viewel.animation.AnimationTemplate.Easing.SMOOTHSTEP;
 import static org.junit.jupiter.api.Assertions.*;
 
 class AnimationPlaybackTest {

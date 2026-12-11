@@ -1,9 +1,11 @@
 plugins {
     id("viewel.publication")
 }
+
 tasks.withType<JavaCompile>().configureEach {
     options.release.set(21)
 }
+
 dependencies {
     api(libs.gaml)
     api(libs.adventure)

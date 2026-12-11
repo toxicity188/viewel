@@ -42,7 +42,7 @@ public record ViewBundle(
     /**
      * Reusable body declarations in source order.
      *
-     * @param body ordered source body entries, or null for none
+     * @param body ordered source body entries
      * @since 1.0.0
      */
     public record Fragment(

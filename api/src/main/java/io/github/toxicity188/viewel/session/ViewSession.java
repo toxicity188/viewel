@@ -1,11 +1,12 @@
 package io.github.toxicity188.viewel.session;
 
 import io.github.toxicity188.lexel.context.Context;
-import io.github.toxicity188.viewel.animation.AnimationPlayback;
 import io.github.toxicity188.viewel.animation.AnimationKey;
+import io.github.toxicity188.viewel.animation.AnimationPlayback;
 import io.github.toxicity188.viewel.input.InputProvider;
 import io.github.toxicity188.viewel.state.LoadResult;
 import io.github.toxicity188.viewel.state.ViewState;
+import org.jetbrains.annotations.Unmodifiable;
 
 import java.util.Map;
 import java.util.Optional;
@@ -63,8 +64,11 @@ public interface ViewSession<P> extends AutoCloseable {
      * @throws IllegalStateException if navigation or input is unavailable for this session
      * @since 1.0.0
      */
-    <T> void requestInput(InputProvider<P, T> provider, InputProvider.Request<T> request,
-                          Consumer<InputProvider.Result<T>> receive);
+    <T> void requestInput(
+        InputProvider<P, T> provider,
+        InputProvider.Request<T> request,
+        Consumer<InputProvider.Result<T>> receive
+    );
 
     /**
      * Reads the session's callback generation.
@@ -114,6 +118,7 @@ public interface ViewSession<P> extends AutoCloseable {
      * @throws IllegalStateException if the frame is unavailable
      * @since 1.0.0
      */
+    @Unmodifiable
     Map<String, Object> inputs();
 
     /**
@@ -176,6 +181,7 @@ public interface ViewSession<P> extends AutoCloseable {
 
     /**
      * Samples a named animation from the active frame on the owner thread.
+     *
      * @param id declared track ID
      * @return resolved value and timing, or empty when absent
      * @throws IllegalStateException if an owner-thread session is inactive, suspended or accessed from another thread
@@ -187,6 +193,7 @@ public interface ViewSession<P> extends AutoCloseable {
 
     /**
      * Reads a checked sample from the active frame.
+     *
      * @param key typed animation identifier
      * @param <T> expected value type
      * @return current sample when declared
@@ -200,6 +207,7 @@ public interface ViewSession<P> extends AutoCloseable {
 
     /**
      * Controls the active instance identified by the key's name on the owner thread.
+     *
      * @param key animation identifier
      * @param operation transition
      * @param target seek offset
@@ -212,6 +220,7 @@ public interface ViewSession<P> extends AutoCloseable {
 
     /**
      * Controls the current frame's animation on the owner thread.
+     *
      * @param id declared track ID
      * @param operation requested transition
      * @param target absolute seek offset

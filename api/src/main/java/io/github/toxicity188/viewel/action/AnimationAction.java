@@ -8,6 +8,7 @@ import java.util.Objects;
 /**
  * Built-in control shared by YAML and Java buttons. An input-free control which changes
  * nothing can leave the displayed revision available for the next interaction.
+ *
  * @param id animation identifier
  * @param operation requested transition
  * @param target seek offset, zero for other commands
@@ -38,9 +39,11 @@ public record AnimationAction<P>(
 
     /**
      * Creates a control for a registered Java animation.
+     *
      * @param key typed identifier
      * @param operation transition
      * @param target seek offset
+     * @since 1.0.0
      */
     public AnimationAction(AnimationKey<?> key, AnimationPlayback.Operation operation, long target) {
         this(key.name(), operation, target);

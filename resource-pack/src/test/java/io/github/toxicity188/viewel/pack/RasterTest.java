@@ -3,9 +3,9 @@ package io.github.toxicity188.viewel.pack;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
-import net.kyori.adventure.text.format.TextDecoration;
-import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.ShadowColor;
+import net.kyori.adventure.text.format.TextColor;
+import net.kyori.adventure.text.format.TextDecoration;
 import org.junit.jupiter.api.Test;
 
 import java.awt.image.BufferedImage;
@@ -28,10 +28,14 @@ class RasterTest {
             assertEquals(value.width(), value.advance());
             var parent = Component.text("label").font(Key.key("test", "parent"))
                 .color(TextColor.color(0xff00ff)).shadowColor(ShadowColor.shadowColor(0xff112233));
-            for (var d : TextDecoration.values()) parent = parent.decorate(d);
+            for (var d : TextDecoration.values()) {
+                parent = parent.decorate(d);
+            }
             var child = parent.append(value.component()).children().getFirst();
             assertEquals(key, child.font());
-            for (var d : TextDecoration.values()) assertEquals(TextDecoration.State.FALSE, child.decoration(d));
+            for (var d : TextDecoration.values()) {
+                assertEquals(TextDecoration.State.FALSE, child.decoration(d));
+            }
             assertEquals(ShadowColor.none(), child.shadowColor());
             assertEquals(3, child.children().size());
             assertEquals(TextColor.color(0x123456), child.children().getFirst().color());

@@ -1,6 +1,7 @@
 plugins {
     id("net.fabricmc.fabric-loom") version "1.19.7"
 }
+
 repositories {
     mavenCentral()
     maven("https://maven.fabricmc.net/")
@@ -10,6 +11,7 @@ repositories {
         }
     }
 }
+
 val target26Dot4: Boolean = providers.gradleProperty("canvas26_4").isPresent
 
 val game = if (target26Dot4) "26.4" else "26.3"
@@ -22,6 +24,7 @@ dependencies {
         isTransitive = false
     }
 }
+
 java.toolchain.languageVersion.set(JavaLanguageVersion.of(25))
 loom.runs.named("client") {
     val second = providers.gradleProperty("secondRegionClient").isPresent

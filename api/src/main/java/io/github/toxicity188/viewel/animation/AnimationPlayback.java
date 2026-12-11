@@ -5,42 +5,96 @@ import java.util.function.Function;
 
 /**
  * Owner-thread playback on a caller-supplied, nondecreasing frame clock. No tasks or platform references.
+ *
  * @param <T> shared frame value type
  * @since 1.0.0
  */
 public final class AnimationPlayback<T> {
-    /** Observable lifecycle. Completion and explicit stop both hold the last frame. */
+    /**
+     * Observable lifecycle. Completion and explicit stop both hold the last frame.
+     *
+     * @since 1.0.0
+     */
     public enum State {
-        /** Advances with the frame clock. */
+        /**
+         * Advances with the frame clock.
+         *
+         * @since 1.0.0
+         */
         PLAYING,
-        /** Holds the current position. */
+        /**
+         * Holds the current position.
+         *
+         * @since 1.0.0
+         */
         PAUSED,
-        /** Reached the finite timeline end. */
+        /**
+         * Reached the finite timeline end.
+         *
+         * @since 1.0.0
+         */
         COMPLETED,
-        /** Explicitly held at the final frame. */
+        /**
+         * Explicitly held at the final frame.
+         *
+         * @since 1.0.0
+         */
         STOPPED
     }
 
-    /** Controls applied at a frame tick. Start is idempotent during playback. */
+    /**
+     * Controls applied at a frame tick. Start is idempotent during playback.
+     *
+     * @since 1.0.0
+     */
     public enum Operation {
-        /** Starts or resumes playback. */
+        /**
+         * Starts or resumes playback.
+         *
+         * @since 1.0.0
+         */
         START,
-        /** Freezes a playing animation. */
+        /**
+         * Freezes a playing animation.
+         *
+         * @since 1.0.0
+         */
         PAUSE,
-        /** Continues a paused animation. */
+        /**
+         * Continues a paused animation.
+         *
+         * @since 1.0.0
+         */
         RESUME,
-        /** Pauses playback or starts it again. */
+        /**
+         * Pauses playback or starts it again.
+         *
+         * @since 1.0.0
+         */
         TOGGLE,
-        /** Replays from the first frame. */
+        /**
+         * Replays from the first frame.
+         *
+         * @since 1.0.0
+         */
         RESTART,
-        /** Holds the final frame until another command. */
+        /**
+         * Holds the final frame until another command.
+         *
+         * @since 1.0.0
+         */
         STOP,
-        /** Moves to an absolute elapsed time. */
+        /**
+         * Moves to an absolute elapsed time.
+         *
+         * @since 1.0.0
+         */
         SEEK
     }
 
     /**
      * One coherent clock sample.
+     *
      * @param value selected frame value
      * @param frame zero-based frame index
      * @param elapsed total played ticks excluding pauses
@@ -60,6 +114,7 @@ public final class AnimationPlayback<T> {
     ) {
         /**
          * Maps the sampled value and retains timing.
+         *
          * @param mapper value conversion
          * @param <U> result type
          * @return converted sample
@@ -77,11 +132,14 @@ public final class AnimationPlayback<T> {
 
     AnimationPlayback(AnimationTemplate<T> template) {
         this.template = template;
-        if (!template.autoStart()) state = State.PAUSED;
+        if (!template.autoStart()) {
+            state = State.PAUSED;
+        }
     }
 
     /**
      * Evaluates timing without changing playback or scheduling work.
+     *
      * @param tick nonnegative current frame clock
      * @return a snapshot for this tick
      * @throws IllegalArgumentException if the clock is before the last control or the easing returns invalid progress
@@ -131,6 +189,7 @@ public final class AnimationPlayback<T> {
     /**
      * Changes a tween destination, continuing from its current value. A paused tween remains paused.
      * Explicitly stopped playback holds the new endpoint until restarted.
+     *
      * @param target new destination
      * @param tick current clock
      * @return whether the destination changed
@@ -155,6 +214,7 @@ public final class AnimationPlayback<T> {
     /**
      * Changes playback at an owner tick. Restart begins a new cycle. Seek preserves pause and
      * resumes a terminal playback at its new position. A finite seek clamps to the end.
+     *
      * @param operation requested transition
      * @param tick current frame clock
      * @param target nonnegative absolute elapsed ticks for seek, ignored by other operations
@@ -169,7 +229,9 @@ public final class AnimationPlayback<T> {
         switch (operation) {
             case START -> {
                 if (next == State.PLAYING) return false;
-                if (next != State.PAUSED) elapsed = 0;
+                if (next != State.PAUSED) {
+                    elapsed = 0;
+                }
                 next = State.PLAYING;
             }
             case RESTART -> {
@@ -183,8 +245,11 @@ public final class AnimationPlayback<T> {
             case SEEK -> {
                 if (target < 0) throw new IllegalArgumentException("Negative seek");
                 elapsed = template.loop() ? target : Math.min(target, template.duration());
-                if (!template.loop() && elapsed == template.duration()) next = State.COMPLETED;
-                else if (next != State.PAUSED) next = State.PLAYING;
+                if (!template.loop() && elapsed == template.duration()) {
+                    next = State.COMPLETED;
+                } else if (next != State.PAUSED) {
+                    next = State.PLAYING;
+                }
             }
             case PAUSE -> {
                 if (next != State.PLAYING) return false;
@@ -195,7 +260,9 @@ public final class AnimationPlayback<T> {
                 next = State.PLAYING;
             }
             case TOGGLE -> {
-                if (next == State.STOPPED || next == State.COMPLETED) elapsed = 0;
+                if (next == State.STOPPED || next == State.COMPLETED) {
+                    elapsed = 0;
+                }
                 next = next == State.PLAYING ? State.PAUSED : State.PLAYING;
             }
         }

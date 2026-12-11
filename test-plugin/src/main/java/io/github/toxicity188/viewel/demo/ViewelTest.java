@@ -4,10 +4,10 @@ import io.github.toxicity188.gaml.GamlBuilder;
 import io.github.toxicity188.itemel.paper.PaperItemel;
 import io.github.toxicity188.lexel.Lexel;
 import io.github.toxicity188.lexel.context.Context;
-import io.github.toxicity188.viewel.animation.AnimationPlayback;
-import io.github.toxicity188.viewel.animation.Timeline;
 import io.github.toxicity188.viewel.action.ActionContext;
 import io.github.toxicity188.viewel.action.ViewAction;
+import io.github.toxicity188.viewel.animation.AnimationPlayback;
+import io.github.toxicity188.viewel.animation.Timeline;
 import io.github.toxicity188.viewel.definition.ViewBundle;
 import io.github.toxicity188.viewel.definition.ViewelGaml;
 import io.github.toxicity188.viewel.paper.PaperViewel;
@@ -37,10 +37,14 @@ import java.util.concurrent.CompletableFuture;
 
 /**
  * Permission-gated native Dialog reference consumer.
+ *
+ * @since 1.0.0
  */
 public final class ViewelTest extends JavaPlugin implements Listener {
     /**
      * Creates the reference plugin for the Paper plugin loader.
+     *
+     * @since 1.0.0
      */
     public ViewelTest() {
     }
@@ -257,10 +261,15 @@ public final class ViewelTest extends JavaPlugin implements Listener {
             var journal = pack;
             var previous = engine.session(p);
             Runnable open = () -> {
-                if (pack == journal && engine.session(p).equals(previous)) openProfile(p, fixture, root);
+                if (pack == journal && engine.session(p).equals(previous)) {
+                    openProfile(p, fixture, root);
+                }
             };
-            if (args.length == 1 && args[0].equals("preview")) open.run();
-            else journal.openWhenReady(p, open, root.equals("container"));
+            if (args.length == 1 && args[0].equals("preview")) {
+                open.run();
+            } else {
+                journal.openWhenReady(p, open, root.equals("container"));
+            }
         });
     }
 
@@ -281,6 +290,7 @@ public final class ViewelTest extends JavaPlugin implements Listener {
      * Samples player attributes after an equipment update.
      *
      * @param event the equipment change
+     * @since 1.0.0
      */
     @EventHandler
     public void equipmentChanged(EntityEquipmentChangedEvent event) {
@@ -303,6 +313,7 @@ public final class ViewelTest extends JavaPlugin implements Listener {
      * Refreshes the session experience value after an experience change.
      *
      * @param event the experience change
+     * @since 1.0.0
      */
     @EventHandler
     public void experienceChanged(org.bukkit.event.player.PlayerExpChangeEvent event) {
@@ -313,6 +324,7 @@ public final class ViewelTest extends JavaPlugin implements Listener {
      * Invalidates the displayed level after a level change.
      *
      * @param event the level change
+     * @since 1.0.0
      */
     @EventHandler
     public void levelChanged(org.bukkit.event.player.PlayerLevelChangeEvent event) {

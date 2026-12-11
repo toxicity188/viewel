@@ -46,8 +46,10 @@ public record Timeline<T>(
 
     /**
      * Selects the index used by {@link #at(long)}.
+     *
      * @param elapsedTicks nonnegative tick offset
      * @return zero-based selected frame, holding the final frame after completion
+     * @since 1.0.0
      */
     public int indexAt(long elapsedTicks) {
         if (elapsedTicks < 0) throw new IllegalArgumentException("Negative elapsed ticks");

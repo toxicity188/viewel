@@ -2,12 +2,7 @@ package io.github.toxicity188.viewel.state;
 
 import io.github.toxicity188.lexel.context.Context;
 
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 import java.util.function.Function;
 
 /**
@@ -79,7 +74,9 @@ public final class ComputedState {
             if (value.dependencies.stream().anyMatch(key -> delayed.contains(key) || key.startsWith("animation.") && !key.equals("animation.elapsed"))) {
                 delayed.add(value.key.name());
                 late.add(value);
-            } else early.add(value);
+            } else {
+                early.add(value);
+            }
         }
         before = List.copyOf(early);
         after = List.copyOf(late);
@@ -97,24 +94,33 @@ public final class ComputedState {
         return afterAnimations(beforeAnimations(initial));
     }
 
-    /** Identifies computations evaluated after animations.
+    /**
+     * Identifies computations evaluated after animations.
+     *
      * @return immutable dependency boundary for validating animation sources
+     * @since 1.0.0
      */
     public Set<String> animationDependentKeys() {
         return dependentKeys;
     }
 
-    /** Evaluates independent computed values for animation providers.
+    /**
+     * Evaluates independent computed values for animation providers.
+     *
      * @param initial host-enriched context
      * @return context with animation-independent computations
+     * @since 1.0.0
      */
     public Context beforeAnimations(Context initial) {
         return apply(before, initial);
     }
 
-    /** Evaluates computations transitively dependent on sampled animation keys.
+    /**
+     * Evaluates computations transitively dependent on sampled animation keys.
+     *
      * @param initial sampled animation context
      * @return complete render context
+     * @since 1.0.0
      */
     public Context afterAnimations(Context initial) {
         return apply(after, initial);

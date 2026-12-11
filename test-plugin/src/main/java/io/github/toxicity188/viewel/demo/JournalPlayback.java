@@ -26,8 +26,14 @@ final class JournalPlayback {
         addRow("time_strip", 23, -1, sprites, entries, symbols);
     }
 
-    private static void addRow(String name, int columns, int row, Map<String, BitmapFont.Sprite> sprites,
-                               List<PackEntry> entries, Map<String, Component> symbols) throws IOException {
+    private static void addRow(
+        String name,
+        int columns,
+        int row,
+        Map<String, BitmapFont.Sprite> sprites,
+        List<PackEntry> entries,
+        Map<String, Component> symbols
+    ) throws IOException {
         var strip = Component.text();
         for (int column = 0; column < columns; column++) {
             var tile = new BufferedImage(8, 64, BufferedImage.TYPE_INT_ARGB);

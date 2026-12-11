@@ -9,26 +9,44 @@ import java.util.Optional;
 
 /**
  * Named playback instances owned by one navigation frame. All methods run on its owner thread.
+ *
  * @param <P> render owner type
  * @since 1.0.0
  */
 @ApiStatus.Internal
 public final class FrameAnimations<P> {
-    private record Declaration(String id, AnimationTrack<?, ?> track) {}
-    private record Running<P>(AnimationTrack.Instance<P, ?> instance, boolean shared, long origin) {}
+    private record Declaration(
+        String id,
+        AnimationTrack<?, ?> track
+    ) {}
+
+    private record Running<P>(
+        AnimationTrack.Instance<P, ?> instance,
+        boolean shared,
+        long origin
+    ) {}
 
     /**
      * Storage owned by one session and shared by its navigation frames.
+     *
      * @param <P> render owner type
      * @since 1.0.0
      */
     public static final class SessionTracks<P> {
         private final Map<Declaration, Running<P>> entries = new LinkedHashMap<>();
 
-        /** Creates an empty store for a new session. */
+        /**
+         * Creates an empty store for a new session.
+         *
+         * @since 1.0.0
+         */
         public SessionTracks() {}
 
-        /** Releases all session playback when the session ends. */
+        /**
+         * Releases all session playback when the session ends.
+         *
+         * @since 1.0.0
+         */
         public void clear() {
             entries.clear();
         }
@@ -43,6 +61,7 @@ public final class FrameAnimations<P> {
 
     /**
      * Creates a detached frame anchored at zero.
+     *
      * @param templates compiled declarations
      * @since 1.0.0
      */
@@ -52,6 +71,7 @@ public final class FrameAnimations<P> {
 
     /**
      * Creates an independent frame.
+     *
      * @param templates compiled declarations
      * @param tick session tick at entry
      * @since 1.0.0
@@ -62,6 +82,7 @@ public final class FrameAnimations<P> {
 
     /**
      * Opens tracks against a session-owned store.
+     *
      * @param templates compiled declarations
      * @param tick session tick at entry
      * @param session owner shared by navigation frames
@@ -77,6 +98,7 @@ public final class FrameAnimations<P> {
 
     /**
      * Reports whether a state mutation can retarget a tween.
+     *
      * @return true for a frame with reactive destinations
      * @since 1.0.0
      */
@@ -90,6 +112,7 @@ public final class FrameAnimations<P> {
 
     /**
      * Reads the active time accumulated by this frame.
+     *
      * @param tick session clock
      * @return frame ticks excluding suspension
      * @since 1.0.0
@@ -100,6 +123,7 @@ public final class FrameAnimations<P> {
 
     /**
      * Freezes the frame clock during navigation or external input.
+     *
      * @param tick session clock
      * @since 1.0.0
      */
@@ -110,6 +134,7 @@ public final class FrameAnimations<P> {
 
     /**
      * Continues the frozen frame clock after returning.
+     *
      * @param tick session clock
      * @since 1.0.0
      */
@@ -121,6 +146,7 @@ public final class FrameAnimations<P> {
 
     /**
      * Checks whether clock changes alone warrant another evaluation.
+     *
      * @return whether a track was playing at the last sample on the active frame
      * @since 1.0.0
      */
@@ -130,6 +156,7 @@ public final class FrameAnimations<P> {
 
     /**
      * Controls a named animation at a frame tick.
+     *
      * @param id declared track name
      * @param operation playback command
      * @param tick session clock
@@ -146,6 +173,7 @@ public final class FrameAnimations<P> {
 
     /**
      * Samples one track independently of a view render.
+     *
      * @param id local animation ID
      * @param player render owner
      * @param context frame state and locals
@@ -159,6 +187,7 @@ public final class FrameAnimations<P> {
 
     /**
      * Looks up a checked Java value.
+     *
      * @param key typed track identifier
      * @param player owner
      * @param context enriched input snapshot
@@ -178,6 +207,7 @@ public final class FrameAnimations<P> {
 
     /**
      * Evaluates each selected value provider once against the same input snapshot.
+     *
      * @param player render owner
      * @param context shared state and frame locals
      * @param tick session clock
