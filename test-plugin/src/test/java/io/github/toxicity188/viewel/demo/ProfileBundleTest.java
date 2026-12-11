@@ -37,6 +37,7 @@ class ProfileBundleTest {
             for (var id : List.of("head", "equipment", "frame-item")) {
                 items.put("demo:" + id, _ -> (_, _) -> id);
             }
+            items.put("itemel", node -> (_, _) -> node.asMapping().get("material").asScalar().asString());
             var callbacks = new HashMap<String, ViewAction<Locale>>();
             for (var id : List.of("equip", "save", "pause", "restart", "stop", "load", "fail")) {
                 callbacks.put("demo:" + id, _ -> {
@@ -45,7 +46,7 @@ class ProfileBundleTest {
             var context = Context.builder().put("nickname", "Tester").put("account", "Tester").put("changesLabel", "0")
                 .put("names", List.of("One", "Two")).build();
             var views = new ViewCompiler<>(lexel, texts, Map.of(), items, UnaryOperator.identity(),
-                Map.of("anvil", _ -> _ -> io.github.toxicity188.viewel.render.Renderer.Handle.NONE), callbacks, ignored -> net.kyori.adventure.audience.Audience.empty()).compile(bundle);
+                Map.of("container", _ -> _ -> io.github.toxicity188.viewel.render.Renderer.Handle.NONE, "anvil", _ -> _ -> io.github.toxicity188.viewel.render.Renderer.Handle.NONE), callbacks, ignored -> net.kyori.adventure.audience.Audience.empty()).compile(bundle);
             for (var entry : views.entrySet()) {
                 var template = entry.getValue();
                 var en = template.render(Locale.US, context);
@@ -54,7 +55,7 @@ class ProfileBundleTest {
                 if (entry.getKey().equals("equipment")) {
                     assertEquals(6, en.body().stream().filter(ViewContent.Item.class::isInstance).count());
                 }
-                if (entry.getKey().equals("rename")) {
+                if (entry.getKey().startsWith("rename")) {
                     assertTrue(en.buttons().getFirst().readsInputs());
                     assertFalse(en.buttons().getLast().readsInputs());
                     assertEquals("Tester", ((ViewContent.TextInput) en.inputs().getFirst()).initial());

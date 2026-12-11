@@ -26,8 +26,7 @@ for (const name of (await readdir(refs)).filter(f => f.endsWith(".svg")).sort())
     const actual = await sharp(original).metadata(), scale = actual.width / s.gui[0];
     assert.equal(scale, actual.height / s.gui[1]);
     let scene = sharp(original);
-    if (editor) {
-        assert(s.screen.endsWith("AnvilScreen"));
+    if (editor && s.screen.endsWith("AnvilScreen")) {
         scene = scene.extract({left: (actual.width - 176 * scale) / 2, top: (actual.height - 166 * scale) / 2, width: 176 * scale, height: 166 * scale});
     } else if (s.scene) {
         const [x, y, w, h] = s.scene;

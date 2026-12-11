@@ -1,5 +1,6 @@
 package io.github.toxicity188.viewel.paper;
 
+import io.github.toxicity188.lexel.context.Context;
 import io.github.toxicity188.viewel.layout.CanvasLayout;
 import io.github.toxicity188.viewel.render.Presentation;
 import io.github.toxicity188.viewel.render.Renderer;
@@ -13,6 +14,7 @@ import io.papermc.paper.registry.data.dialog.body.DialogBody;
 import io.papermc.paper.registry.data.dialog.input.DialogInput;
 import io.papermc.paper.registry.data.dialog.input.SingleOptionDialogInput;
 import io.papermc.paper.registry.data.dialog.type.DialogType;
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickCallback;
 import net.kyori.adventure.text.event.ClickEvent;
 import org.bukkit.entity.Player;
@@ -24,28 +26,40 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 
 final class PaperDialogRenderers {
     private PaperDialogRenderers() {
     }
 
-    static final Renderer<Player, ItemStack> NATIVE = request -> {
+    static final Renderer<Player, ItemStack> NATIVE = request -> dialog(request, nativeBody(request.content()), null, null);
+
+    private static Renderer.Handle dialog(Renderer.Request<Player, ItemStack> request, List<DialogBody> body,
+                                          @Nullable PaperCanvas style, @Nullable CanvasLayout layout) {
         var content = request.content();
         var buttons = new ArrayList<ActionButton>();
         for (int index = 0; index < content.buttons().size(); index++) {
             var button = content.buttons().get(index);
             int action = index;
-            var callback = DialogAction.customClick((response, audience) -> {
+            var faces = layout == null ? List.<CanvasLayout.Action>of() : layout.elements().stream()
+                .filter(CanvasLayout.Action.class::isInstance).map(CanvasLayout.Action.class::cast)
+                .filter(face -> face.buttonIndex() == action).toList();
+            Predicate<Context> guard = faces.isEmpty() ? null : current -> faces.stream().anyMatch(face -> face.active(current));
+            var callback = guard != null && !guard.test(request.displayed()) ? null : DialogAction.customClick((response, audience) -> {
                 if (audience instanceof Player actor) {
                     var fields = button.readsInputs() ? submitted(content.inputs(), response) : Map.<String, Object>of();
-                    request.submit().accept(actor, action, fields, null);
+                    request.submit().accept(actor, action, fields, guard);
                 }
             }, callbackOptions());
-            buttons.add(ActionButton.create(button.label(), button.tooltip(), button.width(), callback));
+            var label = button.label();
+            if (style != null && style.sprite() instanceof PaperCanvas.SpriteCatalog sprites && sprites.contains("gem_8")) {
+                label = Component.empty().append(sprites.apply("gem_8")).append(Component.space()).append(label);
+            }
+            buttons.add(ActionButton.create(label, button.tooltip(), button.width(), callback));
         }
         var base = base(content)
             .inputs(content.inputs().stream().map(input -> nativeInput(input, request.drafts().get(input.id()))).toList())
-            .body(nativeBody(content)).build();
+            .body(body).build();
         var type = switch (content.layout().kind()) {
             case AUTO -> buttons.isEmpty() ? DialogType.notice() : DialogType.multiAction(buttons, null, content.layout().columns());
             case MULTI_ACTION -> DialogType.multiAction(buttons, null, content.layout().columns());
@@ -54,7 +68,7 @@ final class PaperDialogRenderers {
         };
         request.player().showDialog(Dialog.create(factory -> factory.empty().base(base).type(type)));
         return Renderer.Handle.NONE;
-    };
+    }
 
     record Canvas(
         Presentation.Canvas<Player> settings,
@@ -68,7 +82,7 @@ final class PaperDialogRenderers {
 
         @Override
         public boolean available(Player player, ViewContent<Player, ItemStack> content) {
-            return style != null && content.inputs().isEmpty() && style.applied().test(player);
+            return style != null && style.applied().test(player);
         }
 
         @Override
@@ -82,6 +96,7 @@ final class PaperDialogRenderers {
                                 element instanceof CanvasLayout.Action action && action.buttonIndex() == index && action.active(current)));
                     }
                 }, callbackOptions()), key -> settings.captions().get(key).build(request.player(), request.displayed()));
+            if (!request.content().inputs().isEmpty()) return dialog(request, body, style, layout);
             var base = base(request.content()).body(body).build();
             request.player().showDialog(Dialog.create(factory -> factory.empty().base(base).type(DialogType.notice())));
             return Handle.NONE;

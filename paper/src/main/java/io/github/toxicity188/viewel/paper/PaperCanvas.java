@@ -117,6 +117,7 @@ public record PaperCanvas(
             };
             body.add(DialogBody.plainMessage(line, width));
         }
+        if (!view.inputs().isEmpty()) return List.copyOf(body);
         for (int start = 0; start < view.buttons().size(); start += layout.columns()) {
             var row = Component.text();
             for (int index = start; index < Math.min(start + layout.columns(), view.buttons().size()); index++) {
@@ -207,6 +208,7 @@ public record PaperCanvas(
             Component face;
             int advance;
             if (e instanceof CanvasLayout.Action action) {
+                if (!view.inputs().isEmpty()) continue;
                 if (action.buttonIndex() >= view.buttons().size()) continue;
                 var button = view.buttons().get(action.buttonIndex());
                 boolean enabled = action.active(context);

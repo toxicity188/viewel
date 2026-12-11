@@ -50,4 +50,4 @@ Optional fields accept YAML null as omission. Missing text input length defaults
 
 An explicit button can set `intent: normal`, `submit` or `cancel`. A submit action requires submit intent. Back and close use cancel intent by default. Other version-one actions on a form validate inputs by default. Set normal intent to make a navigation or utility button ignore fields. Button order controls placement only.
 
-Use `renderer: canvas` with `canvas` and optional `theme`. A namespaced renderer can consume `renderer-options`. The default renderer is native. [Renderer registration](api-migration.md#renderer-registration)
+Use `renderer: canvas` with `canvas` and optional `theme`. A namespaced renderer can consume `renderer-options`. The default renderer is native. [Renderer registration](api-migration.md#renderer-registration) See [chest containers](container.md) for the built-in container slot and pack options.

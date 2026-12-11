@@ -73,6 +73,8 @@ final class JournalPack implements Listener, AutoCloseable {
         var panel = NineSlice.tile(sprites.get("panel").image(), 2, 352, 224);
         plates.put("journal_left", new BitmapFont.Sprite(0xe200, panel.getSubimage(0, 0, 176, 224)));
         plates.put("journal_right", new BitmapFont.Sprite(0xe201, panel.getSubimage(176, 0, 176, 224)));
+        plates.put("editor_header", new BitmapFont.Sprite(0xe202, NineSlice.tile(sprites.get("panel").image(), 2, 176, 45)));
+        plates.put("chest_header", new BitmapFont.Sprite(0xe203, NineSlice.tile(sprites.get("panel").image(), 2, 176, 14), 14, 12));
         int plateCode = 0xe300;
         for (int width : new int[]{79, 88, 102, 104, 154, 157, 159}) {
             for (var skin : List.of("button", "selected", "disabled", "danger")) {
@@ -147,7 +149,7 @@ final class JournalPack implements Listener, AutoCloseable {
         plugin.getLogger().info("Journal pack " + hash + " (" + bytes.length + " bytes), " + url);
     }
 
-    void openWhenReady(Player p, Runnable open) {
+    void openWhenReady(Player p, Runnable open, boolean plainFallback) {
         var playerId = p.getUniqueId();
         var skin = p.getPlayerProfile().getTextures().getSkin();
         if (skin != null) faces.computeIfAbsent(playerId, ignored -> {
@@ -169,7 +171,15 @@ final class JournalPack implements Listener, AutoCloseable {
         };
         if (ready.contains(playerId)) {
             present.run();
-        } else if (pendingOpen.put(playerId, present) == null) {
+        } else if (pendingOpen.put(playerId, () -> {
+            if (plainFallback || ready.contains(playerId)) {
+                present.run();
+                return;
+            }
+            p.sendPlainMessage(p.locale().getLanguage().equals("ko")
+                ? "리소스팩을 적용하지 못했습니다. /vieweltest 명령으로 다시 시도하세요."
+                : "The journal pack did not load. Run /vieweltest to try again.");
+        }) == null) {
             try {
                 offer(p);
             } catch (RuntimeException failure) {
@@ -206,10 +216,9 @@ final class JournalPack implements Listener, AutoCloseable {
             switch (e.getStatus()) {
                 case ACCEPTED, DOWNLOADED -> {}
                 default -> {
-                    if (pendingOpen.remove(playerId) != null) {
-                        player.sendPlainMessage(player.locale().getLanguage().equals("ko")
-                            ? "리소스팩을 적용하지 못했습니다. /vieweltest 명령으로 다시 시도하세요."
-                            : "The journal pack did not load. Run /vieweltest to try again.");
+                    var pending = pendingOpen.remove(playerId);
+                    if (pending != null && player.hasPermission("vieweltest.use")) {
+                        pending.run();
                     }
                 }
             }

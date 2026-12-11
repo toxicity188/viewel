@@ -55,3 +55,9 @@ The built-in anvil provider owns its renderer-options schema and optional adapte
 ### Entity ownership on Paper and Folia
 
 Keep synchronous session mutation, rendering, inventory access and actions on the player's entity owner thread. Each active session owns one cancellable entity timer. Share registry snapshots atomically. Never cancel all tasks belonging to a consumer plugin. Explicit anvil selection uses the injected player executor on Paper and Folia. Report a form or adapter error when the selected renderer cannot present. Verify region ownership before applying inventory response actions.
+
+## Canvas forms and chest ownership
+
+Build input-bearing Canvas views with native inputs and revision-guarded native actions. Keep the glyph body decorative during editing. Preserve the client draft across refreshes. Reuse native input conversion and validation.
+
+The container extension binds rows and slot references through gaml. Its holder is the presentation handle. Route events by the top holder, cancel movement and defer action dispatch past the inventory transaction. Update changed stacks and the displayed request together on the player thread. Dispose only an inventory the handle still owns.

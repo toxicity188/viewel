@@ -23,3 +23,5 @@ Reuse existing MCTest scripts (`verification/mctest/compare-screens.mjs`, `compa
 ### Folia regression
 
 Exercise separate player regions using two real clients. Check player-specific session IDs before and after equipment changes, teleport and registry reload. Keep host metadata acceptance, pack metadata generation and observed renderer behavior separate in verification reports.
+
+Run `canvas-scenario.mjs` for the journal and native submission. With the loopback client connected and the pack applied, run `container-scenario.mjs` and `anvil-scenario.mjs`. Check menu ID across updates, carried items after server acknowledgement, and player inventory after closure.

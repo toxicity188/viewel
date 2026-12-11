@@ -14,6 +14,8 @@ import io.github.toxicity188.viewel.session.ViewSession;
 import io.github.toxicity188.viewel.state.ComputedState;
 import io.github.toxicity188.viewel.state.LoadResult;
 import io.github.toxicity188.viewel.state.StateKey;
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.ResolvableProfile;
 import io.papermc.paper.event.entity.EntityEquipmentChangedEvent;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
@@ -24,7 +26,6 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.SkullMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -107,7 +108,7 @@ public final class ViewelTest extends JavaPlugin implements Listener {
             }))
             .itemProvider("demo:head", _ -> (p, _) -> {
                 var head = ItemStack.of(Material.PLAYER_HEAD);
-                head.editMeta(SkullMeta.class, meta -> meta.setOwningPlayer(p));
+                head.setData(DataComponentTypes.PROFILE, ResolvableProfile.resolvableProfile(p.getPlayerProfile()));
                 return head;
             })
             .itemProvider("demo:equipment", node -> {
@@ -202,6 +203,14 @@ public final class ViewelTest extends JavaPlugin implements Listener {
                 }
                 return;
             }
+            if (args.length == 1 && args[0].equals("end")) {
+                engine.session(p).ifPresent(ViewSession::close);
+                return;
+            }
+            if (args.length == 1 && args[0].equals("foreign")) {
+                p.openInventory(getServer().createInventory(null, 9, Component.text("Foreign inventory")));
+                return;
+            }
             if (args.length == 1 && args[0].equals("probe")) {
                 pack.probe(p);
                 return;
@@ -237,23 +246,24 @@ public final class ViewelTest extends JavaPlugin implements Listener {
                 return;
             }
             boolean fixture = args.length == 1 && args[0].equals("fixture");
+            var root = args.length == 1 && args[0].equals("container") ? "container" : "profile";
             var journal = pack;
             var previous = engine.session(p);
             Runnable open = () -> {
-                if (pack == journal && engine.session(p).equals(previous)) openProfile(p, fixture);
+                if (pack == journal && engine.session(p).equals(previous)) openProfile(p, fixture, root);
             };
             if (args.length == 1 && args[0].equals("preview")) open.run();
-            else journal.openWhenReady(p, open);
+            else journal.openWhenReady(p, open, root.equals("container"));
         });
     }
 
-    private void openProfile(Player p, boolean fixture) {
+    private void openProfile(Player p, boolean fixture, String root) {
         var initial = Context.builder().put("fixture", fixture).put("account", p.getName()).put("nickname", fixture ? "Steve" : p.getName()).put(XP.name(), (double) p.getExp())
             .put("changes", fixture ? 2 : 0).put("names", List.of("Ari", "Kai", "Steve", "Alex", "Morgan", "Reed", "Mira", "Beau", "Ada", "Fern", "Ash", "Rowan", "Lee"));
         for (var stat : Stat.values()) {
             initial.put(stat.key().name(), attribute(p, stat.attribute));
         }
-        engine.open(p, "profile", initial.build());
+        engine.open(p, root, initial.build());
     }
 
     /**
