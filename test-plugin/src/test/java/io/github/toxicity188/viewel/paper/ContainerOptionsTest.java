@@ -1,6 +1,8 @@
 package io.github.toxicity188.viewel.paper;
 
 import io.github.toxicity188.gaml.GamlBuilder;
+import io.github.toxicity188.viewel.view.ViewContent;
+import net.kyori.adventure.text.Component;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -20,6 +22,23 @@ class ContainerOptionsTest {
             assertEquals(rows, options.rows());
             assertEquals(List.of(new PaperContainer.Slot(last, 0, null, null)), options.slots());
             assertNull(options.background());
+        }
+    }
+
+    @Test
+    void validatesReferencesAgainstEachRenderedFrame() {
+        var bodies = List.of(new ViewContent.Text<String>(Component.text("info")), new ViewContent.Item<>("item"));
+        var valid = new PaperContainer.Slot(0, 1, 0, 0);
+        new PaperContainer.Options(1, List.of(valid), null).validate(bodies, 1);
+        for (var invalid : List.of(
+            new PaperContainer.Slot(8, 2, null, null),
+            new PaperContainer.Slot(8, 0, 1, null),
+            new PaperContainer.Slot(8, 0, null, 2),
+            new PaperContainer.Slot(8, 0, null, 1)
+        )) {
+            var options = new PaperContainer.Options(1, List.of(valid, invalid), null);
+            var failure = assertThrows(IllegalArgumentException.class, () -> options.validate(bodies, 1));
+            assertTrue(failure.getMessage().contains("slot 8"));
         }
     }
 

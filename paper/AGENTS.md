@@ -61,3 +61,5 @@ Keep synchronous session mutation, rendering, inventory access and actions on th
 Build input-bearing Canvas views with native inputs and revision-guarded native actions. Keep the glyph body decorative during editing. Preserve the client draft across refreshes. Reuse native input conversion and validation.
 
 The container extension binds rows and slot references through gaml. Its holder is the presentation handle. Route events by the top holder, cancel movement and defer action dispatch past the inventory transaction. Update changed stacks and the displayed request together on the player thread. Dispose only an inventory the handle still owns.
+
+Use the public owned-handle contract in the session controller. Validate dynamic slot references and build all stacks before mutating the inventory or publishing a new request. Keep the clicked revision stable until deferred dispatch. Verify title and pack eligibility before deciding between partial update and replacement. Native Canvas action decoration belongs to the pack host.

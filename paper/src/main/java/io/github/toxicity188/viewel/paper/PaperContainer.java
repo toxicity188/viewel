@@ -22,6 +22,7 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -56,6 +57,20 @@ record PaperContainer(
                 }
             }
         }
+
+        void validate(List<? extends ViewContent.Body<?>> bodies, int buttons) {
+            for (var slot : slots) {
+                if (slot.body >= bodies.size()) throw invalid(slot, "body", slot.body);
+                if (slot.button != null && slot.button >= buttons) throw invalid(slot, "button", slot.button);
+                if (slot.lore != null && (slot.lore >= bodies.size() || !(bodies.get(slot.lore) instanceof ViewContent.Text<?>))) {
+                    throw invalid(slot, "lore (expected text body)", slot.lore);
+                }
+            }
+        }
+
+        private static IllegalArgumentException invalid(Slot slot, String field, int index) {
+            return new IllegalArgumentException("Container slot " + slot.slot + " has invalid " + field + " index " + index);
+        }
     }
 
     static PaperContainer compile(PaperViewel engine, PlayerScheduler scheduler, PaperCanvas pack, Presentation.Extension<Player> settings) {
@@ -70,50 +85,96 @@ record PaperContainer(
 
     @Override
     public Handle present(Request<Player, ItemStack> request) {
-        var screen = new Screen(request);
-        screen.update(request);
+        var slots = prepare(request.content());
+        var screen = new Screen(header(request), request);
+        screen.apply(slots, request);
         request.player().openInventory(screen.inventory);
         if (!screen.owns()) throw new IllegalStateException("Container open was cancelled or replaced");
         return screen;
     }
 
-    final class Screen implements InventoryHolder, Handle {
+    @Override
+    public boolean update(OwnedHandle handle, Request<Player, ItemStack> request) {
+        var screen = (Screen) handle;
+        var slots = prepare(request.content());
+        if (!screen.header.equals(header(request))) return false;
+        screen.apply(slots, request);
+        return true;
+    }
+
+    private record Header(Component title, String spriteRevision) {}
+
+    private Header header(Request<Player, ItemStack> request) {
+        var title = request.content().title();
+        if (options.background == null || pack == null || !request.pack().ready() || !pack.revision().equals(request.pack().revision())) {
+            return new Header(title, null);
+        }
+        var image = pack.sprite().apply(options.background);
+        return new Header(Component.empty().color(NamedTextColor.WHITE).append(pack.space().apply(-8)).append(image)
+            .append(pack.space().apply(8 - pack.iconAdvance().applyAsInt(image))).append(title), pack.revision());
+    }
+
+    private record SlotItem(int slot, ItemStack item) {}
+
+    private List<SlotItem> prepare(ViewContent<Player, ItemStack> content) {
+        options.validate(content.body(), content.buttons().size());
+        var slots = new ArrayList<SlotItem>(options.slots.size());
+        for (var slot : options.slots) {
+            var item = switch (content.body().get(slot.body)) {
+                case ViewContent.Item<ItemStack> body -> body.value().clone();
+                case ViewContent.Text<ItemStack> text -> {
+                    var paper = ItemStack.of(Material.PAPER);
+                    paper.setData(DataComponentTypes.CUSTOM_NAME, text.component());
+                    yield paper;
+                }
+            };
+            if (slot.button != null) item.setData(DataComponentTypes.CUSTOM_NAME, content.buttons().get(slot.button).label());
+            if (slot.lore != null) {
+                var text = (ViewContent.Text<ItemStack>) content.body().get(slot.lore);
+                item.setData(DataComponentTypes.LORE, ItemLore.lore(List.of(text.component())));
+            }
+            slots.add(new SlotItem(slot.slot, item));
+        }
+        return slots;
+    }
+
+    final class Screen implements InventoryHolder, OwnedHandle {
+        private final Header header;
         private final Inventory inventory;
         private Request<Player, ItemStack> displayed;
         private boolean disposed;
+        private boolean pendingClick;
 
-        Screen(Request<Player, ItemStack> request) {
-            var title = request.content().title();
-            if (options.background != null && pack != null && request.pack().ready() && pack.revision().equals(request.pack().revision())) {
-                var image = pack.sprite().apply(options.background);
-                title = Component.empty().color(NamedTextColor.WHITE).append(pack.space().apply(-8)).append(image)
-                    .append(pack.space().apply(8 - pack.iconAdvance().applyAsInt(image))).append(title);
-            }
-            inventory = Bukkit.createInventory(this, options.rows * 9, title);
+        Screen(Header header, Request<Player, ItemStack> request) {
+            this.header = header;
+            displayed = request;
+            inventory = Bukkit.createInventory(this, options.rows * 9, header.title);
         }
 
-        void update(Request<Player, ItemStack> request) {
-            var content = request.content();
-            for (var slot : options.slots) {
-                var item = switch (content.body().get(slot.body)) {
-                    case ViewContent.Item<ItemStack> body -> body.value().clone();
-                    case ViewContent.Text<ItemStack> text -> {
-                        var paper = ItemStack.of(Material.PAPER);
-                        paper.setData(DataComponentTypes.CUSTOM_NAME, text.component());
-                        yield paper;
+        void apply(List<SlotItem> slots, Request<Player, ItemStack> request) {
+            var previous = new ArrayList<SlotItem>();
+            try {
+                for (var slot : slots) {
+                    var existing = inventory.getItem(slot.slot);
+                    if (!slot.item.equals(existing)) {
+                        previous.add(new SlotItem(slot.slot, existing));
+                        inventory.setItem(slot.slot, slot.item);
                     }
-                };
-                if (slot.button != null) item.setData(DataComponentTypes.CUSTOM_NAME, content.buttons().get(slot.button).label());
-                if (slot.lore != null) {
-                    var text = (ViewContent.Text<ItemStack>) content.body().get(slot.lore);
-                    item.setData(DataComponentTypes.LORE, ItemLore.lore(List.of(text.component())));
                 }
-                if (!item.equals(inventory.getItem(slot.slot))) inventory.setItem(slot.slot, item);
+            } catch (RuntimeException failure) {
+                for (var slot : previous) inventory.setItem(slot.slot, slot.item);
+                throw failure;
             }
             displayed = request;
         }
 
-        boolean owns() {
+        @Override
+        public boolean busy() {
+            return pendingClick;
+        }
+
+        @Override
+        public boolean owns() {
             return !disposed && displayed.player().getOpenInventory().getTopInventory().getHolder(false) == this;
         }
 
@@ -130,12 +191,20 @@ record PaperContainer(
         }
 
         private void click(int index) {
+            if (pendingClick) return;
             var request = displayed;
             for (var slot : options.slots) {
                 if (index != slot.slot || slot.button == null) continue;
-                scheduler.next(request.player(), () -> {
-                    if (owns() && displayed == request) request.submit().accept(request.player(), slot.button, Map.of(), null);
-                });
+                pendingClick = true;
+                try {
+                    scheduler.next(request.player(), () -> {
+                        pendingClick = false;
+                        if (owns() && displayed == request) request.submit().accept(request.player(), slot.button, Map.of(), null);
+                    });
+                } catch (RuntimeException failure) {
+                    pendingClick = false;
+                    throw failure;
+                }
                 return;
             }
         }

@@ -69,9 +69,15 @@ renderer-options:
   prefix: "[Example] "
 ```
 
-The engine rejects unknown renderer IDs. A renderer that reports unavailable uses native fallback. A Canvas presentation requires the matching applied pack revision and a view without native input fields.
+The engine rejects unknown renderer IDs. A renderer that reports unavailable uses native fallback. A Canvas presentation requires the matching applied pack revision. Canvas forms use native input fields and actions.
 
-A renderer with controls must submit through the request using the actual actor, displayed action index and raw input values. The engine checks owner identity and revision, applies a current-context guard when present, validates fields and dispatches the action. Presentations can own a disposal handle. Release only resources for that presentation and require platform evidence before changing an owned screen during disposal. Native and Canvas sends provide no proof of ongoing client screen ownership. Background invalidation evaluates logical state only. Explicit presentation transitions send screen updates.
+A renderer with controls must submit through the request using the actual actor, displayed action index and raw input values. The engine checks owner identity and revision, applies a current-context guard when present, validates fields and dispatches the action. Presentations can own a disposal handle. Release only resources for that presentation and require platform evidence before changing an owned screen during disposal. Native and Canvas sends provide no proof of ongoing client screen ownership. For these dialogs background invalidation evaluates logical state only. Explicit presentation transitions send screen updates.
 
 Stage 1 retains the demo's existing AnvilGUI dependency and editor bridge. The bridge selects the unique submit and cancel actions by intent. Completion goes through the same validation and dispatch used by native input.
 The integrated Paper renderer accepts a revision-scoped title decoration. See [Anvil configuration and lifecycle](anvil.md).
+
+## Optional owned-screen updates
+
+A custom renderer can return a `Renderer.OwnedHandle` when the platform can identify its current screen. Implement `owns()` using that platform identity. The engine calls `Renderer.update(handle, request)` on the owner thread for an eligible change to the same frame and renderer. Return true after installing the full candidate and its new request. Return false before mutation when the platform requires a replacement. On validation failure, keep the displayed revision and its callbacks intact. A lost handle cannot refresh a foreign screen.
+
+A deferred interaction can report `busy()` until it runs against the original request. Release the busy flag before invoking the guarded submission. Disposal or navigation can still retire that request. The default owned handle refreshes after an action that consumes the revision without navigating. Override `refreshAfterAction()` to use only the configured view policy. Existing renderers returning a plain `Handle` retain their presentation behavior.

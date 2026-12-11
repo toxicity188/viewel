@@ -25,3 +25,5 @@ In Minecraft 26.4, `DialogScreen.init` creates the title header, adds each body 
 Viewel paints the scene as the glyph body and presents its logical buttons as native actions. Action elements contribute their activation guards. The form omits their glyph hitboxes. The native control set binds actions to input value getters at click time. Paper supplies the values in `DialogResponseView`. Save validates fields and Cancel ignores the draft. Text, boolean, single-option and number-range models use the same conversion as Native. Logical invalidation can evaluate providers while the unsubmitted form stays on screen. A consumed submission can present a fresh form for validation retry.
 
 The demo uses a confirmation layout. Its second button and Escape invoke Cancel. Nicknames allow up to 16 characters. [Paper Dialog API](https://docs.papermc.io/paper/dev/dialogs/)
+
+A pack host may override `PaperCanvas.SpriteCatalog.formButton(label)` to decorate native form actions. The default returns the supplied label. The journal test plugin provides its own gem glyph and spacing.

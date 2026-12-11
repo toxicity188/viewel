@@ -168,6 +168,16 @@ public record PaperCanvas(
         }
 
         /**
+         * Styles a native form action label for this pack revision.
+         * @param label native action label
+         * @return the styled label
+         * @since 1.0.0
+         */
+        default Component formButton(Component label) {
+            return label;
+        }
+
+        /**
          * Selects an available height-specific sprite or the base sprite.
          *
          * @param name   base sprite ID

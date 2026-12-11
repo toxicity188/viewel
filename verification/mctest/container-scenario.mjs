@@ -100,6 +100,36 @@ try {
     await wait(550);
     assert.equal(await session(), undefined);
     assert.equal(await inventory(), original);
+    await command("vieweltest container-probe");
+    const probe = await until(s => s.screen?.title.endsWith("Probe 0"));
+    const probeOwner = await session();
+    await command("vieweltest burst");
+    const renamed = await until(s => s.screen?.title.endsWith("Probe 8"));
+    assert.notEqual(renamed.container.containerId, probe.container.containerId);
+    await command("vieweltest refresh");
+    assert.equal((await snap()).container.containerId, renamed.container.containerId);
+
+    await click(4);
+    await wait(650);
+    const rejected = await snap();
+    assert.equal(rejected.container.containerId, renamed.container.containerId);
+    assert.equal(item(rejected, 4), "minecraft:player_head");
+    assert((await command("vieweltest debug")).output.some(line => line.text.includes("lastError=java.lang.IllegalArgumentException")));
+    await click(27);
+    await until(s => s.screen?.title.endsWith(equipmentTitle));
+    assert.equal(await session(), probeOwner);
+
+    await command("vieweltest container-probe");
+    await until(s => s.screen?.title.endsWith("Probe 0"));
+    const clickOwner = await session();
+    await wait(650);
+    await click(27); // The fixture requests a title-changing refresh in this click transaction.
+    await until(s => s.screen?.title.endsWith(equipmentTitle));
+    assert.equal(await session(), clickOwner);
+    await click(26); // One Back must return to the probe even when its old submission is replayed.
+    await until(s => s.screen?.title.endsWith("Probe 99"));
+    await read("mc_key", {key: "escape"});
+    console.log("PASS title replacement, stable title, atomic invalid frame, previous action mapping and deferred click");
     console.log("PASS container animation, stable menu ID, equipment updates, slot protection, navigation, replacement and Escape");
 } finally {
     await client.close();

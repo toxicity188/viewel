@@ -30,3 +30,5 @@ Create original reusable pixel-style RPG PNG assets: ornamental panel frame, bac
 ## Integrated renderer fixture
 
 The container profile pushes `rename-anvil` through the Paper anvil provider. The Canvas profile pushes `rename` and stays in a dialog. Reuse providers, state initialization and callbacks on both routes. The journal supplies a revision-scoped title ornament. Keep adapter imports and relocation out of this module.
+
+Use `/vieweltest container-probe` for owned-renderer regression checks. Its external wrapper replays a submission and its click listener forces a refresh in the interval before dispatch. Keep those test hooks on the probe route.

@@ -157,6 +157,7 @@ public final class ViewelTest extends JavaPlugin implements Listener {
             .callback("demo:fail", allowed(a -> load(a.session(), true)));
         engine = builder.create();
         getServer().getPluginManager().registerEvents(this, this);
+        getServer().getPluginManager().registerEvents(new ContainerProbe(engine), this);
         try (var reader = new InputStreamReader(Objects.requireNonNull(getResource("profile.yml")), StandardCharsets.UTF_8)) {
             var gaml = ViewelGaml.registerDefinitions(new GamlBuilder()).create();
             definitions = Objects.requireNonNull(gaml.fromYaml(reader, ViewBundle.class));
@@ -166,6 +167,10 @@ public final class ViewelTest extends JavaPlugin implements Listener {
         }
         registerCommand("vieweltest", (source, args) -> {
             if (!(source.getSender() instanceof Player p) || !p.hasPermission("vieweltest.use")) return;
+            if (args.length == 1 && args[0].equals("container-probe")) {
+                ContainerProbe.open(engine, p, profileContext(p, false));
+                return;
+            }
             if (args.length == 1 && args[0].equals("sample-frame")) {
                 engine.session(p).filter(s -> s.state().get(new StateKey<>("fixture", Boolean.class)).orElse(false)).ifPresent(s -> {
                     s.locals().batch(state -> {
@@ -258,12 +263,16 @@ public final class ViewelTest extends JavaPlugin implements Listener {
     }
 
     private void openProfile(Player p, boolean fixture, String root) {
+        engine.open(p, root, profileContext(p, fixture));
+    }
+
+    private Context profileContext(Player p, boolean fixture) {
         var initial = Context.builder().put("fixture", fixture).put("account", p.getName()).put("nickname", fixture ? "Steve" : p.getName()).put(XP.name(), (double) p.getExp())
             .put("changes", fixture ? 2 : 0).put("names", List.of("Ari", "Kai", "Steve", "Alex", "Morgan", "Reed", "Mira", "Beau", "Ada", "Fern", "Ash", "Rowan", "Lee"));
         for (var stat : Stat.values()) {
             initial.put(stat.key().name(), attribute(p, stat.attribute));
         }
-        engine.open(p, root, initial.build());
+        return initial.build();
     }
 
     /**

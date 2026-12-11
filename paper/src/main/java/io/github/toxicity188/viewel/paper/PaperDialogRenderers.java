@@ -14,7 +14,6 @@ import io.papermc.paper.registry.data.dialog.body.DialogBody;
 import io.papermc.paper.registry.data.dialog.input.DialogInput;
 import io.papermc.paper.registry.data.dialog.input.SingleOptionDialogInput;
 import io.papermc.paper.registry.data.dialog.type.DialogType;
-import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickCallback;
 import net.kyori.adventure.text.event.ClickEvent;
 import org.bukkit.entity.Player;
@@ -52,8 +51,8 @@ final class PaperDialogRenderers {
                 }
             }, callbackOptions());
             var label = button.label();
-            if (style != null && style.sprite() instanceof PaperCanvas.SpriteCatalog sprites && sprites.contains("gem_8")) {
-                label = Component.empty().append(sprites.apply("gem_8")).append(Component.space()).append(label);
+            if (style != null && style.sprite() instanceof PaperCanvas.SpriteCatalog sprites) {
+                label = sprites.formButton(label);
             }
             buttons.add(ActionButton.create(label, button.tooltip(), button.width(), callback));
         }

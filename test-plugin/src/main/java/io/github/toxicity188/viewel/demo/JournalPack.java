@@ -266,6 +266,11 @@ final class JournalPack implements Listener, AutoCloseable {
         };
         return new io.github.toxicity188.viewel.paper.PaperCanvas(hash, p -> ready.contains(p.getUniqueId()), new io.github.toxicity188.viewel.paper.PaperCanvas.SpriteCatalog() {
             @Override
+            public Component formButton(Component label) {
+                return Component.empty().append(glyph("gem_8")).append(Component.space()).append(label);
+            }
+
+            @Override
             public Key buttonFont() {
                 return Key.key("viewel", "caption");
             }

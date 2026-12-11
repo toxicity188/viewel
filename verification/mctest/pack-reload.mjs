@@ -44,6 +44,7 @@ async function check(type) {
 }
 try {
   await command("vieweltest"); await check("SimpleDialogScreen");
+  let themedMenu;
   try {
     await writeFile(manifest,original.toString().replace("57607","57606"));
     await command("vieweltest pack-reload"); await command("vieweltest"); await check("SimpleDialogScreen");
@@ -51,9 +52,26 @@ try {
     await reload();
     await command("vieweltest refresh"); await check("MultiButton");
     await command("vieweltest"); await check("SimpleDialogScreen");
+    await command("vieweltest container"); await check("ContainerScreen");
+    await read("mc_click_slot", {index:27});
+    await wait(500);
+    const themed = await read("mc_snapshot");
+    assert(["Equipment","장비"].some(title => themed.screen.title.endsWith(title)));
+    assert(/[\uE000-\uF8FF]/u.test(themed.screen.title));
+    themedMenu = themed.container.containerId;
   } finally {
     await writeFile(manifest,original);
     await reload();
   }
+  await wait(850);
+  const plain = await read("mc_snapshot");
+  assert(plain.screen.class.endsWith("ContainerScreen"));
+  assert(!/[\uE000-\uF8FF]/u.test(plain.screen.title));
+  assert.notEqual(plain.container.containerId, themedMenu);
+  await command("vieweltest refresh");
+  assert.equal((await read("mc_snapshot")).container.containerId, plain.container.containerId);
+  await command("vieweltest container"); await check("ContainerScreen");
+  assert(/[\uE000-\uF8FF]/u.test((await read("mc_snapshot")).screen.title));
+  console.log("PASS chest shed its retired font revision and kept its plain menu across refresh");
   console.log("PASS invalid candidate preserved Canvas, old session used native, new session used changed mapping");
 } finally { await client.close(); }
