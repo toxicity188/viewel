@@ -1,0 +1,101 @@
+"""Verify the loopback client's map pixels. Requires an applied pack, Node, MCTest and Pillow."""
+import json
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+from PIL import Image
+
+HERE = Path(__file__).resolve().parent
+OUTPUT = HERE / "artifacts" / "raster"
+OUTPUT.mkdir(parents=True, exist_ok=True)
+
+
+def call(tool, **args):
+    response = subprocess.check_output(["node", str(HERE / "probe.mjs"), tool, json.dumps(args)], text=True)
+    return next(json.loads(line) for line in response.splitlines() if line.startswith("{"))
+
+
+def capture(name):
+    info = call("mc_screenshot", name=name, maxSize=256)
+    path = OUTPUT / (name + ".png")
+    shutil.copyfile(info["path"], path)
+    return Image.open(path).convert("RGB")
+
+
+def verify_maps(image, scale, step):
+    red = (255, 51, 51)
+    land = (64, 136, 85) if step == 0 else (80, 170, 102)
+    water = (49, 89, 136)
+    markers = [(x, y) for y in range(image.height // 4, image.height * 2 // 3)
+               for x in range(image.width // 4, image.width * 3 // 4) if image.getpixel((x, y)) == red]
+    xs = sorted({x for x, _ in markers})
+    starts = [x for x in xs if x - 1 not in xs]
+    assert len(starts) == 4, starts
+    origins = []
+    for (w, h, zoom), left in zip([(8, 8, 1), (16, 16, 2), (32, 32, 1), (24, 12, 1)], starts):
+        unit = zoom * scale
+        x0 = left - (step + 1) * unit
+        y0 = min(y for x, y in markers if x == left) - (h // 2 + 1) * unit
+        origins.append((x0, y0))
+        for y in range(h):
+            for x in range(w):
+                rgb = image.getpixel((x0 + x * unit + unit // 2, y0 + y * unit + unit // 2))
+                dx, dy = x - step - 1, y - h // 2 - 1
+                if dx == dy == 0:
+                    expected = red
+                elif abs(dx) + abs(dy) == 1:
+                    expected = (255, 255, 255)
+                elif x + y < 4:
+                    assert rgb not in (land, water, red), (w, x, y, rgb)
+                    continue
+                else:
+                    expected = land if x < w // 2 + y % 3 else water
+                assert rgb == expected, (w, x, y, expected, rgb)
+    assert len({y for _, y in origins}) == 1, origins
+    assert [b[0] - a[0] for a, b in zip(origins, origins[1:])] == [v * scale for v in (14, 38, 38)]
+    return origins
+
+
+def verify_profile(skin):
+    call("mc_command", command="vieweltest profile", ticks=20)
+    snapshot = call("mc_snapshot")
+    assert snapshot["screen"]["title"] == "Player Profile"
+    content = "".join(widget["text"] for widget in snapshot["widgets"])
+    # A vanilla fallback is a single sheet glyph. Require runs of raster row glyphs.
+    assert all(chr(0xe100 + row) in content for row in range(8))
+    frame = capture("raster-profile")
+    source = Image.open(skin).convert("RGBA")
+    face = Image.new("RGBA", (8, 8), "black")
+    face.alpha_composite(source.crop((8, 8, 16, 16)))
+    face.alpha_composite(source.crop((40, 8, 48, 16)))
+    face = face.convert("RGB")
+    unit = 6 * snapshot["guiScale"]  # default portrait-size = 48
+    candidates = [(x, y) for y in range(0, frame.height - 8 * unit, 3)
+                  for x in range(0, frame.width // 2, 3) if frame.getpixel((x, y)) == face.getpixel((0, 0))]
+    assert any(all(frame.getpixel((x + col * unit, y + row * unit)) == face.getpixel((col, row))
+                   for row in range(8) for col in range(8)) for x, y in candidates), "Face color mismatch"
+    print("PASS profile row glyphs and 64 face/hat colors")
+
+
+if __name__ == "__main__":
+    if len(sys.argv) == 2:
+        verify_profile(sys.argv[1])
+    call("mc_command", command="vieweltest raster", ticks=12)
+    screen = call("mc_snapshot")
+    assert screen["screen"]["title"] == "Raster map"
+    scale = screen["guiScale"]
+    before = verify_maps(capture("raster-before"), scale, 0)
+    widget = next(w for w in screen["widgets"] if "Move player" in w["text"])
+    assert "Marker 0" in widget["text"]
+    # The centered 176-wide Canvas uses the declared image and button coordinates.
+    left = widget["x"] + (widget["w"] - 176) // 2
+    top = widget["y"] + 4
+    assert before == [((left + x) * scale, (top + 18) * scale) for x in (8, 22, 60, 98)], before
+    call("mc_click", x=left + 8 + 52, y=top + 63 + 9)
+    time.sleep(0.4)
+    assert any("Marker 3" in w["text"] for w in call("mc_snapshot")["widgets"])
+    assert verify_maps(capture("raster-after"), scale, 3) == before
+    print("PASS map dimensions, scale, transparent cells, colors, marker movement and origins", before)

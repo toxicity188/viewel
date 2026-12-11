@@ -149,6 +149,7 @@ The two clients opened independent sessions 8,192 blocks apart, changed equipmen
 
 Paper 26.4 build 58 with MCTest 26.4.0.1 passed the Canvas and Anvil scenarios, including live attributes and inventory conservation. A Folia 26.4 release was unavailable during verification. The other pack targets were verified from official client metadata. The same RPG artifact has not been run on 1.21.x, including the Adventure 4.x hosts.
 
+
 ## Canvas forms and chest profiles on Paper 26.4
 
 The loopback fixture used Paper build 58 (commit `7996df6`), the matching 26.4 Fabric client and MCTest over stdio. The server was started from the checksum-verified build 58 JAR. Selecting the Minecraft version in run-paper alone does not pin a Paper build. The journal ZIP was 104,583 bytes, SHA-1 `d623bca1661d15bce8652b0fab1e899e1a80598e`. Its 236 entries include both header textures and the original journal resources.
@@ -159,3 +160,25 @@ The loopback fixture used Paper build 58 (commit `7996df6`), the matching 26.4 F
 - On a fresh connection the native preview presented an ordinary multi-action dialog. Declining the container pack prompt opened the ordinary chest with its plain title. Clicking Close retired its session.
 
 The tests observe the client menu ID, item stacks, UI and server-side state. They do not count network packets or measure frame timing. This feature run targets Paper 26.4. Earlier Folia and older-version results above describe their respective baselines.
+
+## Dynamic raster verification
+
+On an authenticated test player, open `/vieweltest profile` and allow the journal
+pack. For a loopback offline MCTest instance, the test plugin optionally reads
+`plugins/ViewelTest/test-skins/<player UUID>.png` when `offline-portrait-fixture`
+is enabled and the player has no skin URL. Use a locally owned standard 64×32 or
+64×64 skin. The same bounded decoder, hat blending, asynchronous cache and
+Profile renderer handle this fixture. Leave the option disabled for the vanilla
+fallback check. Keep the source skin outside the repository.
+
+Open `/vieweltest raster`, capture the client framebuffer, click **Move player**,
+and capture again. At GUI scale 3 the four marker centers move by 9, 18, 9 and 9
+physical pixels. The pack revision stays constant. `verification/mctest/RasterCosts.java`
+measures row glyphs, child count, serialized Adventure JSON bytes and separate render and serialization times
+using the resource-pack runtime classpath plus adventure-text-serializer-gson.
+
+Run `python3 verification/mctest/raster-scenario.py path/to/fixture.png` with the
+loopback client connected and the pack applied. The profile check uses English
+and the default 48-pixel portrait. The map check clicks the declared Canvas action, checks the marker label, and samples every cell in all four
+tiles at their declared framebuffer origins, including the transparent corners.
+Omit the skin argument to run only the map checks.

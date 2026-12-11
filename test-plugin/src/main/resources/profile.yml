@@ -539,3 +539,22 @@ views:
     buttons:
       - {label: {value: Toggle test gear, lang: {ko: {value: 테스트 장비 전환}}}, action: {type: callback, id: 'demo:equip'}}
       - {preset: return}
+
+  raster:
+    renderer: canvas
+    theme: rpg
+    canvas:
+      width: 176
+      height: 99
+      elements:
+        - {"type":"text","x":8,"y":0,"width":136,"height":9,"index":0}
+        - {"type":"image","x":8,"y":18,"width":8,"height":8,"sprite":"map_small"}
+        - {"type":"image","x":22,"y":18,"width":32,"height":32,"sprite":"map_double"}
+        - {"type":"image","x":60,"y":18,"width":32,"height":32,"sprite":"map_large"}
+        - {"type":"image","x":98,"y":18,"width":24,"height":12,"sprite":"map_wide"}
+        - {"type":"button","x":8,"y":63,"width":104,"height":18,"index":0}
+    title: {"value":"Raster map","lang":{"ko":{"value":"래스터 지도"}}}
+    body:
+      - {"type":"text","text":{"type":"demo:map-position"}}
+    buttons:
+      - {"label":{"value":"Move player","lang":{"ko":{"value":"표식 이동"}}},"action":{"type":"callback","id":"demo:move-marker"}}

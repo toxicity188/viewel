@@ -45,6 +45,7 @@ public final class ViewelTest extends JavaPlugin implements Listener {
     public ViewelTest() {
     }
 
+    private static final StateKey<Integer> MAP_STEP = new StateKey<>("mapStep", Integer.class);
     private static final StateKey<String> NAME = new StateKey<>("nickname", String.class);
     private static final StateKey<Integer> CHANGES = new StateKey<>("changes", Integer.class);
     private static final StateKey<Double> XP = new StateKey<>("xp", Double.class);
@@ -79,6 +80,13 @@ public final class ViewelTest extends JavaPlugin implements Listener {
                 c -> Objects.requireNonNullElse(c.get("page", Integer.class), 0) > 0))
             .computed(new ComputedState.Value<>(new StateKey<>("hasNext", Boolean.class), List.of("names", "page"),
                 c -> c.get("names") instanceof List<?> names && (long) (Objects.requireNonNullElse(c.get("page", Integer.class), 0) + 1) * 5 < names.size()))
+            .textProvider("demo:map-position", _ -> (p, c) -> Component.text(
+                local(p, "Marker ", "표식 ") + Objects.requireNonNullElse(c.get(MAP_STEP.name(), Integer.class), 0)))
+            .callback("demo:move-marker", allowed(a -> {
+                var locals = a.session().locals();
+                locals.set(MAP_STEP, (locals.get(MAP_STEP).orElse(0) + 3) % 300);
+                a.session().refresh();
+            }))
             .textProvider("demo:name", _ -> (p, c) -> {
                 var alias = Objects.requireNonNullElse(c.get("nickname", String.class), p.getName());
                 return Component.text(alias.equals(p.getName()) ? alias : alias + " · " + p.getName());
@@ -251,7 +259,11 @@ public final class ViewelTest extends JavaPlugin implements Listener {
                 return;
             }
             boolean fixture = args.length == 1 && args[0].equals("fixture");
-            var root = args.length == 1 && args[0].equals("container") ? "container" : "profile";
+            var route = args.length == 1 ? args[0] : "";
+            var root = switch (route) {
+                case "container", "raster" -> route;
+                default -> "profile";
+            };
             var journal = pack;
             var previous = engine.session(p);
             Runnable open = () -> {
