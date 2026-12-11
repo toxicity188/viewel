@@ -7,6 +7,7 @@ tasks.withType<JavaCompile>().configureEach {
 }
 
 dependencies {
+    implementation(libs.gson)
     api(libs.gaml)
     api(libs.adventure)
     testImplementation(platform(libs.junit))

@@ -39,3 +39,6 @@ a native dialog, inventory and another screen. Restore the original local pack c
 Exercise `AnimationPlaybackTest` with explicit ticks and `AnimationSessionTest` through PaperViewel.open with the scheduler and platform boundaries mocked. The packaged profile regression resolves the showcase Itemel definitions. Keep these checks separate from the loopback MCTest scenario, which measures actual dialog replacement, clicks and input preservation.
 
 The Canvas animation regression repeats Stop and checks for exactly one dialog response to the dismissing click, then uses Back.
+Run the mixed-font framebuffer check after the 26.4 journal pack is applied.
+Measure marker separation in GUI pixels against the generated metrics and record
+the resource-pack revision and font options with the result.

@@ -33,9 +33,29 @@ cannot patch the body in place or restore focus, scroll or a previous pointer co
 
 ## Captions and alignment
 
-Declare localized text under `canvas.captions` and reference it from a text element. Java builders accept the same scene with compiled caption templates. Rendered Adventure components retain their styles and hover data. Text alignment accepts `start`, `center` and `end`. Paper estimates styled runs using default-font advances. Custom fonts and fallback glyphs can differ. Long text obeys Minecraft line breaking. Keep dynamic descriptions within their slots. The native dialog centers a wider body around the logical scene to accommodate signed cursor movements. Native item bodies and anvil input use separate native widgets.
+Declare localized text under `canvas.captions` and reference it from a text element. Java builders accept the same scene with compiled caption templates. Rendered Adventure components retain their styles and hover data. Text alignment accepts `start`, `center` and `end`. Paper measures styled runs against the pack's font metrics. Unregistered fonts use missing-glyph advances. Keep dynamic descriptions within their slots. The native dialog centers a wider body around the logical scene to accommodate signed cursor movements. Native item bodies and anvil input use separate native widgets.
 
 ### Client-side animation
+
+Canvas text alignment uses a revision-scoped `PaperCanvas.SpriteCatalog.fontMetrics()`.
+The default snapshot comes from the Minecraft 26.4 client and asset index 36 with
+uniform and Japanese font switches off. A host can supply a replacement snapshot:
+
+```java
+var metrics = FontReader.compile(FontMetrics.vanilla26_4(), Key.key("example:labels"),
+    jsonReader, assetPath -> Files.newInputStream(trustedPackRoot.resolve(assetPath)));
+float advance = metrics.advance(Component.text("한日中").font(Key.key("example:labels")));
+```
+
+Compile references before their consumers. Supply unconditional provider lists for the
+chosen client settings and trusted, bounded assets. Earlier providers win. Bitmap advance
+uses the rightmost visible source column and the display scale. In 26.4 unihex uses integer
+division for its normal advance and a half-pixel bold offset. Italic changes visible ink
+without adding cursor advance. Native TTF uses a Java2D estimate; converted bitmap fonts
+use the resulting image instead. Unknown glyphs use missing-glyph advance. Resolve
+translations and supply explicit object or raster measurements before aligning them.
+Text slots wrap at code-point boundaries within their nine-pixel rows. The last row
+uses a styled ellipsis on overflow. This rule does not implement locale-specific word breaking.
 
 On 26.4, a Canvas image can contain Adventure sprite objects referencing an animated sprite in Minecraft's GUI atlas. Each object advances eight GUI pixels. The journal compiles its icon tiles and progress strip into the existing pack under `textures/gui/sprites`, with PNG animation metadata. The client loops eight frames at ten client ticks per frame. It does not require a Dialog resend or a client mod.
 

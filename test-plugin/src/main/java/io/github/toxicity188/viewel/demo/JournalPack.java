@@ -39,6 +39,7 @@ final class JournalPack implements Listener, AutoCloseable {
     final String hash, url;
     final UUID id;
     final BitmapFont.Result catalog;
+    private final FontMetrics fontMetrics;
     private final Map<String, Component> symbols = new HashMap<>();
     private final Map<Integer, Component> spaces = new java.util.concurrent.ConcurrentHashMap<>();
     final Set<UUID> ready = java.util.concurrent.ConcurrentHashMap.newKeySet();
@@ -105,6 +106,11 @@ final class JournalPack implements Listener, AutoCloseable {
         }
         catalog = BitmapFont.referenceCells("viewel", BitmapFont.plates("viewel", compiled, plates), portraits);
         catalog.glyphs().forEach((name, g) -> symbols.put(name, Component.text(g.text()).font(Key.key("viewel", "journal"))));
+        try (var input = Objects.requireNonNull(plugin.getResource("journal/caption.metrics"))) {
+            fontMetrics = FontMetrics.vanilla26_4()
+                .withBitmap(Key.key("viewel", "journal"), catalog)
+                .withRanges(Key.key("viewel", "caption"), input, Key.key("minecraft", "default"));
+        }
         var font = Key.key("viewel", "journal");
         symbols.put("rename_panel", Component.empty()
             .append(Component.text(BitmapFont.space(-60)).font(font))
@@ -303,6 +309,11 @@ final class JournalPack implements Listener, AutoCloseable {
             @Override
             public Key buttonFont() {
                 return Key.key("viewel", "caption");
+            }
+
+            @Override
+            public FontMetrics fontMetrics() {
+                return fontMetrics;
             }
 
             @Override

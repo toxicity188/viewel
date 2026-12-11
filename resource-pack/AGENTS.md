@@ -33,10 +33,6 @@ Follow DynamicUV's portable resource-output approach, BetterModel `PackResource`
 
 ### Release metadata
 
-Keep the focus-border shader opt-in and scoped to the exact 26.4 overlay format.
-Preserve asset-only export and default ZIP bytes. Check host GUI shader conflicts
-before merging. The core GUI shader has no widget identity and affects other screens.
-
 Use exact release identifiers when selecting a target. Minecraft 1.21.6 through 1.21.8 use the integer pack format. Later supported releases use exact major/minor bounds. Only standalone ZIP export owns pack.mcmeta. Client format support is independent of server API compatibility.
 
 Compile bounded RasterFont row masks once per font key and scale. Keep pixel snapshots and runtime Adventure composition independent of Paper. Test cursor movement across transparent rows and the final right edge.

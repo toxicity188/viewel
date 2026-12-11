@@ -2,6 +2,7 @@ package io.github.toxicity188.viewel.paper;
 
 import io.github.toxicity188.lexel.context.Context;
 import io.github.toxicity188.viewel.layout.CanvasLayout;
+import io.github.toxicity188.viewel.pack.FontMetrics;
 import io.github.toxicity188.viewel.pack.MeasuredComponent;
 import io.github.toxicity188.viewel.view.ViewContent;
 import io.papermc.paper.registry.data.dialog.body.DialogBody;
@@ -13,9 +14,8 @@ import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.ShadowColor;
 import net.kyori.adventure.text.format.TextColor;
-import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.object.SpriteObjectContents;
-import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -226,6 +226,17 @@ public record PaperCanvas(
      */
     public interface SpriteCatalog extends Function<String, Component> {
         /**
+         * Supplies the font metrics used to lay out text for this pack revision.
+         * The default uses the Minecraft 26.4 default font metrics.
+         *
+         * @return the immutable font metrics for this catalog
+         * @since 1.0.0
+         */
+        default FontMetrics fontMetrics() {
+            return FontMetrics.vanilla26_4();
+        }
+
+        /**
          * Checks whether an exact sprite is present in the pack mapping.
          *
          * @param name sprite ID
@@ -284,22 +295,12 @@ public record PaperCanvas(
     }
 
     private static final Set<Integer> FITTED = Set.of(79, 88, 102, 104, 154, 157, 159);
-    private static final int[] ASCII = {4, 2, 4, 6, 6, 6, 6, 2, 4, 4, 4, 6, 2, 6, 2, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 2, 2, 5, 6, 5, 6, 7, 6, 6, 6, 6, 6, 6, 6, 6, 4, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 4, 6, 4, 6, 6, 3, 6, 6, 6, 6, 6, 5, 6, 6, 2, 6, 5, 3, 6, 6, 6, 6, 6, 6, 6, 4, 6, 6, 6, 6, 6, 6, 4, 2, 4, 7};
-
-    private static int measure(Component text) {
-        return measure(text, false);
+    private int measure(Component text) {
+        return (int) Math.ceil(fontMetrics().advance(text));
     }
 
-    private static int measure(Component text, boolean parentBold) {
-        var bold = text.decoration(TextDecoration.BOLD);
-        boolean active = bold == TextDecoration.State.TRUE || (bold == TextDecoration.State.NOT_SET && parentBold);
-        String content = text instanceof TextComponent literal ? literal.content() :
-            PlainTextComponentSerializer.plainText().serialize(text.children(List.of()));
-        int width = content.codePoints().map(cp -> (cp >= 32 && cp <= 126 ? ASCII[cp - 32] : cp >= 0xac00 && cp <= 0xd7a3 ? 9 : 6) + (active ? 1 : 0)).sum();
-        for (var child : text.children()) {
-            width += measure(child, active);
-        }
-        return width;
+    private FontMetrics fontMetrics() {
+        return sprite instanceof SpriteCatalog catalog ? catalog.fontMetrics() : FontMetrics.vanilla26_4();
     }
 
     private DialogBody scene(CanvasLayout layout, ViewContent<Player, ItemStack> view, Context context, IntFunction<ClickEvent<?>> bind, Function<String, Component> caption) {
@@ -345,8 +346,8 @@ public record PaperCanvas(
                             labelWidth += measure(Component.text(prefix));
                         }
                         if (labelWidth > r.width() - 4) {
-                            label = Component.text("…");
-                            labelWidth = 6;
+                            label = fontMetrics().ellipsize(label, r.width() - 4);
+                            labelWidth = measure(label);
                         }
                         int lead = (r.width() - labelWidth) / 2;
                         strip.append(space.apply(lead - r.width())).append(label.colorIfAbsent(TextColor.color(0xffe9bb)))
@@ -424,12 +425,25 @@ public record PaperCanvas(
                     } else {
                         continue;
                     }
-                    advance = measure(face);
-                    if (advance > r.width()) {
-                        face = Component.text("…").hoverEvent(HoverEvent.showText(face));
-                        advance = 6;
+                    var rows = fontMetrics().lines(face, r.width(), Math.max(1, r.height() / 9));
+                    for (int row = 0; row < rows.size(); row++) {
+                        var line = rows.get(row);
+                        if (line != face && line.hoverEvent() == null) {
+                            line = line.hoverEvent(HoverEvent.showText(face));
+                        }
+                        int width = measure(line);
+                        int offset = switch (e.placement().alignment()) {
+                            case START -> 0;
+                            case CENTER -> (r.width() - width) / 2;
+                            case END -> r.width() - width;
+                        };
+                        add(
+                            lines,
+                            r.y() + row * 9,
+                            new Run(r.x() + Math.max(0, offset), width, line.colorIfAbsent(TextColor.color(0xffe9d4)))
+                        );
                     }
-                    face = face.colorIfAbsent(TextColor.color(0xffe9d4));
+                    continue;
                 }
                 case CanvasLayout.Action ignored -> throw new IllegalStateException("Unexpected action");
             }
