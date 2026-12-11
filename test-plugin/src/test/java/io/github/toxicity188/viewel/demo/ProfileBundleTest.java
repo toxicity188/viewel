@@ -41,7 +41,10 @@ class ProfileBundleTest {
             var itemBinder = ItemelGaml.registerDefinitions(new GamlBuilder()).create();
             items.put("itemel", node -> {
                 var definition = itemBinder.fromYamlTree(node, ItemDefinition.class);
-                String material = definition.fields().get("material").asScalar().asString();
+                assertNotNull(definition);
+                var field = definition.fields().get("material");
+                assertNotNull(field);
+                String material = field.asScalar().asString();
                 return (_, _) -> material;
             });
             for (var id : List.of("head", "equipment")) {

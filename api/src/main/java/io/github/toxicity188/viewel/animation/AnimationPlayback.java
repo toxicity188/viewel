@@ -1,5 +1,6 @@
 package io.github.toxicity188.viewel.animation;
 
+import java.util.Objects;
 import java.util.function.Function;
 
 /**
@@ -103,7 +104,8 @@ public final class AnimationPlayback<T> {
         var timeline = template.timeline();
         if (template.tweenTicks() > 0) {
             double t = ease((double) position / duration);
-            var value = template.interpolation().between(timeline.frames().getFirst(), timeline.frames().getLast(), t);
+            var value = Objects.requireNonNull(template.interpolation())
+                .between(timeline.frames().getFirst(), timeline.frames().getLast(), t);
             return new Sample<>(value, position == duration ? 1 : 0, elapsed, position, t, effective);
         }
         int frame = timeline.indexAt(position);

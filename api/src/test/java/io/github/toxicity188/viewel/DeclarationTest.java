@@ -62,6 +62,15 @@ public final class DeclarationTest {
     }
 
     @Test
+    void rejectsNonScalarLiteralTextWithSchemaError() {
+        var binder = ViewelGaml.registerDefinitions(new GamlBuilder()).create();
+        var definition = binder.fromYaml("title: {type: literal, value: [Invalid]}", ViewDefinition.class);
+        assertNotNull(definition);
+        var failure = assertThrows(IllegalArgumentException.class, () -> compiler().compile(definition));
+        assertEquals("Expected literal text value", failure.getMessage());
+    }
+
+    @Test
     void exactTemplateAdapterCompilesCustomRendererAndGenericPayload() {
         var count = new AtomicInteger();
         var releases = new AtomicInteger();
@@ -74,9 +83,14 @@ public final class DeclarationTest {
             count.incrementAndGet();
             var config = (Presentation.Extension<String>) source;
             var payload = config.payload();
-            assertEquals(List.of("one", "two"), binder.fromYamlTree(payload, settings).value());
+            assertNotNull(payload);
+            var decoded = binder.fromYamlTree(payload, settings);
+            assertNotNull(decoded);
+            assertEquals(List.of("one", "two"), decoded.value());
             payload.asMapping().remove("value");
-            assertTrue(config.payload().asMapping().contains("value"));
+            var original = config.payload();
+            assertNotNull(original);
+            assertTrue(original.asMapping().contains("value"));
             return plan;
         }), Map.of(), ignored -> Audience.empty());
         var token = new TypeToken<ViewTemplate<String, String>>() {
@@ -89,6 +103,7 @@ public final class DeclarationTest {
             renderer-options:
               value: [one, two]
             """, token);
+        assertNotNull(template);
         assertEquals(1, count.get());
         assertSame(plan, template.renderer().orElseThrow());
         var context = Context.empty();
@@ -111,6 +126,7 @@ public final class DeclarationTest {
               first: {preset: second}
               second: {preset: first}
             """, ViewBundle.class);
+        assertNotNull(cycle);
         assertThrows(IllegalArgumentException.class, () -> compiler().compile(cycle));
         var invalid = binder.fromYaml("""
             config-version: 1
@@ -121,6 +137,7 @@ public final class DeclarationTest {
                   - label: Open
                     action: {type: sequence, actions: [{type: push, target: missing}]}
             """, ViewBundle.class);
+        assertNotNull(invalid);
         assertThrows(IllegalArgumentException.class, () -> compiler().compile(invalid));
     }
 

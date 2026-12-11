@@ -3,6 +3,7 @@ package io.github.toxicity188.viewel.internal;
 import io.github.toxicity188.gaml.Gaml;
 import io.github.toxicity188.gaml.GamlBuilder;
 import io.github.toxicity188.gaml.tree.YamlElement;
+import io.github.toxicity188.gaml.tree.YamlScalar;
 import io.github.toxicity188.itemel.ItemTemplate;
 import io.github.toxicity188.lexel.ComponentTemplate;
 import io.github.toxicity188.lexel.Lexel;
@@ -202,8 +203,7 @@ public final class ViewCompiler<P, I> {
                                List<Body> result, int[] remaining) {
         for (var element : body) {
             if (--remaining[0] < 0) throw new IllegalArgumentException("Fragment expansion limit exceeded");
-            if (element instanceof Include include) {
-                var id = include.fragment();
+            if (element instanceof Include(String id)) {
                 var fragment = fragments.get(id);
                 if (fragment == null || path.size() >= 32 || !path.add(id)) {
                     throw new IllegalArgumentException("Invalid fragment: " + id);
@@ -218,16 +218,16 @@ public final class ViewCompiler<P, I> {
     }
 
     private static Button resolve(Button button, Map<String, Button> presets, Set<String> path) {
-        if (!(button instanceof PresetButton ref) || !presets.containsKey(ref.preset())) return button;
-        if (path.size() >= 32 || !path.add(ref.preset())) {
-            throw new IllegalArgumentException("Cyclic or deep preset: " + ref.preset());
+        if (!(button instanceof PresetButton(String preset, Provider label)) || !presets.containsKey(preset)) return button;
+        if (path.size() >= 32 || !path.add(preset)) {
+            throw new IllegalArgumentException("Cyclic or deep preset: " + preset);
         }
-        var resolved = resolve(presets.get(ref.preset()), presets, path);
-        path.remove(ref.preset());
-        if (ref.label() == null) return resolved;
+        var resolved = resolve(presets.get(preset), presets, path);
+        path.remove(preset);
+        if (label == null) return resolved;
         return switch (resolved) {
-            case ActionButton explicit -> new ActionButton(explicit.id(), ref.label(), explicit.action(), explicit.intent());
-            case PresetButton builtin -> new PresetButton(builtin.preset(), ref.label());
+            case ActionButton explicit -> new ActionButton(explicit.id(), label, explicit.action(), explicit.intent());
+            case PresetButton builtin -> new PresetButton(builtin.preset(), label);
         };
     }
 
@@ -313,12 +313,12 @@ public final class ViewCompiler<P, I> {
         switch (input) {
             case TextInput field -> {
                 int max = Objects.requireNonNullElse(field.maxLength(), 32);
-                if (field.initial() instanceof Reference ref) {
+                if (field.initial() instanceof Reference(String context)) {
                     new ViewContent.TextInput(id, Component.empty(), "", max);
-                    String key = Objects.requireNonNull(ref.context(), "Missing context key");
+                    String key = Objects.requireNonNull(context, "Missing context key");
                     view.input((p, c) -> new ViewContent.TextInput(id, label.build(p, c), Objects.requireNonNullElse(c.get(key, String.class), ""), max));
                 } else {
-                    var initial = field.initial() instanceof Literal literal ? literal.value() : "";
+                    var initial = field.initial() instanceof Literal(String value) ? value : "";
                     new ViewContent.TextInput(id, Component.empty(), initial, max);
                     view.input((p, c) -> new ViewContent.TextInput(id, label.build(p, c), initial, max));
                 }
@@ -352,7 +352,7 @@ public final class ViewCompiler<P, I> {
                 return (p, c) -> copy.apply(item.build(p, c));
             });
             case "sprite" -> AnimationTrack.of(template(track, track.frames().stream()
-                .map(f -> String.class.cast(scalar(f))).toList(), null));
+                .map(f -> (String) scalar(f)).toList(), null));
             case "number" -> AnimationTrack.of(template(track, track.frames().stream()
                 .map(f -> number(scalar(f))).toList(), (a, b, t) -> Timeline.interpolate(a, b, t, false)));
             default -> throw new IllegalArgumentException("Unknown animation kind: " + track.kind());
@@ -393,7 +393,8 @@ public final class ViewCompiler<P, I> {
             throw new IllegalArgumentException("Tween target depends on animation output: " + tween.target());
         }
         var template = AnimationTemplate.tween(tween.from(), Objects.requireNonNullElse(tween.to(), tween.from()),
-            tween.duration(), easing(tween.easing()), (a, b, t) -> Timeline.interpolate(a, b, t, false))
+            tween.duration(), easing(tween.easing()),
+            (a, b, t) -> Timeline.interpolate(Objects.requireNonNull(a), Objects.requireNonNull(b), t, false))
             .withLifecycle(!Boolean.FALSE.equals(tween.autoStart()),
                 enumValue(AnimationTemplate.Scope.class, Objects.requireNonNullElse(tween.scope(), "frame")));
         return tween.target() == null ? AnimationTrack.of(template)
@@ -492,11 +493,12 @@ public final class ViewCompiler<P, I> {
                     throw new IllegalArgumentException("Unknown animation: " + playback.id());
                 }
                 var operation = enumValue(AnimationPlayback.Operation.class, playback.operation());
-                if ((operation == AnimationPlayback.Operation.SEEK) != (playback.tick() != null)
-                    || playback.tick() != null && playback.tick() < 0) {
+                var tick = playback.tick();
+                if (tick == null ? operation == AnimationPlayback.Operation.SEEK
+                    : operation != AnimationPlayback.Operation.SEEK || tick < 0) {
                     throw new IllegalArgumentException("Only seek requires a nonnegative tick");
                 }
-                yield new AnimationAction<>(playback.id(), operation, Objects.requireNonNullElse(playback.tick(), 0L));
+                yield new AnimationAction<>(playback.id(), operation, Objects.requireNonNullElse(tick, 0L));
             }
             case SetState set -> context -> setScalar(context.session().state(), set.key(), set.value().value());
             case RemoveState remove -> {
@@ -582,7 +584,8 @@ public final class ViewCompiler<P, I> {
         if (provider != null) return Objects.requireNonNull(provider.apply(payload));
         if (type.equals("literal")) {
             var fields = payload.asMapping();
-            if (!fields.entries().keySet().equals(Set.of("value")) || !(fields.get("value").asScalar().value() instanceof String value)) {
+            if (!fields.entries().keySet().equals(Set.of("value"))
+                || !(fields.get("value") instanceof YamlScalar scalar) || !(scalar.value() instanceof String value)) {
                 throw new IllegalArgumentException("Expected literal text value");
             }
             var component = Component.text(value);

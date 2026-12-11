@@ -1,13 +1,16 @@
 # projectmem - viewel
 
-_Last updated: 2026-12-10_
+_Last updated: 2026-12-11_
 
 ## Project purpose
 Viewel compiles reusable text-and-button views and presents them as native Paper dialogs. The platform-neutral API owns declarations, state and templates. The Paper module owns presentation, callbacks, session navigation and cleanup.
 
 ## Recent issues
+- [OPEN] #0016 IntelliJ file analysis skips the seven independent verification sources outside the imported root project [verification] (open)
+  - Partial attempt: Root IDE lint excludes both independent Gradle projects. UI interaction was stopped. Gradle consumer runs with metadata and POM-only and MCTest Gradle check passed.
 - [OPEN] #0004 Isolated Windows client exited in nvoglv64.dll after successful 26.4 E2E and resource-pack reload checks [verification/mctest] (open)
   - Partial attempt: Relaunched the isolated client. Korean seven-route E2E and real failed-download recovery passed. Underlying native driver crash remains undiagnosed.
+- [DONE] #0017 IntelliJ batch lint reports nullable YAML decode paths, renderer contracts and redundant code across Viewel modules [api, paper, resource-pack, test-plugin, settings.gradle.kts] (fixed)
 - [DONE] #0015 The default /vieweltest opened a native profile on a fresh connection even with the latest journal ZIP. The server log showed pack compilation and command execution without a pack offer or client load acknowledgement. [test-plugin/src/main/java/io/github/toxicity188/viewel/demo/ViewelTest.java] (fixed)
 - [DONE] #0014 Paper build uses Gradle's deprecated configuration creation delegate, which is scheduled for removal in Gradle 10. [paper/build.gradle.kts:6] (fixed)
 - [DONE] #0013 The first full 176x166 journal anvil background occluded the native text while item stacks remained visible on Minecraft 26.4. (fixed)
@@ -17,8 +20,7 @@ Viewel compiles reusable text-and-button views and presents them as native Paper
 - [DONE] #0009 Canvas source node round-trip fails in gaml 1.0.0 for the flattened widget adapter [api/src/main/java/io/github/toxicity188/viewel/definition/ViewelGaml.java] (fixed)
 - [DONE] #0008 Typed declaration port first build failed on PowerShell UTF-8 BOM and compiler initialization insertion [api/src/main/java/io/github/toxicity188/viewel/ViewDefinition.java] (fixed)
 - [DONE] #0007 Stage 1 baseline: wrapper cannot download Gradle 9.9.3 in sandbox and MCTest endpoints are disconnected [gradle/wrapper/gradle-wrapper.properties] (fixed)
-- [DONE] #0006 A 16x8 item icon requested at height 28 exceeded the Equipment slot width and painted over the Empty caption on the 26.4 client. (fixed)
-- ...and 4 older fixed issues not shown (`pjm search`, or `get_issue(issue_id)` via MCP)
+- ...and 5 older fixed issues not shown (`pjm search`, or `get_issue(issue_id)` via MCP)
 
 ## Decisions
 - Stage 1 compiles typed declarations through the engine registry and routes Native, Canvas, and extension callbacks through the existing owner-thread session. [paper/src/main/java/io/github/toxicity188/viewel/paper/PaperViewel.java]
@@ -26,6 +28,7 @@ Viewel compiles reusable text-and-button views and presents them as native Paper
 
 ## Notes
 - gotcha: gaml 1.0.0 requires @YamlNullable on optional record components and rejects serializing the active adapter value under a second type as a cycle. [api/src/main/java/io/github/toxicity188/viewel/ViewelGaml.java]
+- Merge: Merge pull request #4 from toxicity188/integration/canvas-raster-animation
 
 ## Key files
 - `26.4`
@@ -38,6 +41,16 @@ Viewel compiles reusable text-and-button views and presents them as native Paper
 - `docs/design-comparison/anvil-26.4-en.jpg`
 - `26.3`
 - `configurations.create`
+- `paper/src/main/java/io/github/toxicity188/viewel/paper/PaperCanvas.java`
+- `README.md`
+- `docs/canvas.md`
+- `docs/client-testing.md`
+- `docs/design-comparison/README.md`
+- `docs/design-comparison/playback/animation-idle-0-en.jpg`
+- `docs/design-comparison/playback/animation-idle-1-en.jpg`
+- `docs/design-comparison/playback/animation-idle-2-en.jpg`
+- `docs/design-comparison/playback/animation-idle-3-en.jpg`
+- `docs/design-comparison/playback/animation-paused-0-en.jpg`
 
 ## Open questions
 - None logged yet.

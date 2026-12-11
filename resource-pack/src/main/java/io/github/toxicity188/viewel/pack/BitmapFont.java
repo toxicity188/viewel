@@ -361,7 +361,7 @@ public final class BitmapFont {
                 glyphs.put(entry.getKey(), new Glyph(symbol, width, displayHeight, width + 1));
                 row.append(symbol);
                 if (++i % cols == 0 || i == sprites.size()) {
-                    row.append("\\u0000".repeat((cols - i % cols) % cols));
+                    row.repeat("\\u0000", (cols - i % cols) % cols);
                     chars.add("\"" + row + "\"");
                     row.setLength(0);
                 }

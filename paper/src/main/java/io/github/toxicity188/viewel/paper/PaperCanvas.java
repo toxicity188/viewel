@@ -432,7 +432,7 @@ public record PaperCanvas(
         long extent = Math.max(first.width(), first.advance());
         long widthLimit = (long) first.height() * (width - suffix) / extent;
         long heightLimit = (long) height * height / first.height();
-        int retryHeight = (int) Math.clamp(Math.min(widthLimit, heightLimit), 1, height);
+        int retryHeight = Math.clamp(Math.min(widthLimit, heightLimit), 1, height);
         if (retryHeight == height) return null;
         var retry = resolver.apply(retryHeight);
         return fits(retry, width, height, suffix) ? retry : null;

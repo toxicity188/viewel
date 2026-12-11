@@ -25,6 +25,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Predicate;
 
 final class PaperDialogRenderers {
@@ -87,7 +88,8 @@ final class PaperDialogRenderers {
         @Override
         public Handle present(Request<Player, ItemStack> request) {
             var layout = settings.layout();
-            var body = style.paint(layout, request.content(), request.displayed(), index ->
+            var canvas = Objects.requireNonNull(style, "Canvas renderer has no configured style");
+            var body = canvas.paint(layout, request.content(), request.displayed(), index ->
                 ClickEvent.callback(audience -> {
                     if (audience instanceof Player actor) {
                         request.submit().accept(actor, index, Map.of(), layout.elements().isEmpty() ? null :
@@ -95,7 +97,7 @@ final class PaperDialogRenderers {
                                 element instanceof CanvasLayout.Action action && action.buttonIndex() == index && action.active(current)));
                     }
                 }, callbackOptions()), key -> settings.captions().get(key).build(request.player(), request.displayed()));
-            if (!request.content().inputs().isEmpty()) return dialog(request, body, style, layout);
+            if (!request.content().inputs().isEmpty()) return dialog(request, body, canvas, layout);
             var base = base(request.content()).body(body).build();
             request.player().showDialog(Dialog.create(factory -> factory.empty().base(base).type(DialogType.notice())));
             return Handle.NONE;

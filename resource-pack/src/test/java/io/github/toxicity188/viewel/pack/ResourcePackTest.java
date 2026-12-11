@@ -37,11 +37,14 @@ class ResourcePackTest {
         javax.imageio.ImageIO.write(sheet, "png", directory.resolve("sheet.png").toFile());
         var gaml = AssetCatalog.register(new io.github.toxicity188.gaml.GamlBuilder()).create();
         var manifest = "right: {png: sheet.png, codepoint: 57700, region: [256, 0, 256, 256]}";
-        var region = gaml.fromYaml(new java.io.StringReader(manifest), AssetCatalog.class).load(directory).get("right").image();
+        var manifestCatalog = gaml.fromYaml(new java.io.StringReader(manifest), AssetCatalog.class);
+        assertNotNull(manifestCatalog);
+        var region = manifestCatalog.load(directory).get("right").image();
         assertEquals(256, region.getWidth());
         assertEquals(0xff12abcd, region.getRGB(255, 255));
         for (var invalid : List.of("[0, 0, 257, 256]", "[257, 0, 256, 256]")) {
             var catalog = gaml.fromYaml(new java.io.StringReader(manifest.replace("[256, 0, 256, 256]", invalid)), AssetCatalog.class);
+            assertNotNull(catalog);
             assertThrows(IllegalArgumentException.class, () -> catalog.load(directory));
         }
     }

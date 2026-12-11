@@ -34,8 +34,8 @@ class RasterTest {
             for (var d : TextDecoration.values()) assertEquals(TextDecoration.State.FALSE, child.decoration(d));
             assertEquals(ShadowColor.none(), child.shadowColor());
             assertEquals(3, child.children().size());
-            assertEquals(0x123456, child.children().getFirst().color().value());
-            assertEquals(0x654321, child.children().get(1).color().value());
+            assertEquals(TextColor.color(0x123456), child.children().getFirst().color());
+            assertEquals(TextColor.color(0x654321), child.children().get(1).color());
         }
     }
 

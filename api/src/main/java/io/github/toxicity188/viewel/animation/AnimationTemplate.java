@@ -130,7 +130,10 @@ public record AnimationTemplate<T>(
         if (tweenTicks < 0 || tweenTicks > 0 && (timeline.frames().size() != 2 || interpolation == null || loop)) {
             throw new IllegalArgumentException("Invalid tween configuration");
         }
-        Math.multiplyExact((long) timeline.frames().size() * timeline.ticksPerFrame(), timeline.repetitions());
+        long passTicks = (long) timeline.frames().size() * timeline.ticksPerFrame();
+        if (passTicks > Long.MAX_VALUE / timeline.repetitions()) {
+            throw new ArithmeticException("Timeline duration overflows long");
+        }
     }
 
     /**

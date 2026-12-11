@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class CanvasLayoutTest {
     @Test
-    void captionsRetainLocalizedComponentsAndCannotLeakIntoNativeBody() throws Exception {
+    void captionsRetainLocalizedComponentsAndCannotLeakIntoNativeBody() {
         var binder = ViewelGaml.registerDefinitions(new GamlBuilder()).create();
         var lexel = io.github.toxicity188.lexel.Lexel.<String>builder().create();
         var source = """
@@ -56,6 +56,7 @@ class CanvasLayoutTest {
             """;
         var gaml = ViewelGaml.registerDefinitions(new GamlBuilder()).create();
         var mapping = gaml.fromYaml(new StringReader(source), CanvasDefinition.class);
+        assertNotNull(mapping);
         var elements = CanvasCompiler.compile(mapping, "rpg").elements();
         var binder = ViewelGaml.registerDefinitions(new GamlBuilder()).create();
         var layout = binder.fromYaml(source, CanvasLayout.class);
@@ -67,8 +68,9 @@ class CanvasLayoutTest {
         assertEquals(27, third.y());
         assertTrue(third.contains(0, 27));
         assertFalse(third.contains(60, 27));
-        assertFalse(third.intersects(elements.get(0).bounds()));
+        assertFalse(third.intersects(elements.getFirst().bounds()));
         var overlap = gaml.fromYaml(new StringReader(source.replace("type: grid", "type: stack")), CanvasDefinition.class);
+        assertNotNull(overlap);
         assertThrows(IllegalArgumentException.class, () -> CanvasCompiler.compile(overlap, "rpg"));
     }
 }

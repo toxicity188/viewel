@@ -9,11 +9,14 @@ import io.github.toxicity188.gaml.annotation.YamlNullable;
 import io.github.toxicity188.gaml.reflect.TypeToken;
 import io.github.toxicity188.gaml.tree.YamlElement;
 import io.github.toxicity188.gaml.tree.YamlMapping;
+import io.github.toxicity188.gaml.tree.YamlNull;
 import io.github.toxicity188.gaml.tree.YamlScalar;
 import io.github.toxicity188.viewel.internal.CanvasCompiler;
 import io.github.toxicity188.viewel.layout.CanvasLayout;
 import io.github.toxicity188.viewel.view.ViewTemplate;
 import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Locale;
 import java.util.Map;
@@ -63,37 +66,47 @@ public final class ViewelGaml {
                 return simple;
             })
             .registerSerializer(Action.class, (value, type, context) -> switch (value) {
+                case null -> new YamlNull();
                 case Simple simple -> withTag(new YamlMapping(), wire(simple));
                 case Extension extension -> writeProvider(extension.provider());
-                default -> writeTagged(value, actions, context);
+                default -> writeTagged(value, actions);
             })
             .registerDeserializer(Button.class, (node, type, context) -> node.asMapping().contains("preset")
                 ? context.deserialize(node, PresetButton.class) : context.deserialize(node, ActionButton.class))
-            .registerSerializer(Button.class, (value, type, context) -> VARIANTS.toYamlTree(value, value.getClass()))
+            .registerSerializer(Button.class, (value, type, context) ->
+                value == null ? new YamlNull() : VARIANTS.toYamlTree(value, value.getClass()))
             .registerDeserializer(TextValue.class, (node, type, context) -> node instanceof YamlScalar
                 ? new Literal(context.deserialize(node, String.class)) : context.deserialize(node, Reference.class))
             .registerSerializer(TextValue.class, (value, type, context) -> switch (value) {
+                case null -> new YamlNull();
                 case Literal literal -> new YamlScalar(literal.value());
                 case Reference reference -> VARIANTS.toYamlTree(reference, Reference.class);
             })
             .registerDeserializer(Provider.class, (node, type, context) -> readProvider(node, true))
-            .registerSerializer(Provider.class, (value, type, context) -> writeProvider(value))
+            .registerSerializer(Provider.class, (value, type, context) ->
+                value == null ? new YamlNull() : writeProvider(value))
             .registerDeserializer(Item.class, (node, type, context) -> {
                 node.asMapping();
                 return new Item(readProvider(node, true));
             })
-            .registerSerializer(Item.class, (value, type, context) -> writeProvider(value.provider()))
+            .registerSerializer(Item.class, (value, type, context) ->
+                value == null ? new YamlNull() : writeProvider(value.provider()))
             .registerDeserializer(Scalar.class, (node, type, context) -> new Scalar(node.asScalar().value()))
-            .registerSerializer(Scalar.class, (value, type, context) -> context.serialize(value.value(), value.value().getClass()))
+            .registerSerializer(Scalar.class, (value, type, context) ->
+                value == null ? new YamlNull() : context.serialize(value.value(), value.value().getClass()))
             .registerDeserializer(CanvasDefinition.Node.class, (node, type, context) -> node.asMapping().contains("children")
                 ? context.deserialize(node, CanvasDefinition.Group.class) : readWidget(node.asMapping(), context))
-            .registerSerializer(CanvasDefinition.Node.class, (value, type, context) -> value instanceof CanvasDefinition.Widget widget
-                ? writeWidget(widget) : VARIANTS.toYamlTree(value, value.getClass()))
-            .registerSerializer(CanvasLayout.class, (value, type, context) -> CanvasCodec.encode(value))
+            .registerSerializer(CanvasDefinition.Node.class, (value, type, context) -> switch (value) {
+                case null -> new YamlNull();
+                case CanvasDefinition.Widget widget -> writeWidget(widget);
+                case CanvasDefinition.Group group -> VARIANTS.toYamlTree(group, CanvasDefinition.Group.class);
+            })
+            .registerSerializer(CanvasLayout.class, (value, type, context) ->
+                value == null ? new YamlNull() : CanvasCodec.encode(value))
             .registerDeserializer(CanvasLayout.class, (node, type, context) -> {
                 var scene = node.asMapping().deepCopy();
                 var theme = scene.remove("theme");
-                return CanvasCompiler.compile(context.deserialize(scene, CanvasDefinition.class),
+                return CanvasCompiler.compile(Objects.requireNonNull(context.deserialize(scene, CanvasDefinition.class)),
                     theme == null ? "rpg" : theme.asScalar().asString());
             });
     }
@@ -118,7 +131,7 @@ public final class ViewelGaml {
     private static <T> TypeAdapter<T> tagged(Map<String, Class<? extends T>> types) {
         return new TypeAdapter<>() {
             @Override
-            public T read(YamlElement node, DeserializationContext context) {
+            public @Nullable T read(@NotNull YamlElement node, @NotNull DeserializationContext context) {
                 var fields = node.asMapping();
                 var tag = tag(fields);
                 var type = types.get(tag);
@@ -127,8 +140,8 @@ public final class ViewelGaml {
             }
 
             @Override
-            public YamlElement write(T value, SerializationContext context) {
-                return writeTagged(value, types, context);
+            public @NotNull YamlElement write(@Nullable T value, @NotNull SerializationContext context) {
+                return value == null ? new YamlNull() : writeTagged(value, types);
             }
         };
     }
@@ -139,7 +152,7 @@ public final class ViewelGaml {
         return context.deserialize(payload, type);
     }
 
-    private static <T> YamlElement writeTagged(T value, Map<String, Class<? extends T>> types, SerializationContext context) {
+    private static <T> YamlElement writeTagged(T value, Map<String, Class<? extends T>> types) {
         var tag = types.entrySet().stream().filter(entry -> entry.getValue() == value.getClass())
             .findFirst().orElseThrow().getKey();
         return withTag(VARIANTS.toYamlTree(value, value.getClass()).asMapping(), tag);
@@ -175,7 +188,7 @@ public final class ViewelGaml {
                 projection = context.deserialize(projectionFields, shape);
             }
         }
-        var geometry = context.<WidgetPlacement>deserialize(placement, WidgetPlacement.class);
+        var geometry = Objects.requireNonNull(context.<WidgetPlacement>deserialize(placement, WidgetPlacement.class));
         return new CanvasDefinition.Widget(geometry.id(), geometry.x(), geometry.y(), geometry.width(), geometry.height(),
             geometry.margin(), geometry.anchor(), geometry.visible(), geometry.align(), projection);
     }

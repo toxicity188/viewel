@@ -4,6 +4,7 @@ import io.github.toxicity188.gaml.GamlBuilder;
 import io.github.toxicity188.gaml.annotation.YamlNullable;
 import io.github.toxicity188.viewel.render.Presentation;
 import io.github.toxicity188.viewel.render.Renderer;
+import io.github.toxicity188.viewel.session.ViewSession;
 import io.github.toxicity188.viewel.view.ViewContent;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.ItemLore;
@@ -21,6 +22,7 @@ import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -179,7 +181,7 @@ record PaperContainer(
         }
 
         @Override
-        public Inventory getInventory() {
+        public @NotNull Inventory getInventory() {
             return inventory;
         }
 
@@ -239,7 +241,7 @@ record PaperContainer(
                 && event.getPlayer() == screen.displayed.player() && !screen.disposed) {
                 screen.disposed = true;
                 engine.session(screen.displayed.player()).filter(session -> session.id().equals(screen.displayed.sessionId()))
-                    .ifPresent(session -> session.close());
+                    .ifPresent(ViewSession::close);
             }
         }
     }

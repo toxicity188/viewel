@@ -18,6 +18,7 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
+import java.util.Objects;
 
 /** Exercises a tween, title changes, invalid frames and refresh during a deferred click. */
 record ContainerProbe(PaperViewel engine) implements Listener {
@@ -31,7 +32,7 @@ record ContainerProbe(PaperViewel engine) implements Listener {
             var frame = base.renderSampled(p, ctx);
             var step = ctx.get(STEP.name(), Integer.class);
             var body = new ArrayList<>(frame.body());
-            double gauge = ctx.get("animation." + GAUGE.name() + ".value", GAUGE.type());
+            double gauge = Objects.requireNonNull(ctx.get("animation." + GAUGE.name() + ".value", GAUGE.type()));
             body.set(3, new ViewContent.Text<>(Component.text("Gauge " + Math.round(gauge))));
             if (Boolean.FALSE.equals(ctx.get(ARMED.name()))) {
                 body.set(0, new ViewContent.Text<>(Component.text("Rejected candidate")));

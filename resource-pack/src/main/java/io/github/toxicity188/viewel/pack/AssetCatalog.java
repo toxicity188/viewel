@@ -144,8 +144,10 @@ public record AssetCatalog(
                     }
                     var params = reader.getDefaultReadParam();
                     params.setSourceRegion(region);
-                    int height = def.contains("height") ? def.get("height").asScalar().asInt() : region.height;
-                    int ascent = def.contains("ascent") ? def.get("ascent").asScalar().asInt() : Math.min(7, height);
+                    var heightField = def.get("height");
+                    var ascentField = def.get("ascent");
+                    int height = heightField == null ? region.height : heightField.asScalar().asInt();
+                    int ascent = ascentField == null ? Math.min(7, height) : ascentField.asScalar().asInt();
                     sprites.put(id, new BitmapFont.Sprite(Objects.requireNonNull(def.get("codepoint")).asScalar().asInt(), reader.read(0, params), height, ascent));
                 } finally {
                     reader.dispose();

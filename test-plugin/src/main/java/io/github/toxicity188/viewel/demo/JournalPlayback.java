@@ -48,7 +48,7 @@ final class JournalPlayback {
             ImageIO.write(tile, "PNG", bytes);
             entries.add(new PackEntry(path, bytes.toByteArray()));
             entries.add(new PackEntry(path + ".mcmeta", METADATA));
-            strip.append(Component.object(ObjectContents.sprite(Key.key("minecraft:gui"), Key.key("viewel", id))));
+            strip.append(Component.object(ObjectContents.sprite(Key.key("minecraft", "gui"), Key.key("viewel", id))));
         }
         symbols.put(name, strip.build());
     }

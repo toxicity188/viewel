@@ -19,6 +19,7 @@ class ContainerOptionsTest {
             int last = rows * 9 - 1;
             var source = "rows: " + rows + "\nslots: [{slot: " + last + ", body: 0}]";
             var options = gaml.fromYaml(new StringReader(source), PaperContainer.Options.class);
+            assertNotNull(options);
             assertEquals(rows, options.rows());
             assertEquals(List.of(new PaperContainer.Slot(last, 0, null, null)), options.slots());
             assertNull(options.background());

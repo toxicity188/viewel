@@ -170,7 +170,7 @@ final class JournalPack implements Listener, AutoCloseable {
         boolean fixture = !Bukkit.getOnlineMode() && plugin.getConfig().getBoolean("offline-portrait-fixture");
         if (skin != null || fixture) faces.computeIfAbsent(playerId, ignored -> {
             var result = new java.util.concurrent.CompletableFuture<Optional<RasterFont.Rendered>>();
-            Bukkit.getAsyncScheduler().runNow(plugin, task -> {
+            Bukkit.getAsyncScheduler().runNow(plugin, _ -> {
                 try {
                     Raster pixels;
                     if (skin != null) {

@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -56,7 +57,7 @@ class AnimationSessionTest {
             var engine = PaperViewel.builder(plugin, lexel, itemel)
                 .renderContext((_, c) -> c.toBuilder().put("host", 8.0).build())
                 .computed(new ComputedState.Value<>(new StateKey<>("destination", Double.class), List.of("host"),
-                    c -> (Double) c.get("host") * 2))
+                    c -> Objects.requireNonNull(c.get("host", Double.class)) * 2))
                 .computed(new ComputedState.Value<>(new StateKey<>("readout", Double.class), List.of("animation.fade.value"),
                     c -> c.get("animation.fade.value") instanceof Double value ? value : 0.0))
                 .computed(new ComputedState.Value<>(new StateKey<>("display", Double.class), List.of("readout"),
