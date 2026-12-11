@@ -68,3 +68,39 @@ a logical rectangle and final advance. Both `RasterFont.Rendered` and the Paper
 item icon implement it. Raster runs set their own font and pixel colors, disable
 text decorations and suppress inherited shadows to keep transparent cells and
 cursor positions intact. Parent interaction events may still apply.
+## Optional focus border shader
+
+For Minecraft 26.4, a consumer can opt into a GUI shader overlay when building a pack.
+
+```java
+var target = ResourcePack.Target.MC_26_4;
+var themed = pack.withHiddenFocusBorder(target);
+byte[] archive = themed.zip(target);
+```
+
+The original pack and its default ZIP stay unchanged. Other targets reject this option.
+The standalone archive declares `viewel_focus_104` for exactly `[104,0]`. Its only
+override is `assets/minecraft/shaders/core/gui.fsh` inside that directory. With
+`toMap()`, `entries()`, `directory()` or `writeTo(sink)`, the host owns the metadata.
+Append the following entry to the host's `overlays.entries` array and preserve existing entries.
+
+```json
+{"directory":"viewel_focus_104","min_format":[104,0],"max_format":[104,0]}
+```
+
+Use `themed.merged(existing, ResourcePack.Collision.FAIL)` to check host paths before
+export. An existing base or other overlay GUI vertex/fragment shader can change the
+interface or take precedence. Resolve such conflicts in the host pack or omit the
+feature. A streaming sink cannot inspect another pack installed on the client.
+
+The 26.4 fragment stage receives interpolated vertex color and a color modulator.
+It has no widget, focus or screen identifier. This variant discards only exactly
+opaque white vertex colors that remain opaque white after modulation, in addition
+to vanilla's zero-alpha discard. This removes focus feedback in other dialog text
+bodies and can hide matching untextured GUI decorations elsewhere. Keyboard users
+may need that focus indicator. Keep the option disabled when visible focus matters.
+The test plugin reads `hide-canvas-focus-border` from its config on pack reload.
+
+The optional-overlay design was informed by Chubbyduck1's MIT-licensed Canvas
+implementation. Viewel implements the 26.4 shader against the installed client
+interface. [Canvas reference implementation](https://github.com/Chubbyduck1/Canvas/tree/2fd2f0eeaf36d4103dea260d0bcf014b0e8c3d59/canvas-pack/src/main/java/me/chubbyduck/canvas/pack)

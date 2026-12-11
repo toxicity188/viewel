@@ -32,6 +32,10 @@ For raster changes, capture the profile and both states of the raster map on the
 
 ### Animation regressions
 
+For changes to the optional GUI shader, run the focus-border framebuffer comparison
+on 26.4. Compare the same edge before and after focus in both pack modes, including
+a native dialog, inventory and another screen. Restore the original local pack config.
+
 Exercise `AnimationPlaybackTest` with explicit ticks and `AnimationSessionTest` through PaperViewel.open with the scheduler and platform boundaries mocked. The packaged profile regression resolves the showcase Itemel definitions. Keep these checks separate from the loopback MCTest scenario, which measures actual dialog replacement, clicks and input preservation.
 
 The Canvas animation regression repeats Stop and checks for exactly one dialog response to the dismissing click, then uses Back.

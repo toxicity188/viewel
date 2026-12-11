@@ -24,7 +24,7 @@ public record PackEntry(
      * @since 1.0.0
      */
     public PackEntry {
-        if (!path.matches("assets/[a-z0-9_-]+/(font|textures)/[a-z0-9_./-]+")
+        if ((!FocusBorder.PATH.equals(path) && !path.matches("assets/[a-z0-9_-]+/(font|textures)/[a-z0-9_./-]+"))
             || path.contains("//") || Arrays.stream(path.split("/", -1)).anyMatch(s -> s.isEmpty() || s.equals(".") || s.equals(".."))) {
             throw new IllegalArgumentException("Invalid asset path: " + path);
         }

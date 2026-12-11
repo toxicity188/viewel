@@ -12,6 +12,31 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class TargetMetadataTest {
     @Test
+    void focusShaderRequiresOptInAndExactFormat() throws Exception {
+        var base = new ResourcePack(List.of());
+        var target = ResourcePack.Target.MC_26_4;
+        var enabled = base.withHiddenFocusBorder(target);
+        assertTrue(base.toMap().isEmpty());
+        assertEquals(List.of(FocusBorder.PATH), List.copyOf(enabled.toMap().keySet()));
+        assertThrows(IllegalArgumentException.class, () -> base.withHiddenFocusBorder(ResourcePack.Target.MC_26_3));
+        assertThrows(IllegalArgumentException.class, () -> enabled.zip(ResourcePack.Target.MC_26_3));
+        for (var path : List.of(FocusBorder.SHADER, "host/" + FocusBorder.SHADER, FocusBorder.PATH,
+            "assets/minecraft/shaders/core/gui.vsh", "host/assets/minecraft/shaders/core/gui.vsh")) {
+            assertThrows(IllegalArgumentException.class,
+                () -> enabled.merged(java.util.Map.of(path, new byte[0]), ResourcePack.Collision.FAIL));
+        }
+        assertArrayEquals(enabled.zip(target), enabled.zip(target));
+        try (var zip = new ZipInputStream(new ByteArrayInputStream(enabled.zip(target)))) {
+            assertEquals("pack.mcmeta", zip.getNextEntry().getName());
+            assertTrue(new String(zip.readAllBytes(), StandardCharsets.UTF_8).contains(
+                "\"overlays\":{\"entries\":[{\"directory\":\"viewel_focus_104\",\"min_format\":[104,0],\"max_format\":[104,0]}]}"));
+            assertEquals(FocusBorder.PATH, zip.getNextEntry().getName());
+            assertArrayEquals(enabled.toMap().get(FocusBorder.PATH), zip.readAllBytes());
+            assertNull(zip.getNextEntry());
+        }
+    }
+
+    @Test
     void exactReleaseFormatsAndLiteralDescription() throws Exception {
         var versions = List.of("1.21.6", "1.21.7", "1.21.8", "1.21.9", "1.21.10", "1.21.11",
             "26.1", "26.1.1", "26.1.2", "26.2", "26.3", "26.4");

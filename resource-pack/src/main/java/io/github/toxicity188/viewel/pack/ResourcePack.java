@@ -157,6 +157,22 @@ public final class ResourcePack {
     private final NavigableMap<String, PackEntry> files;
 
     /**
+     * Returns a new snapshot with an optional core GUI shader overlay. While applied, this
+     * also suppresses other opaque white primitives drawn with the same shader.
+     * Asset-only consumers must register the overlay in their own metadata.
+     *
+     * @param target exact client release
+     * @return an independent pack snapshot with the focus border overlay enabled
+     * @throws IllegalArgumentException for unsupported targets, duplicate entries or pack limits
+     */
+    public ResourcePack withHiddenFocusBorder(Target target) {
+        if (target != Target.MC_26_4) throw new IllegalArgumentException("Focus border shader requires Minecraft 26.4");
+        var entries = new ArrayList<>(files.values());
+        entries.add(FocusBorder.shader());
+        return new ResourcePack(entries);
+    }
+
+    /**
      * Creates a bounded pack snapshot from the given entries.
      *
      * @param entries assets to snapshot
@@ -225,6 +241,13 @@ public final class ResourcePack {
      */
     public @Unmodifiable Map<String, byte[]> merged(Map<String, byte[]> existing, Collision policy) {
         Objects.requireNonNull(policy);
+        if (files.containsKey(FocusBorder.PATH)) {
+            for (var path : existing.keySet()) {
+                if (FocusBorder.conflicts(path)) {
+                    throw new IllegalArgumentException("Conflicting GUI shader: " + path);
+                }
+            }
+        }
         var result = new TreeMap<String, byte[]>();
         existing.forEach((k, v) -> result.put(k, v.clone()));
         for (var e : files.values()) {
@@ -294,7 +317,12 @@ public final class ResourcePack {
                 escaped.append(c);
             }
         }
-        String meta = "{\"pack\":{\"description\":\"" + escaped + "\"," + format + "}}";
+        String overlay = "";
+        if (files.containsKey(FocusBorder.PATH)) {
+            if (target != Target.MC_26_4) throw new IllegalArgumentException("Focus border shader requires Minecraft 26.4");
+            overlay = ",\"overlays\":{\"entries\":[{\"directory\":\"" + FocusBorder.DIRECTORY + "\"," + format + "}]}";
+        }
+        String meta = "{\"pack\":{\"description\":\"" + escaped + "\"," + format + "}" + overlay + "}";
         try (var zip = new ZipOutputStream(out)) {
             write(zip, "pack.mcmeta", meta.getBytes(StandardCharsets.UTF_8));
             for (var e : files.values()) {

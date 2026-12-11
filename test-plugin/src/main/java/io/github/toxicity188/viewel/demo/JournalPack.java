@@ -130,7 +130,9 @@ final class JournalPack implements Listener, AutoCloseable {
                 entries.add(new io.github.toxicity188.viewel.pack.PackEntry("assets/viewel/" + folder + name, source.readAllBytes()));
             }
         }
-        var bytes = new ResourcePack(entries).zip(target);
+        var pack = new ResourcePack(entries);
+        if (plugin.getConfig().getBoolean("hide-canvas-focus-border")) pack = pack.withHiddenFocusBorder(target);
+        var bytes = pack.zip(target);
         hash = ResourcePack.sha1(bytes);
         id = UUID.nameUUIDFromBytes(hash.getBytes(StandardCharsets.US_ASCII));
         var directory = Files.createDirectories(plugin.getDataFolder().toPath());

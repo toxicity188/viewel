@@ -194,6 +194,7 @@ public final class ViewelTest extends JavaPlugin implements Listener {
             if (args.length == 1 && args[0].equals("pack-reload")) {
                 JournalPack candidate = null;
                 try {
+                    reloadConfig();
                     candidate = new JournalPack(this);
                     synchronized (this) {
                         engine.reload(definitions, candidate.style());
