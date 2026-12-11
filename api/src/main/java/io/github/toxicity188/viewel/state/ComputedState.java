@@ -3,9 +3,11 @@ package io.github.toxicity188.viewel.state;
 import io.github.toxicity188.lexel.context.Context;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
 
 /**
@@ -43,7 +45,7 @@ public final class ComputedState {
         }
     }
 
-    private final java.util.Set<String> dependentKeys;
+    private final Set<String> dependentKeys;
     private final List<Value<?>> before;
     private final List<Value<?>> after;
 
@@ -51,12 +53,13 @@ public final class ComputedState {
      * Orders computations by their declared dependencies.
      *
      * @param values declarations to snapshot and order
-     * @throws IllegalArgumentException if keys repeat or dependencies form a cycle
+     * @throws IllegalArgumentException if keys repeat, use the reserved animation prefix or form a dependency cycle
      * @since 1.0.0
      */
     public ComputedState(List<Value<?>> values) {
         var pending = new LinkedHashMap<String, Value<?>>();
         for (var value : values) {
+            if (value.key.name().startsWith("animation.")) throw new IllegalArgumentException("Reserved computed key: " + value.key.name());
             if (pending.putIfAbsent(value.key.name(), value) != null) {
                 throw new IllegalArgumentException("Duplicate computed key: " + value.key.name());
             }
@@ -69,11 +72,10 @@ public final class ComputedState {
             pending.remove(next.key.name());
             sorted.add(next);
         }
-        var delayed = new java.util.HashSet<String>();
+        var delayed = new HashSet<String>();
         var early = new ArrayList<Value<?>>();
         var late = new ArrayList<Value<?>>();
         for (var value : sorted) {
-            if (value.key.name().startsWith("animation.")) throw new IllegalArgumentException("Reserved computed key: " + value.key.name());
             if (value.dependencies.stream().anyMatch(key -> delayed.contains(key) || key.startsWith("animation.") && !key.equals("animation.elapsed"))) {
                 delayed.add(value.key.name());
                 late.add(value);
@@ -81,7 +83,7 @@ public final class ComputedState {
         }
         before = List.copyOf(early);
         after = List.copyOf(late);
-        dependentKeys = java.util.Set.copyOf(delayed);
+        dependentKeys = Set.copyOf(delayed);
     }
 
     /**
@@ -98,7 +100,7 @@ public final class ComputedState {
     /** Identifies computations evaluated after animations.
      * @return immutable dependency boundary for validating animation sources
      */
-    public java.util.Set<String> animationDependentKeys() {
+    public Set<String> animationDependentKeys() {
         return dependentKeys;
     }
 

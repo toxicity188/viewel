@@ -1,6 +1,6 @@
 # Viewel test-plugin instructions
 
-Read the [root instructions](../AGENTS.md) first. This non-published module exercises the public library APIs. See [Paper section 24](../paper/AGENTS.md) for the approved Stage 2 demo migration and [verification](../verification/AGENTS.md) for the test matrix and client workflow.
+Read the [root instructions](../AGENTS.md) first. This non-published module exercises the public library APIs. See [Paper section 24](../paper/AGENTS.md) for the embedded Anvil renderer and [verification](../verification/AGENTS.md) for the test matrix and client workflow.
 
 ## 12. Test plugin and verification
 
@@ -31,7 +31,7 @@ Create original reusable pixel-style RPG PNG assets: ornamental panel frame, bac
 
 The container profile pushes `rename-anvil` through the Paper anvil provider. The Canvas profile pushes `rename` and stays in a dialog. Reuse providers, state initialization and callbacks on both routes. The journal supplies a revision-scoped title ornament. Keep adapter imports and relocation out of this module.
 
-Use `/vieweltest container-probe` for owned-renderer regression checks. Its external wrapper replays a submission and its click listener forces a refresh in the interval before dispatch. Keep those test hooks on the probe route.
+Use `/vieweltest container-probe` for owned-renderer regression checks. Its external wrapper replays a submission, shows a typed tween in an existing slot and requests a refresh between the click event and dispatch. Keep those test hooks on the probe route.
 
 Keep standard skin download limits and asynchronous caching in the journal. Use Raster for face pixels and exercise dynamic map overlays through the raster Canvas view, its session-local marker state and guarded action.
 

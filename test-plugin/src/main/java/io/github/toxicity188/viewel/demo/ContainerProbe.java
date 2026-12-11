@@ -1,6 +1,9 @@
 package io.github.toxicity188.viewel.demo;
 
 import io.github.toxicity188.lexel.context.Context;
+import io.github.toxicity188.viewel.animation.AnimationKey;
+import io.github.toxicity188.viewel.animation.AnimationTemplate;
+import io.github.toxicity188.viewel.animation.Timeline;
 import io.github.toxicity188.viewel.paper.PaperViewel;
 import io.github.toxicity188.viewel.render.Renderer;
 import io.github.toxicity188.viewel.state.StateKey;
@@ -16,25 +19,32 @@ import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
 
-/** Exercises title changes, invalid frames and a refresh between click and deferred dispatch. */
+/** Exercises a tween, title changes, invalid frames and refresh during a deferred click. */
 record ContainerProbe(PaperViewel engine) implements Listener {
     private static final StateKey<Boolean> ARMED = new StateKey<>("containerProbe", Boolean.class);
     private static final StateKey<Integer> STEP = new StateKey<>("refreshProbe", Integer.class);
+    private static final AnimationKey<Double> GAUGE = new AnimationKey<>("probeGauge", Double.class);
 
     static void open(PaperViewel engine, Player player, Context initial) {
         var base = engine.registry().get("container");
         ViewTemplate<Player, ItemStack> probe = (p, ctx) -> {
-            var frame = base.render(p, ctx);
+            var frame = base.renderSampled(p, ctx);
             var step = ctx.get(STEP.name(), Integer.class);
             var body = new ArrayList<>(frame.body());
+            double gauge = ctx.get("animation." + GAUGE.name() + ".value", GAUGE.type());
+            body.set(3, new ViewContent.Text<>(Component.text("Gauge " + Math.round(gauge))));
             if (Boolean.FALSE.equals(ctx.get(ARMED.name()))) {
                 body.set(0, new ViewContent.Text<>(Component.text("Rejected candidate")));
                 body.removeLast();
             }
             return new ViewContent<>(Component.text("Probe " + step), body, frame.buttons(), frame.inputs(), frame.layout());
         };
-        var session = engine.open(player, probe.withPresentation(base.presentation(), new Wrapper(base.renderer().orElseThrow())),
-            initial.toBuilder().put(STEP.name(), 0).build());
+        var tween = AnimationTemplate.tween(0.0, 100.0, 60, AnimationTemplate.Easing.LINEAR,
+            (from, to, progress) -> Timeline.interpolate(from, to, progress, false));
+        var template = probe.withAnimations(base.animations())
+            .withAnimation(GAUGE, tween)
+            .withPresentation(base.presentation(), new Wrapper(base.renderer().orElseThrow()));
+        var session = engine.open(player, template, initial.toBuilder().put(STEP.name(), 0).build());
         session.locals().set(ARMED, true);
     }
 
@@ -79,7 +89,7 @@ record ContainerProbe(PaperViewel engine) implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void clicked(InventoryClickEvent event) {
         if (!(event.getWhoClicked() instanceof Player player)) return;
-        engine.session(player).filter(session -> session.locals().get(ARMED).orElse(false)).ifPresent(session -> {
+        engine.session(player).filter(session -> !session.isSuspended() && session.locals().get(ARMED).orElse(false)).ifPresent(session -> {
             if (event.getRawSlot() == 4) {
                 // A later out-of-range slot must leave the original head and action map installed.
                 session.locals().set(ARMED, false);

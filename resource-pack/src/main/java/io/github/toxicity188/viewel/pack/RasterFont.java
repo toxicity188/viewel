@@ -2,6 +2,7 @@ package io.github.toxicity188.viewel.pack;
 
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.ShadowColor;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 
@@ -75,8 +76,14 @@ public final class RasterFont {
      * @param width reserved width in logical pixels
      * @param height reserved height in logical pixels
      * @param advance final horizontal cursor displacement
+     * @since 1.0.0
      */
-    public record Rendered(Component component, int width, int height, int advance) implements MeasuredComponent {}
+    public record Rendered(
+        Component component,
+        int width,
+        int height,
+        int advance
+    ) implements MeasuredComponent {}
 
     /**
      * Paints from the top left and leaves the cursor at the right edge even for an empty
@@ -94,7 +101,7 @@ public final class RasterFont {
             .decoration(TextDecoration.UNDERLINED, false)
             .decoration(TextDecoration.STRIKETHROUGH, false)
             .decoration(TextDecoration.OBFUSCATED, false)
-            .shadowColor(net.kyori.adventure.text.format.ShadowColor.none());
+            .shadowColor(ShadowColor.none());
         int cursor = 0;
         for (int y = 0; y < raster.height(); y++) {
             int x = 0;

@@ -30,7 +30,11 @@ dependencies {
     compileOnly(if (providers.gradleProperty("mctest26_3").isPresent) libs.clientTestPaper else libs.paper)
 }
 
-// Keep the Java component and its metadata while embedding only the relocated adapter.
+shadow {
+    addShadowVariantIntoJavaComponent = false
+}
+
+// Keep the Java component and its metadata while embedding only the relocated adapters.
 tasks.shadowJar {
     configurations = listOf(embedded)
     archiveClassifier.set("adapter")

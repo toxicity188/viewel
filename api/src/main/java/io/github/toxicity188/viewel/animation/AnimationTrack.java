@@ -10,6 +10,7 @@ import java.util.function.Supplier;
  * A typed render binding which creates independent playback for each owner.
  * @param <P> player type
  * @param <T> resolved value type
+ * @since 1.0.0
  */
 public final class AnimationTrack<P, T> {
     interface Instance<P, T> {
@@ -45,6 +46,7 @@ public final class AnimationTrack<P, T> {
      * @param <P> player type
      * @param <T> value type
      * @return typed binding
+     * @since 1.0.0
      */
     public static <P, T> AnimationTrack<P, T> of(AnimationTemplate<T> template) {
         return bind(template, (value, player, context) -> value);
@@ -56,6 +58,7 @@ public final class AnimationTrack<P, T> {
      * @param <P> player type
      * @param <T> result type
      * @return typed binding
+     * @since 1.0.0
      */
     public static <P, T> AnimationTrack<P, T> providers(AnimationTemplate<BiFunction<P, Context, T>> template) {
         return bind(template, BiFunction::apply);
@@ -69,10 +72,12 @@ public final class AnimationTrack<P, T> {
         return new AnimationTrack<>(template.scope(), false, () -> new Instance<>() {
             final AnimationPlayback<S> playback = template.playback();
 
+            @Override
             public AnimationPlayback.Sample<T> sample(P player, Context context, long tick) {
                 return playback.sample(tick).map(source -> Objects.requireNonNull(resolver.apply(source, player, context)));
             }
 
+            @Override
             public boolean control(AnimationPlayback.Operation operation, long tick, long target) {
                 return playback.control(operation, tick, target);
             }
@@ -87,6 +92,8 @@ public final class AnimationTrack<P, T> {
      * @param <P> player type
      * @param <T> value type
      * @return per-owner reactive tween
+     * @throws IllegalArgumentException if the template is a keyframe track
+     * @since 1.0.0
      */
     public static <P, T> AnimationTrack<P, T> following(AnimationTemplate<T> template, BiFunction<P, Context, T> target) {
         if (template.tweenTicks() == 0) throw new IllegalArgumentException("Expected a tween");
@@ -94,11 +101,13 @@ public final class AnimationTrack<P, T> {
         return new AnimationTrack<>(template.scope(), true, () -> new Instance<>() {
             final AnimationPlayback<T> playback = template.playback();
 
+            @Override
             public AnimationPlayback.Sample<T> sample(P player, Context context, long tick) {
                 playback.retarget(Objects.requireNonNull(target.apply(player, context)), tick);
                 return playback.sample(tick);
             }
 
+            @Override
             public boolean control(AnimationPlayback.Operation operation, long tick, long targetTick) {
                 return playback.control(operation, tick, targetTick);
             }

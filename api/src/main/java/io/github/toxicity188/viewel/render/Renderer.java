@@ -148,9 +148,9 @@ public interface Renderer<P, I> {
          * Captures one display request and snapshots its input drafts.
          *
          * @param player    session owner
-         * @param revision  callback generation or resource-pack revision
+         * @param revision  callback generation
          * @param content   logical content evaluated for this presentation
-         * @param pack      compiled asset-only resource pack
+         * @param pack      current pack revision and readiness
          * @param sessionId owner session identifier
          * @param displayed displayed context snapshot
          * @param drafts    last accepted field values in the frame

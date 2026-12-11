@@ -50,7 +50,7 @@ For item slots, `PaperCanvas.SizedIcons` accepts any measured result, including
 `RasterFont.Rendered`; the earlier `MeasuredIcons` and `Icon` APIs remain usable.
 The slot checks the reported width, height and advance and reserves space for
 the count. It can request one smaller height and checks the returned metrics
-again. An unsupported size leaves the slot and count empty. Measurements must
+again. The count begins at or beyond the visible ink edge. An unsupported size leaves the slot and count empty. Measurements must
 describe the entire drawing. Canvas requires a nonnegative advance and permits
 one trailing cursor pixel beyond the box when there is no suffix, to account
 for a bitmap glyph's unpainted spacing. Legacy unmeasured resolvers still use

@@ -5,6 +5,7 @@ import io.github.toxicity188.itemel.paper.PaperItemel;
 import io.github.toxicity188.lexel.Lexel;
 import io.github.toxicity188.lexel.context.Context;
 import io.github.toxicity188.viewel.animation.AnimationPlayback;
+import io.github.toxicity188.viewel.animation.Timeline;
 import io.github.toxicity188.viewel.action.ActionContext;
 import io.github.toxicity188.viewel.action.ViewAction;
 import io.github.toxicity188.viewel.definition.ViewBundle;
@@ -94,8 +95,12 @@ public final class ViewelTest extends JavaPlugin implements Listener {
                     String.format(Locale.ROOT, "%.3f", c.get(stat.key().name(), Double.class)));
             })
             .textProvider("demo:progress", _ -> (p, c) -> {
-                double progress = Objects.requireNonNullElse(c.get("animation.showcase.progress", Double.class), 0.0) * 100;
-                return Component.text(local(p, "Progress", "진행률") + "   " + Math.round(progress) + "%");
+                var progress = c.get("animation.showcase.progress", Double.class);
+                if (progress == null) {
+                    long tick = Objects.requireNonNullElse(c.get("animation.elapsed", Long.class), 0L);
+                    progress = Timeline.interpolate(0, 1, Math.min(tick, 159) / 159.0, true);
+                }
+                return Component.text(local(p, "Progress", "진행률") + "   " + Math.round(progress * 100) + "%");
             })
             .textProvider("demo:frame", _ -> (p, c) -> Component.text(local(p, "Frame ", "프레임 ") +
                 c.get("frameNumber") + " / 8 · " + c.get("animation.showcase.position") + " ticks"))

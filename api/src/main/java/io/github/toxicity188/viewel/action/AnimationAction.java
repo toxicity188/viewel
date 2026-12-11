@@ -12,9 +12,22 @@ import java.util.Objects;
  * @param operation requested transition
  * @param target seek offset, zero for other commands
  * @param <P> player type
+ * @since 1.0.0
  */
-public record AnimationAction<P>(String id, AnimationPlayback.Operation operation, long target) implements ViewAction<P> {
-    /** Checks the control arguments. */
+public record AnimationAction<P>(
+    String id,
+    AnimationPlayback.Operation operation,
+    long target
+) implements ViewAction<P> {
+    /**
+     * Creates a control for a declared animation name.
+     *
+     * @param id animation identifier
+     * @param operation requested transition
+     * @param target seek offset, zero for other commands
+     * @throws IllegalArgumentException if the offset is negative or nonzero for a non-seek operation
+     * @since 1.0.0
+     */
     public AnimationAction {
         Objects.requireNonNull(id);
         Objects.requireNonNull(operation);

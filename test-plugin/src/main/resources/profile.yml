@@ -130,7 +130,6 @@ views:
       - {"type":"text","text":{"type":"demo:attribute","key":"movement"}}
       - {"type":"text","text":{"type":"demo:attribute","key":"health"}}
       - {"type":"text","text":{"value":"Equipment changes: [context:changesLabel]","lang":{"ko":{"value":"장비 변경 횟수: [context:changesLabel]"}}}}
-      - {type: track, id: showcase, kind: number, frames: [0], ticks-per-frame: 160, repetitions: 1, loop: true, easing: smoothstep}
       - {"type":"text","text":{"type":"demo:progress"}}
     buttons:
       - {"label":{"value":"Equipment","lang":{"ko":{"value":"장비"}}},"action":{"type":"push","target":"equipment","context":{"origin":"stats"}}}

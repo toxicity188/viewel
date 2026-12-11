@@ -1,5 +1,10 @@
 /**
  * Typed keyframe and tween templates, extensible easing, frame- or session-owned playback,
  * and render bindings that publish one sample per track.
+ *
+ * <p>Templates can be shared. Access a session's mutable playback on its owner thread.
+ * Player-specific bindings use the same pre-animation context snapshot for all tracks.</p>
+ *
+ * @since 1.0.0
  */
 package io.github.toxicity188.viewel.animation;

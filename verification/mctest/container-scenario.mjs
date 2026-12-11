@@ -26,7 +26,9 @@ const click = (index, clickType = "PICKUP", button = 0) => read("mc_click_slot",
 const snap = () => read("mc_snapshot");
 const session = async () => (await command("vieweltest debug")).output[0]?.text.split(" ")[0];
 const inventory = async () => (await command("data get entity @s Inventory")).output.at(-1).text;
-const item = (snapshot, index) => snapshot.container.slots.find(slot => slot.index === index)?.item;
+const slot = (snapshot, index) => snapshot.container.slots.find(slot => slot.index === index);
+const item = (snapshot, index) => slot(snapshot, index)?.item;
+const gauge = snapshot => Number(JSON.stringify(slot(snapshot, 12)?.stack?.components ?? {}).match(/Gauge (\d+)/)?.[1]);
 
 async function until(test) {
     for (let attempt = 0; attempt < 40; attempt++) {
@@ -102,6 +104,10 @@ try {
     assert.equal(await inventory(), original);
     await command("vieweltest container-probe");
     const probe = await until(s => s.screen?.title.endsWith("Probe 0"));
+    const intermediate = await until(s => gauge(s) > 0 && gauge(s) < 100);
+    assert.equal(intermediate.container.containerId, probe.container.containerId);
+    const completed = await until(s => gauge(s) === 100);
+    assert.equal(completed.container.containerId, probe.container.containerId);
     const probeOwner = await session();
     await command("vieweltest burst");
     const renamed = await until(s => s.screen?.title.endsWith("Probe 8"));
@@ -129,7 +135,7 @@ try {
     await click(26); // One Back must return to the probe even when its old submission is replayed.
     await until(s => s.screen?.title.endsWith("Probe 99"));
     await read("mc_key", {key: "escape"});
-    console.log("PASS title replacement, stable title, atomic invalid frame, previous action mapping and deferred click");
+    console.log("PASS tween midpoint and endpoint in the same menu, title replacement, atomic invalid frame and deferred click");
     console.log("PASS container animation, stable menu ID, equipment updates, slot protection, navigation, replacement and Escape");
 } finally {
     await client.close();

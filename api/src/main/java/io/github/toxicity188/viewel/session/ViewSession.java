@@ -178,6 +178,8 @@ public interface ViewSession<P> extends AutoCloseable {
      * Samples a named animation from the active frame on the owner thread.
      * @param id declared track ID
      * @return resolved value and timing, or empty when absent
+     * @throws IllegalStateException if an owner-thread session is inactive, suspended or accessed from another thread
+     * @since 1.0.0
      */
     default Optional<AnimationPlayback.Sample<?>> animation(String id) {
         return Optional.empty();
@@ -188,16 +190,21 @@ public interface ViewSession<P> extends AutoCloseable {
      * @param key typed animation identifier
      * @param <T> expected value type
      * @return current sample when declared
+     * @throws ClassCastException if the resolved value is incompatible with the key's reference type
+     * @throws IllegalStateException if an owner-thread session is inactive, suspended or accessed from another thread
+     * @since 1.0.0
      */
     default <T> Optional<AnimationPlayback.Sample<T>> animation(AnimationKey<T> key) {
         return animation(key.name()).map(sample -> sample.map(key.type()::cast));
     }
 
     /**
-     * Controls the active instance using its typed registration key.
+     * Controls the active instance identified by the key's name on the owner thread.
      * @param key animation identifier
      * @param operation transition
      * @param target seek offset
+     * @see #animation(String, AnimationPlayback.Operation, long)
+     * @since 1.0.0
      */
     default void animation(AnimationKey<?> key, AnimationPlayback.Operation operation, long target) {
         animation(key.name(), operation, target);
@@ -209,6 +216,9 @@ public interface ViewSession<P> extends AutoCloseable {
      * @param operation requested transition
      * @param target absolute seek offset
      * @throws UnsupportedOperationException if this session has no playback support
+     * @throws IllegalArgumentException if the track ID is unknown or the seek offset is negative
+     * @throws IllegalStateException if an owner-thread session is inactive, suspended or accessed from another thread
+     * @since 1.0.0
      */
     default void animation(String id, AnimationPlayback.Operation operation, long target) {
         throw new UnsupportedOperationException("Session does not support animation");

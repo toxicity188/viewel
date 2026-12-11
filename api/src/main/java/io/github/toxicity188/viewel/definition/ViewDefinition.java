@@ -227,7 +227,7 @@ public record ViewDefinition(
      * @param loop repeat cycles indefinitely
      * @param autoStart null or true to start on entry
      * @param scope frame (default) or session
-     * @param easing registered progress curve
+     * @param easing registered progress curve, or null for linear
      */
     public record Track(
         String id,
@@ -236,7 +236,7 @@ public record ViewDefinition(
         @SerializedName("ticks-per-frame") int ticksPerFrame,
         int repetitions,
         boolean loop,
-        String easing,
+        @YamlNullable @Nullable String easing,
         @SerializedName("auto-start") @YamlNullable @Nullable Boolean autoStart,
         @YamlNullable @Nullable String scope
     ) implements Body {
@@ -247,9 +247,17 @@ public record ViewDefinition(
          * @param ticksPerFrame frame duration
          * @param repetitions pass count
          * @param loop repeat indefinitely
-         * @param easing curve name
+         * @param easing curve name, or null for linear
          */
-        public Track(String id, String kind, List<Provider> frames, int ticksPerFrame, int repetitions, boolean loop, String easing) {
+        public Track(
+            String id,
+            String kind,
+            List<Provider> frames,
+            int ticksPerFrame,
+            int repetitions,
+            boolean loop,
+            @Nullable String easing
+        ) {
             this(id, kind, frames, ticksPerFrame, repetitions, loop, easing, null, null);
         }
 

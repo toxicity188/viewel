@@ -32,6 +32,7 @@ import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 import java.util.function.BiFunction;
@@ -374,14 +375,14 @@ public final class ViewCompiler<P, I> {
         return n.doubleValue();
     }
 
-    private AnimationTemplate.Easing easing(String id) {
+    private AnimationTemplate.Easing easing(@Nullable String id) {
         var name = Objects.requireNonNullElse(id, "linear");
-        var easing = easings.get(name.contains(":") ? name : name.toLowerCase(java.util.Locale.ROOT));
+        var easing = easings.get(name.contains(":") ? name : name.toLowerCase(Locale.ROOT));
         if (easing == null) throw new IllegalArgumentException("Unknown easing: " + id);
         return easing;
     }
 
-    private <T> AnimationTemplate<T> template(Track track, List<T> frames, AnimationTemplate.Interpolation<T> interpolation) {
+    private <T> AnimationTemplate<T> template(Track track, List<T> frames, @Nullable AnimationTemplate.Interpolation<T> interpolation) {
         return new AnimationTemplate<>(new Timeline<>(frames, track.ticksPerFrame(), track.repetitions()),
             track.loop(), easing(track.easing()), interpolation).withLifecycle(!Boolean.FALSE.equals(track.autoStart()),
                 enumValue(AnimationTemplate.Scope.class, Objects.requireNonNullElse(track.scope(), "frame")));

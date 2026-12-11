@@ -18,4 +18,11 @@ class CanvasBoundsTest {
         assertNotNull(fitted);
         assertEquals(9, fitted.advance());
     }
+
+    @Test
+    void itemCountReservesSpaceAfterTheIconInk() {
+        var shortAdvance = new PaperCanvas.Icon(Component.empty(), 12, 8, 8);
+        assertNull(PaperCanvas.fitIcon(height -> shortAdvance, 15, 8, 4));
+        assertSame(shortAdvance, PaperCanvas.fitIcon(height -> shortAdvance, 16, 8, 4));
+    }
 }

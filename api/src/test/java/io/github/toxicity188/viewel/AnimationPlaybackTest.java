@@ -31,6 +31,11 @@ class AnimationPlaybackTest {
     private record Point(double x) {}
 
     @Test
+    void typedKeysRequireAReferenceTypeForCheckedLookups() {
+        assertThrows(IllegalArgumentException.class, () -> new AnimationKey<>("count", int.class));
+    }
+
+    @Test
     void typedTweenRetargetsAtTheCurrentValueAndKeepsPausedTime() {
         var key = new AnimationKey<>("point", Point.class);
         var template = AnimationTemplate.tween(new Point(0), new Point(100), 10, t -> t * t,
@@ -152,7 +157,7 @@ class AnimationPlaybackTest {
               elements:
                 - {type: image, sprite: '@animation:icon'}
             body:
-              - {type: track, id: meter, kind: number, frames: [0, 100], ticks-per-frame: 4, repetitions: 1, loop: false, easing: linear}
+              - {type: track, id: meter, kind: number, frames: [0, 100], ticks-per-frame: 4, repetitions: 1, loop: false}
               - {type: track, id: icon, kind: sprite, frames: [a, b], ticks-per-frame: 2, repetitions: 1, loop: true, easing: linear}
               - {type: track, id: label, kind: text, frames: ['First', 'Second'], ticks-per-frame: 2, repetitions: 1, loop: true, easing: linear}
             buttons:

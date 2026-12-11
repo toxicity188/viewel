@@ -1,8 +1,11 @@
 package io.github.toxicity188.viewel.animation;
 
+import java.util.function.Function;
+
 /**
  * Owner-thread playback on a caller-supplied, nondecreasing frame clock. No tasks or platform references.
  * @param <T> shared frame value type
+ * @since 1.0.0
  */
 public final class AnimationPlayback<T> {
     /** Observable lifecycle. Completion and explicit stop both hold the last frame. */
@@ -44,14 +47,24 @@ public final class AnimationPlayback<T> {
      * @param progress eased cycle progress from zero through one
      * @param state playback lifecycle
      * @param <T> frame value type
+     * @since 1.0.0
      */
-    public record Sample<T>(T value, int frame, long elapsed, long position, double progress, State state) {
-        /** Maps the sampled value and retains timing.
+    public record Sample<T>(
+        T value,
+        int frame,
+        long elapsed,
+        long position,
+        double progress,
+        State state
+    ) {
+        /**
+         * Maps the sampled value and retains timing.
          * @param mapper value conversion
          * @param <U> result type
          * @return converted sample
+         * @since 1.0.0
          */
-        public <U> Sample<U> map(java.util.function.Function<? super T, U> mapper) {
+        public <U> Sample<U> map(Function<? super T, U> mapper) {
             return new Sample<>(mapper.apply(value), frame, elapsed, position, progress, state);
         }
     }
@@ -70,6 +83,8 @@ public final class AnimationPlayback<T> {
      * Evaluates timing without changing playback or scheduling work.
      * @param tick nonnegative current frame clock
      * @return a snapshot for this tick
+     * @throws IllegalArgumentException if the clock is before the last control or the easing returns invalid progress
+     * @since 1.0.0
      */
     public Sample<T> sample(long tick) {
         if (tick < anchor) throw new IllegalArgumentException("Frame clock moved backwards");
@@ -117,6 +132,8 @@ public final class AnimationPlayback<T> {
      * @param target new destination
      * @param tick current clock
      * @return whether the destination changed
+     * @throws IllegalStateException if this playback is a keyframe track
+     * @since 1.0.0
      */
     public boolean retarget(T target, long tick) {
         if (template.tweenTicks() == 0) throw new IllegalStateException("Retarget requires a tween");
@@ -140,6 +157,8 @@ public final class AnimationPlayback<T> {
      * @param tick current frame clock
      * @param target nonnegative absolute elapsed ticks for seek, ignored by other operations
      * @return whether playback timing or state changed
+     * @throws IllegalArgumentException if the clock, easing or seek offset is invalid
+     * @since 1.0.0
      */
     public boolean control(Operation operation, long tick, long target) {
         var current = sample(tick);

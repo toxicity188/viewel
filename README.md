@@ -1,10 +1,10 @@
 # Viewel
 
-Viewel compiles reusable views and presents them as Paper dialogs. Views can opt into a resource-pack canvas with a native fallback. Both renderers share the same session, state, actions and input handling.
+Viewel compiles reusable views for Paper. Native dialogs are the default. Views can select a resource-pack Canvas, a read-only chest or an Anvil editor. All presentations use the same session, actions, input validation and animation controls.
 
-The optional `io.github.toxicity188.viewel:viewel-resource-pack:1.0.0` module compiles PNG regions into bitmap fonts and exports deterministic packs. See [resource packs](docs/resource-pack.md), [canvas layouts](docs/canvas.md), [external pack merging](docs/pack-integration.md) and [real-client verification](docs/client-testing.md). The [reference plugin](test-plugin/src/main/resources/profile.yml) provides seven routes in English and Korean.
+The standalone `io.github.toxicity188.viewel:viewel-resource-pack:1.0.0` compiler exports deterministic packs with bitmap fonts and reusable row glyphs for dynamic rasters. The Paper artifact exposes its measured component API. See [resource packs](docs/resource-pack.md), [canvas layouts](docs/canvas.md), [external pack merging](docs/pack-integration.md) and [real-client verification](docs/client-testing.md). The [reference plugin](test-plugin/src/main/resources/profile.yml) includes the journal, chest and raster-map views in English and Korean.
 
-Use Gradle coordinates `io.github.toxicity188.viewel:viewel-paper:1.0.0` and compile against the host Paper API. Supply the runtime libraries through your plugin class loader. The build targets JDK 25 and Paper 26.4 build 56 alpha. API classes target Java 21. Older hosts have not been validated.
+Use Gradle coordinates `io.github.toxicity188.viewel:viewel-paper:1.0.0` and compile against the host Paper API. Supply the runtime libraries through your plugin class loader. The build uses JDK 25 and compiles against Paper 26.4 build 56 alpha. The main client fixture uses Paper 26.4 build 58. API classes target Java 21. See the client testing matrix for older hosts.
 
 ```java
 var profile = new ViewBuilder<Player, ItemStack>(lexel.parse("Profile"))
@@ -34,7 +34,7 @@ Register definition adapters with `ViewelGaml.registerDefinitions(new GamlBuilde
 
 ## Presentation and verification
 
-State edits and explicit invalidation coalesce for logical evaluation every five ticks. Only navigation and explicit refresh send a dialog. A displayed callback is single-use and checks player identity, active session and revision. A validated text submission remains in the current frame. Never interpolate submitted data into commands or markup.
+A single owner-thread timer coalesces state invalidations and advances named playback. A verified chest can refresh changed slots while keeping the same menu. Dialogs receive a full presentation on navigation, accepted interactions that request it or explicit refresh. A displayed callback is single-use and checks player identity, active session and revision. A validated text submission remains in the current frame. Never interpolate submitted data into commands or markup.
 
 The native API provides full dialog presentation. The 26.3 MCTest client verified Escape, inventory preservation, input editing and explicit-action animation frames. See [client testing](docs/client-testing.md) for results and limits. Logical close retires callbacks. Closing an inventory-backed presentation checks the current top inventory first. The Paper module embeds the optional anvil renderer. Select it with `renderer: anvil`. See [Anvil configuration and lifecycle](docs/anvil.md). See the [measured journal comparison](docs/design-comparison/README.md).
 
@@ -48,4 +48,4 @@ Native navigation and a pack-backed Canvas profile-to-stats click were exercised
 
 ### Profile renderers
 
-Use `/vieweltest profile` for the RPG journal. Its Profile Editor combines a bitmap header with a native text field and Save/Cancel actions. Use `/vieweltest container` for a chest with live equipment and an animated item. Open Edit name to edit the same session in an anvil. See [Canvas forms](docs/canvas.md#forms) and [chest slot configuration](docs/container.md).
+Use `/vieweltest profile` for the RPG journal. Its Profile Editor combines a bitmap header with a native text field and Save/Cancel actions. Use `/vieweltest container` for a chest with live equipment and an animated item. Open Edit name to edit the same session in an anvil. Use `/vieweltest raster` to move the map marker while keeping the same pack revision. See [Canvas forms and measured images](docs/canvas.md), [chest slot configuration](docs/container.md) and [playback in YAML and Java](docs/schema.md#named-animation-playback).

@@ -20,6 +20,6 @@ Items pass through the existing provider registry, including Itemel. The rendere
 
 Left and right clicks on mapped top slots invoke the existing action on the next owner-thread turn. The listener cancels movement throughout the open menu, including player-inventory clicks and drags. The current top holder and displayed request guard deferred callbacks. While a click awaits dispatch, the handle defers refresh and accepts one pending action. Slot-only updates validate all indices and lore types and prepare every stack before writing changed slots. The new action request takes effect after the writes succeed. A close event from the player or a foreign replacement retires the owning session. Navigation disposes the old handle before opening the next view.
 
-The reference profile uses an interval for animated items and an equipment watch on the equipment page. Run `/vieweltest container` to open it. The server offers the journal pack and can open the plain chest after a decline.
+The reference profile shares the Showcase Itemel keyframes and keeps an interval for live statistics. The equipment page refreshes on its equipment watch. Named tracks and tweens can update slots while the handle owns the menu. Run `/vieweltest container` to open it. The server offers the journal pack and can open the plain chest after a decline.
 
 [Container profile on the Korean 26.4 client](screenshots/container-profile-ko.jpg)

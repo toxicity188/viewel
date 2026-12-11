@@ -12,7 +12,9 @@ import io.github.toxicity188.viewel.action.ViewAction;
 import io.github.toxicity188.viewel.definition.ViewBundle;
 import io.github.toxicity188.viewel.definition.ViewelGaml;
 import io.github.toxicity188.viewel.internal.ViewCompiler;
+import io.github.toxicity188.viewel.render.Renderer;
 import io.github.toxicity188.viewel.view.ViewContent;
+import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
 import org.junit.jupiter.api.Test;
 
@@ -53,7 +55,8 @@ class ProfileBundleTest {
             var context = Context.builder().put("nickname", "Tester").put("account", "Tester").put("changesLabel", "0")
                 .put("names", List.of("One", "Two")).build();
             var views = new ViewCompiler<>(lexel, texts, Map.of(), items, UnaryOperator.identity(),
-                Map.of("container", _ -> _ -> io.github.toxicity188.viewel.render.Renderer.Handle.NONE, "anvil", _ -> _ -> io.github.toxicity188.viewel.render.Renderer.Handle.NONE), callbacks, ignored -> net.kyori.adventure.audience.Audience.empty()).compile(bundle);
+                Map.of("container", _ -> _ -> Renderer.Handle.NONE, "anvil", _ -> _ -> Renderer.Handle.NONE),
+                callbacks, ignored -> Audience.empty()).compile(bundle);
             for (var entry : views.entrySet()) {
                 var template = entry.getValue();
                 var en = template.render(Locale.US, context);
@@ -63,6 +66,14 @@ class ProfileBundleTest {
                     assertEquals(new ViewContent.Item<>("minecraft:emerald"), en.body().get(1));
                     var later = template.render(Locale.KOREA, context.toBuilder().put("animation.elapsed", 100L).build());
                     assertEquals(new ViewContent.Item<>("minecraft:diamond"), later.body().get(1));
+                }
+                if (entry.getKey().equals("stats")) {
+                    assertTrue(template.animations().isEmpty());
+                }
+                if (entry.getKey().equals("container")) {
+                    assertEquals(new ViewContent.Item<>("minecraft:emerald"), en.body().get(5));
+                    var later = template.render(Locale.US, context.toBuilder().put("animation.elapsed", 10L).build());
+                    assertEquals(new ViewContent.Item<>("minecraft:amethyst_shard"), later.body().get(5));
                 }
                 if (entry.getKey().equals("equipment")) {
                     assertEquals(6, en.body().stream().filter(ViewContent.Item.class::isInstance).count());

@@ -12,14 +12,14 @@ import io.github.toxicity188.itemel.ItemelGaml;
 import io.github.toxicity188.lexel.ComponentTemplate;
 import io.github.toxicity188.lexel.Lexel;
 import io.github.toxicity188.lexel.context.Context;
-import io.github.toxicity188.viewel.animation.AnimationPlayback;
-import io.github.toxicity188.viewel.animation.AnimationTemplate;
-import io.github.toxicity188.viewel.animation.FrameAnimations;
 import io.github.toxicity188.viewel.Viewel;
 import io.github.toxicity188.viewel.action.ActionContext;
 import io.github.toxicity188.viewel.action.AnimationAction;
 import io.github.toxicity188.viewel.action.ActionIntent;
 import io.github.toxicity188.viewel.action.ViewAction;
+import io.github.toxicity188.viewel.animation.AnimationPlayback;
+import io.github.toxicity188.viewel.animation.AnimationTemplate;
+import io.github.toxicity188.viewel.animation.FrameAnimations;
 import io.github.toxicity188.viewel.definition.ViewBundle;
 import io.github.toxicity188.viewel.definition.ViewDefinition;
 import io.github.toxicity188.viewel.input.InputProvider;
@@ -57,7 +57,9 @@ import org.jetbrains.annotations.NotNull;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -85,7 +87,7 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
     private final Map<String, Function<YamlElement, ViewAction<Player>>> actions;
     private final Map<String, ViewAction<Player>> callbacks;
     private Map<String, ViewTemplate<Player, ItemStack>> views;
-    private final Map<UUID, Session> sessions = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<UUID, Session> sessions = new ConcurrentHashMap<>();
     private final PaperContainer.Events containerEvents = new PaperContainer.Events(this);
     private final PlayerScheduler scheduler;
     private final Map<String, AnimationTemplate.Easing> easings;
@@ -697,8 +699,7 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
         }
 
         long loadGeneration;
-        final java.util.concurrent.atomic.AtomicReference<CompletableFuture<Runnable>> pending =
-            new java.util.concurrent.atomic.AtomicReference<>();
+        final AtomicReference<CompletableFuture<Runnable>> pending = new AtomicReference<>();
         ViewContent<Player, ItemStack> logical;
         ViewContent<Player, ItemStack> shown;
         Context displayed;
@@ -1088,7 +1089,6 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
             }
         }
 
-
         private void dispatch(@NotNull Frame frame, long next, int index, Player sender, Map<String, ?> fields, Predicate<Context> guard,
                               Renderer<Player, ItemStack> renderer) {
             if (sender == null || !scheduler.owns(sender) || presenting || !sender.getUniqueId().equals(owner) || !isActive() || suspended || revision != next
@@ -1105,18 +1105,8 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
             if (renderer != null && !renderer.available(sender, shown)) return;
             if (guard != null && !enabled(frame, guard)) return;
             var button = shown.buttons().get(index);
-            if (!button.readsInputs() && button.action() instanceof AnimationAction<?> control) {
-                long before = animationChanges;
-                animation(control.id(), control.operation(), control.target());
-                // A native or Canvas dialog closes client-side when its action is clicked.
-                // Its accepted click needs a response even when playback already matches.
-                if (before == animationChanges && renderer != PaperDialogRenderers.NATIVE
-                    && !(renderer instanceof PaperDialogRenderers.Canvas)) return;
-                revision++;
-                refresh();
-                return;
-            }
-            revision++;
+            boolean playbackControl = !button.readsInputs() && button.action() instanceof AnimationAction<?>;
+            if (!playbackControl) revision++;
             var submission = new HashMap<String, Object>();
             if (button.readsInputs()) {
                 for (var input : shown.inputs()) {
@@ -1134,11 +1124,21 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
             try {
                 button.action().execute(new ActionContext<>(sender, this, displayed, new InputValues(submission),
                     new YamlMapping()));
+                if (playbackControl) {
+                    // Paper dismisses a dialog before the accepted click reaches its action.
+                    if (beforeAnimation != animationChanges || renderer == PaperDialogRenderers.NATIVE
+                        || renderer instanceof PaperDialogRenderers.Canvas) {
+                        revision++;
+                        refresh();
+                    }
+                    return;
+                }
             } catch (RuntimeException failure) {
                 lastError = failure.getClass().getName();
                 plugin.getLogger().warning("Dialog action failed in session " + id);
                 sender.sendPlainMessage("Dialog action failed.");
                 close();
+                return;
             }
             if (isActive() && !suspended && revision == next + 1
                 && (beforeAnimation != animationChanges
