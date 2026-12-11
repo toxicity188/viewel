@@ -57,7 +57,7 @@ try {
     }));
     await wait(3500);
     await Promise.all(clients.map(c => cmd(c, "vieweltest preview")));
-    const ids = await Promise.all(clients.map(id));
+    let ids = await Promise.all(clients.map(id));
     assert.notEqual(...ids);
     await Promise.all(clients.map(c => click(c, "Stats")));
     await wait(600);
@@ -83,8 +83,25 @@ try {
     await click(clients[1], "Refresh");
     assert((await clients[1].read("mc_snapshot")).widgets.some(w => w.text?.includes("Ready")));
     await Promise.all(clients.map(c => click(c, "Back")));
+    async function openContainer(c) {
+        await cmd(c, "vieweltest container");
+        for (let i = 0; i < 80; i++) {
+            const s = await c.read("mc_snapshot");
+            if (s.screen?.class.endsWith("ContainerScreen")) return;
+            const decline = s.widgets.find(w => w.type === "button" && ["No", "아니요"].includes(w.text));
+            if (decline) await c.read("mc_click_widget", {id: decline.id});
+            await wait(150);
+        }
+        throw Error("Container did not open");
+    }
+    await Promise.all(clients.map(openContainer));
+    ids = await Promise.all(clients.map(id));
+    const editName = async c => {
+        await c.read("mc_click_slot", {index: 31});
+        await wait(350);
+    };
     const editNames = async () => {
-        await Promise.all(clients.map(c => click(c, "Edit name")));
+        await Promise.all(clients.map(editName));
         await Promise.all(clients.map(async c => {
             const form = await c.read("mc_snapshot");
             assert(form.screen.class.endsWith("AnvilScreen"), form.screen.class);
@@ -100,7 +117,7 @@ try {
     }));
     await wait(650);
     for (const [i, c] of clients.entries()) {
-        assert((await c.read("mc_snapshot")).widgets.some(w => w.text?.includes("Region" + i)));
+        assert(JSON.stringify((await c.read("mc_snapshot")).container.slots[0].stack.components).includes("Region" + i));
     }
     await cmd(clients[1], "tp @s 16384 110 0");
     await wait(1500);
@@ -115,19 +132,19 @@ try {
         await editNames();
         const first = clients[0];
         await first.read("mc_click_slot", {index: 2});
-        await cmd(first, "vieweltest preview");
+        await openContainer(first);
         const replacement = await id(first);
         await wait(500);
         assert.notEqual(replacement, ids[0]);
         assert.equal(await id(first), replacement);
-        await click(first, "Edit name");
+        await editName(first);
         await first.read("mc_connect", {address: "127.0.0.1:25573", timeoutMs: 30000});
         await wait(600);
         assert(!(await cmd(first, "vieweltest debug")).output.some(line => line.text.includes("SessionDiagnostics")));
         assert((await clients[1].read("mc_snapshot")).screen.class.endsWith("AnvilScreen"));
         assert.deepEqual(await Promise.all(clients.map(inventory)), before);
-        await cmd(first, "vieweltest preview");
-        await click(first, "Edit name");
+        await openContainer(first);
+        await editName(first);
         assert((await first.read("mc_snapshot")).screen.class.endsWith("AnvilScreen"));
         console.log("PASS independent submit, Escape, teleport, disconnect and inventory; two editors open for shutdown");
     } else {

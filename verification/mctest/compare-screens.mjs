@@ -57,12 +57,11 @@ try {
     const yes = (await snap()).widgets.find(w => w.type === "button" && ["예", "Yes"].includes(w.text));
     if (yes) await read("mc_click_widget", {id: yes.id});
     await wait(8500);
-    await cmd("vieweltest fixture");
+    await cmd(process.argv.includes("--anvil-only") ? "vieweltest container" : "vieweltest fixture");
     await wait(350);
     if (process.argv.includes("--anvil-only")) {
         const ko = process.argv.includes("--korean");
-        const w = body(await snap()), r = buttonRect("profile", 2);
-        await read("mc_click", {x: sceneLeft(w) + r.x + 8, y: w.y + 4 + r.y + 10});
+        await read("mc_click_slot", {index: 31});
         await wait(500);
         assert((await snap()).screen.class.endsWith("AnvilScreen"));
         await capture(ko ? "anvil-ko" : "anvil-en", "Profile Editor", null, false);
@@ -96,7 +95,7 @@ try {
         await wait(250);
         await click(2);
         await capture("04-rename", "Profile Editor", null, false);
-        const cancel = (await snap()).widgets.find(w => w.type === "button" && w.text === "Cancel");
+        const cancel = (await snap()).widgets.find(w => w.type === "button" && w.text?.endsWith("Cancel"));
         if (cancel) await read("mc_click_widget", {id: cancel.id}); else await read("mc_key", {key: "escape"});
         await wait(700);
         await click(3);

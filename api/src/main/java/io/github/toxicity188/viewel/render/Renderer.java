@@ -38,6 +38,54 @@ public interface Renderer<P, I> {
     Handle present(Request<P, I> request);
 
     /**
+     * Applies a new revision to an owned handle previously returned by this renderer for the same frame.
+     * Runs on the owner thread. Prepare the entire candidate before changing the display or its callbacks.
+     * On failure, leave the previous revision usable. Return false before mutation to request a new presentation.
+     *
+     * @param handle still-owned presentation
+     * @param request next display and callback revision
+     * @return true when the existing handle accepted the complete revision
+     * @since 1.0.0
+     */
+    default boolean update(OwnedHandle handle, Request<P, I> request) {
+        return false;
+    }
+
+    /**
+     * Opts a presentation into owner-thread refreshes while its platform screen is verifiably open.
+     * Navigation and disposal can still retire a busy handle.
+     *
+     * @since 1.0.0
+     */
+    interface OwnedHandle extends Handle {
+        /**
+         * Checks ownership of the currently visible platform screen.
+         * @return true while this handle owns that screen
+         * @since 1.0.0
+         */
+        boolean owns();
+
+        /**
+         * Lets a short, deferred interaction finish against its displayed revision before refreshing.
+         * @return true while an interaction needs the current display to remain stable
+         * @since 1.0.0
+         */
+        default boolean busy() {
+            return false;
+        }
+
+        /**
+         * Selects whether a consumed action should rearm callbacks on the same frame.
+         * The view's on-action policy may also request a refresh.
+         * @return true to refresh after an action that leaves this revision consumed
+         * @since 1.0.0
+         */
+        default boolean refreshAfterAction() {
+            return true;
+        }
+    }
+
+    /**
      * Resources associated with one presentation. Disposal must be idempotent and must respect screen ownership.
      *
      * @since 1.0.0

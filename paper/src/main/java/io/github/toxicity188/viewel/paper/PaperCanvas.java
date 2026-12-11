@@ -117,6 +117,7 @@ public record PaperCanvas(
             };
             body.add(DialogBody.plainMessage(line, width));
         }
+        if (!view.inputs().isEmpty()) return List.copyOf(body);
         for (int start = 0; start < view.buttons().size(); start += layout.columns()) {
             var row = Component.text();
             for (int index = start; index < Math.min(start + layout.columns(), view.buttons().size()); index++) {
@@ -167,6 +168,16 @@ public record PaperCanvas(
         }
 
         /**
+         * Styles a native form action label for this pack revision.
+         * @param label native action label
+         * @return the styled label
+         * @since 1.0.0
+         */
+        default Component formButton(Component label) {
+            return label;
+        }
+
+        /**
          * Selects an available height-specific sprite or the base sprite.
          *
          * @param name   base sprite ID
@@ -207,6 +218,7 @@ public record PaperCanvas(
             Component face;
             int advance;
             if (e instanceof CanvasLayout.Action action) {
+                if (!view.inputs().isEmpty()) continue;
                 if (action.buttonIndex() >= view.buttons().size()) continue;
                 var button = view.buttons().get(action.buttonIndex());
                 boolean enabled = action.active(context);
