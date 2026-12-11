@@ -56,4 +56,4 @@ The built-in anvil provider owns its renderer-options schema and optional adapte
 
 Keep synchronous session mutation, rendering, inventory access and actions on the player's entity owner thread. Each active session owns one cancellable entity timer. Share registry snapshots atomically. Never cancel all tasks belonging to a consumer plugin. Explicit anvil selection uses the injected player executor on Paper and Folia. Report a form or adapter error when the selected renderer cannot present. Verify region ownership before applying inventory response actions.
 
-Canvas sized item resolvers may implement PaperCanvas.MeasuredIcons. Fit using the returned logical rectangle and position the following element using the returned advance.
+Use the portable MeasuredComponent contract for Canvas image and sized item providers. Align the reported logical rectangle and move the cursor using the actual advance. Validate returned metrics again after an item resize and omit content that still exceeds the slot.

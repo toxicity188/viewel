@@ -1,7 +1,11 @@
 package io.github.toxicity188.viewel.pack;
 
 import net.kyori.adventure.key.Key;
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
+import net.kyori.adventure.text.format.TextDecoration;
+import net.kyori.adventure.text.format.TextColor;
+import net.kyori.adventure.text.format.ShadowColor;
 import org.junit.jupiter.api.Test;
 
 import java.awt.image.BufferedImage;
@@ -10,6 +14,31 @@ import java.io.IOException;
 import static org.junit.jupiter.api.Assertions.*;
 
 class RasterTest {
+    @Test
+    void maximumRasterKeepsFontColorsAndMetricsInsideStyledParent() throws IOException {
+        int[] pixels = new int[64 * 64];
+        pixels[0] = 0xff123456;
+        pixels[pixels.length - 1] = 0xff654321;
+        for (int scale : new int[]{1, 2, 15}) {
+            var key = Key.key("test", "large");
+            var font = RasterFont.compile(key, 64, scale, 0xe100);
+            var value = font.render(Raster.argb(64, 64, pixels));
+            assertEquals(64 * scale, value.width());
+            assertEquals(value.width(), value.height());
+            assertEquals(value.width(), value.advance());
+            var parent = Component.text("label").font(Key.key("test", "parent"))
+                .color(TextColor.color(0xff00ff)).shadowColor(ShadowColor.shadowColor(0xff112233));
+            for (var d : TextDecoration.values()) parent = parent.decorate(d);
+            var child = parent.append(value.component()).children().getFirst();
+            assertEquals(key, child.font());
+            for (var d : TextDecoration.values()) assertEquals(TextDecoration.State.FALSE, child.decoration(d));
+            assertEquals(ShadowColor.none(), child.shadowColor());
+            assertEquals(3, child.children().size());
+            assertEquals(0x123456, child.children().getFirst().color().value());
+            assertEquals(0x654321, child.children().get(1).color().value());
+        }
+    }
+
     @Test
     void inputsAreSnapshotsAndOverlayBlendsInsideBounds() {
         int[] input = {0x0000ff, 0x112233};

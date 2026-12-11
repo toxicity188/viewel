@@ -2,6 +2,7 @@ package io.github.toxicity188.viewel.paper;
 
 import io.github.toxicity188.lexel.context.Context;
 import io.github.toxicity188.viewel.layout.CanvasLayout;
+import io.github.toxicity188.viewel.pack.MeasuredComponent;
 import io.github.toxicity188.viewel.view.ViewContent;
 import io.papermc.paper.registry.data.dialog.body.DialogBody;
 import net.kyori.adventure.key.Key;
@@ -98,14 +99,20 @@ public record PaperCanvas(
     }
 
     /** Sized resolver that supplies the icon rectangle independently of its cursor advance. */
-    public interface MeasuredIcons extends BiFunction<ItemStack, Integer, Component> {
+    public interface MeasuredIcons extends SizedIcons {
+        @Override
+        Icon resolve(ItemStack item, int height);
+    }
+
+    /** Resolves an item to any measured component, including a pre-rendered raster. */
+    public interface SizedIcons extends BiFunction<ItemStack, Integer, Component> {
         /**
          * Resolves an owned stack at the requested logical height.
          * @param item owned item copy
          * @param height requested logical height
          * @return resolved icon and measurements
          */
-        Icon resolve(ItemStack item, int height);
+        MeasuredComponent resolve(ItemStack item, int height);
 
         @Override
         default Component apply(ItemStack item, Integer height) {
@@ -120,10 +127,10 @@ public record PaperCanvas(
      * @param height reserved height in logical pixels
      * @param advance final horizontal cursor displacement
      */
-    public record Icon(Component component, int width, int height, int advance) {}
+    public record Icon(Component component, int width, int height, int advance) implements MeasuredComponent {}
 
-    private Icon resolveIcon(ItemStack item, int height) {
-        if (sizedItemIcon instanceof MeasuredIcons measured) return measured.resolve(item, height);
+    private MeasuredComponent resolveIcon(ItemStack item, int height) {
+        if (sizedItemIcon instanceof SizedIcons measured) return measured.resolve(item, height);
         var component = sizedItemIcon.apply(item, height);
         int advance = iconAdvance.applyAsInt(component);
         return new Icon(component, Math.max(1, advance - 1), height, advance);
@@ -189,6 +196,18 @@ public record PaperCanvas(
         boolean contains(String name);
 
         /**
+         * Resolves a dynamic image for the displayed session snapshot. A null result
+         * delegates to the static sprite. Oversized measured images leave the box empty.
+         * @param name declared image sprite ID
+         * @param bounds requested Canvas rectangle
+         * @param context displayed session context
+         * @return measured content, or null for a static sprite
+         */
+        default @Nullable MeasuredComponent measured(String name, CanvasLayout.Rect bounds, Context context) {
+            return null;
+        }
+
+        /**
          * Supplies the caption font for the first line of an 18-pixel Canvas button.
          *
          * @return the font key, or null to keep the caption's existing font
@@ -238,6 +257,7 @@ public record PaperCanvas(
             var r = e.bounds();
             Component face;
             int advance;
+            int visualWidth = -1;
             if (e instanceof CanvasLayout.Action action) {
                 if (action.buttonIndex() >= view.buttons().size()) continue;
                 var button = view.buttons().get(action.buttonIndex());
@@ -286,6 +306,14 @@ public record PaperCanvas(
                 }
                 case CanvasLayout.Image image -> {
                     String name = image.sprite();
+                    var measured = sprite instanceof SpriteCatalog catalog ? catalog.measured(name, r, context) : null;
+                    if (measured != null) {
+                        if (!fits(measured, r.width(), r.height(), 0)) continue;
+                        face = measured.component();
+                        advance = measured.advance();
+                        visualWidth = measured.width();
+                        break;
+                    }
                     face = sprite instanceof SpriteCatalog catalog ? catalog.atHeight(name, r.height()) : sprite.apply(name);
                     // Vanilla GUI atlas objects each advance eight pixels, including animated sprites.
                     if (!face.children().isEmpty() && face instanceof net.kyori.adventure.text.TextComponent text && text.content().isEmpty()
@@ -310,15 +338,12 @@ public record PaperCanvas(
                     if (stack.isEmpty()) throw new IllegalArgumentException("Empty item body");
                     var count = stack.getAmount() > 1 ? Component.text(" ×" + stack.getAmount()) : Component.empty();
                     var owned = stack.clone();
-                    var icon = resolveIcon(owned, r.height());
-                    int available = Math.max(1, r.width() - measure(count));
-                    int ink = icon.width();
-                    if (ink > available) {
-                        int fitHeight = Math.max(1, (int) ((long) icon.height() * available / ink));
-                        icon = resolveIcon(owned, fitHeight);
-                    }
+                    int suffix = measure(count);
+                    var icon = fitIcon(h -> resolveIcon(owned, h), r.width(), r.height(), suffix);
+                    if (icon == null) continue;
                     face = Component.empty().append(icon.component()).append(count).hoverEvent(stack.asHoverEvent());
-                    advance = icon.advance() + measure(count);
+                    advance = icon.advance() + suffix;
+                    visualWidth = suffix == 0 ? icon.width() : Math.max(icon.width(), advance);
                 }
                 case CanvasLayout.Text text -> {
                     if (text.source() instanceof CanvasLayout.Caption(var key)) {
@@ -338,9 +363,10 @@ public record PaperCanvas(
                 }
                 case CanvasLayout.Action ignored -> throw new IllegalStateException("Unexpected action");
             }
+            int alignedWidth = visualWidth < 0 ? advance : visualWidth;
             int offset = switch (e.placement().alignment()) {
-                case END -> r.width() - advance;
-                case CENTER -> (r.width() - advance) / 2;
+                case END -> r.width() - alignedWidth;
+                case CENTER -> (r.width() - alignedWidth) / 2;
                 case START -> 0;
             };
             add(lines, r.y(), new Run(r.x() + Math.max(0, offset), advance, face));
@@ -358,6 +384,26 @@ public record PaperCanvas(
             page.append(space.apply(layout.width() - cursor));
         }
         return DialogBody.plainMessage(page.build(), Math.min(1024, layout.width() + 128));
+    }
+
+    static @Nullable MeasuredComponent fitIcon(IntFunction<MeasuredComponent> resolver, int width, int height, int suffix) {
+        if (suffix > width) return null;
+        var first = resolver.apply(height);
+        if (fits(first, width, height, suffix)) return first;
+        if (first.width() <= 0 || first.height() <= 0 || first.advance() < 0) return null;
+        long extent = Math.max(first.width(), first.advance());
+        long widthLimit = (long) first.height() * (width - suffix) / extent;
+        long heightLimit = (long) height * height / first.height();
+        int retryHeight = (int) Math.clamp(Math.min(widthLimit, heightLimit), 1, height);
+        if (retryHeight == height) return null;
+        var retry = resolver.apply(retryHeight);
+        return fits(retry, width, height, suffix) ? retry : null;
+    }
+
+    private static boolean fits(MeasuredComponent value, int width, int height, int suffix) {
+        // Bitmap glyphs can leave one trailing spacing pixel outside their ink.
+        return value.width() >= 0 && value.width() <= width && value.height() >= 0 && value.height() <= height
+            && value.advance() >= 0 && (long) value.advance() + suffix <= (suffix == 0 ? width + 1 : width);
     }
 
     private static void add(Map<Integer, List<Run>> rows, int y, Run run) {

@@ -2,6 +2,8 @@ package io.github.toxicity188.viewel.demo;
 
 import com.sun.net.httpserver.HttpServer;
 import io.github.toxicity188.viewel.pack.AssetCatalog;
+import io.github.toxicity188.lexel.context.Context;
+import io.github.toxicity188.viewel.layout.CanvasLayout;
 import io.github.toxicity188.viewel.pack.BitmapFont;
 import io.github.toxicity188.viewel.pack.NineSlice;
 import io.github.toxicity188.viewel.pack.ResourcePack;
@@ -284,6 +286,18 @@ final class JournalPack implements Listener, AutoCloseable {
                 return Key.key("viewel", "caption");
             }
 
+            @Override
+            public RasterFont.Rendered measured(String name, CanvasLayout.Rect bounds, Context context) {
+                int size = switch (name) {
+                    case "map_small" -> 8;
+                    case "map_double" -> 16;
+                    case "map_large" -> 32;
+                    case "map_wide" -> 24;
+                    default -> 0;
+                };
+                return size == 0 ? null : mapTile(size, Objects.requireNonNullElse(context.get("mapStep", Integer.class), 0));
+            }
+
             public boolean contains(String name) {
                 return symbols.containsKey(name);
             }
@@ -295,7 +309,7 @@ final class JournalPack implements Listener, AutoCloseable {
             px -> spaces.computeIfAbsent(px, n -> Component.text(BitmapFont.space(n)).font(Key.key("viewel", "journal"))), resolver,
             icon -> icon instanceof net.kyori.adventure.text.TextComponent text && metrics.containsKey(text.content())
                 ? metrics.get(text.content()).advance() : 9,
-            (PaperCanvas.MeasuredIcons) (item, height) -> {
+            (PaperCanvas.SizedIcons) (item, height) -> {
                 var icon = resolver.apply(item);
                 if (height >= portraitSize && item.getItemMeta() instanceof org.bukkit.inventory.meta.SkullMeta head && head.getOwningPlayer() != null) {
                     var owner = head.getOwningPlayer().getUniqueId();
@@ -305,8 +319,7 @@ final class JournalPack implements Listener, AutoCloseable {
                     } else {
                         var rendered = face.getNow(Optional.empty());
                         if (rendered.isPresent()) {
-                            var r = rendered.get();
-                            return new PaperCanvas.Icon(r.component(), r.width(), r.height(), r.advance());
+                            return rendered.get();
                         }
                     }
                 }
@@ -322,36 +335,21 @@ final class JournalPack implements Listener, AutoCloseable {
             });
     }
 
-    void rasterDemo(Player player, int step) {
-        if (!ready.contains(player.getUniqueId())) {
-            player.sendPlainMessage("Raster map requires the journal resource pack.");
-            return;
-        }
-        var line = Component.text();
+    private RasterFont.Rendered mapTile(int size, int step) {
         var marker = Raster.argb(3, 3, new int[]{
             0, -1, 0, -1, 0xffff3333, -1, 0, -1, 0
         });
-        for (int size : new int[]{8, 16, 32, 24}) {
-            int height = size == 24 ? 12 : size;
-            int scale = size == 16 ? 2 : 1;
-            int[] pixels = new int[size * height];
-            for (int y = 0; y < height; y++) {
-                for (int x = 0; x < size; x++) {
-                    if (x + y < 4) continue;
-                    pixels[y * size + x] = x < size / 2 + y % 3 ? (step % 2 == 0 ? 0xff408855 : 0xff50aa66) : 0xff315988;
-                }
+        int height = size == 24 ? 12 : size;
+        int scale = size == 16 ? 2 : 1;
+        int[] pixels = new int[size * height];
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < size; x++) {
+                if (x + y < 4) continue;
+                pixels[y * size + x] = x < size / 2 + y % 3 ? (step % 2 == 0 ? 0xff408855 : 0xff50aa66) : 0xff315988;
             }
-            var map = Raster.argb(size, height, pixels).overlay(marker, step % (size - 2), height / 2);
-            line.append(rasterFonts.get(scale).render(map).component());
-            line.append(Component.text(BitmapFont.space(6)).font(Key.key("viewel", "journal")));
         }
-        var next = Component.text("Move player").clickEvent(ClickEvent.callback(audience -> {
-            if (audience.equals(player) && ready.contains(player.getUniqueId())) rasterDemo(player, (step + 3) % 300);
-        }));
-        var body = List.of(DialogBody.plainMessage(line.build(), 200), DialogBody.plainMessage(Component.newline()
-            .append(Component.newline()).append(Component.newline()).append(next), 200));
-        player.showDialog(Dialog.create(factory -> factory.empty()
-            .base(DialogBase.builder(Component.text("Raster map")).body(body).build()).type(DialogType.notice())));
+        var map = Raster.argb(size, height, pixels).overlay(marker, step % (size - 2), height / 2);
+        return rasterFonts.get(scale).render(map);
     }
 
     void probe(Player p) {

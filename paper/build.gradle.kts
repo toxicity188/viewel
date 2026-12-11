@@ -18,7 +18,12 @@ dependencies {
     compileOnly(libs.anvilgui) {
         isTransitive = false
     }
+    testImplementation(platform(libs.junit))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+    testRuntimeOnly(libs.paper) { isTransitive = false }
     api(project(":api"))
+    api(project(":resource-pack"))
     compileOnly(if (providers.gradleProperty("mctest26_3").isPresent) libs.clientTestPaper else libs.paper)
 }
 

@@ -162,11 +162,11 @@ fallback check. Keep the source skin outside the repository.
 Open `/vieweltest raster`, capture the client framebuffer, click **Move player**,
 and capture again. At GUI scale 3 the four marker centers move by 9, 18, 9 and 9
 physical pixels. The pack revision stays constant. `verification/mctest/RasterCosts.java`
-measures row glyphs, child count, serialized Adventure JSON bytes and render time
+measures row glyphs, child count, serialized Adventure JSON bytes and separate render and serialization times
 using the resource-pack runtime classpath plus adventure-text-serializer-gson.
 
 Run `python3 verification/mctest/raster-scenario.py path/to/fixture.png` with the
 loopback client connected and the pack applied. The profile check uses English
-and the default 48-pixel portrait. The map check samples every cell in all four
-tiles at their measured framebuffer origins, including the transparent corners.
+and the default 48-pixel portrait. The map check clicks the declared Canvas action, checks the marker label, and samples every cell in all four
+tiles at their declared framebuffer origins, including the transparent corners.
 Omit the skin argument to run only the map checks.

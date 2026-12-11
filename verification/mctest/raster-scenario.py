@@ -88,8 +88,14 @@ if __name__ == "__main__":
     assert screen["screen"]["title"] == "Raster map"
     scale = screen["guiScale"]
     before = verify_maps(capture("raster-before"), scale, 0)
-    move = next(widget for widget in screen["widgets"] if "Move player" in widget["text"])
-    call("mc_click", x=move["x"] + move["w"] // 2, y=move["y"] + move["h"] - 8)
+    widget = next(w for w in screen["widgets"] if "Move player" in w["text"])
+    assert "Marker 0" in widget["text"]
+    # The centered 176-wide Canvas uses the declared image and button coordinates.
+    left = widget["x"] + (widget["w"] - 176) // 2
+    top = widget["y"] + 4
+    assert before == [((left + x) * scale, (top + 18) * scale) for x in (8, 22, 60, 98)], before
+    call("mc_click", x=left + 8 + 52, y=top + 63 + 9)
     time.sleep(0.4)
+    assert any("Marker 3" in w["text"] for w in call("mc_snapshot")["widgets"])
     assert verify_maps(capture("raster-after"), scale, 3) == before
     print("PASS map dimensions, scale, transparent cells, colors, marker movement and origins", before)

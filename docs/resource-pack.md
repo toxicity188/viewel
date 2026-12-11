@@ -62,3 +62,9 @@ to reserve the reported height, since font ink can extend below a dialog text li
 
 In the test plugin, open `/vieweltest raster` and click **Move player**. The four
 tiles share compiled fonts. Each click moves the marker and changes the land color.
+
+`MeasuredComponent` is the Paper-independent contract for styled content with
+a logical rectangle and final advance. Both `RasterFont.Rendered` and the Paper
+item icon implement it. Raster runs set their own font and pixel colors, disable
+text decorations and suppress inherited shadows to keep transparent cells and
+cursor positions intact. Parent interaction events may still apply.

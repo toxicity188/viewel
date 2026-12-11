@@ -22,4 +22,4 @@ Run `/vieweltest fixture` after accepting the pack for Steve at level 28 with fu
 
 Use `/vieweltest raster` to compare 8×8, 16×16, 32×32 and 24×12 maps.
 The 16×16 grid uses two logical pixels per cell. Click **Move player** to
-change the marker position and terrain color using the same applied pack.
+update the current frame through its Canvas action. The tile images and the marker label share this state and the same applied pack.

@@ -17,3 +17,35 @@ Declare localized text under `canvas.captions` and reference it from a text elem
 On 26.4, a Canvas image can contain Adventure sprite objects referencing an animated sprite in Minecraft's GUI atlas. Each object advances eight GUI pixels. The journal compiles its icon tiles and progress strip into the existing pack under `textures/gui/sprites`, with PNG animation metadata. The client loops eight frames at ten client ticks per frame. It does not require a Dialog resend or a client mod.
 
 The large showcase icon is a decorative sprite. The separate item slot uses the actual Itemel result and its tooltip. The client atlas clock is shared across presentations. Opening, resuming or restarting a view does not rewind the client atlas. Pause and Stop switch to a static server-sampled frame on the explicit action. The server timeline and the atlas may have different phases. Text, real item data and server-driven layout changes still require an explicit presentation.
+
+## Measured Canvas images and items
+
+Declare a dynamic image with the ordinary Canvas image element. For example, the
+map view places its double-scale tile as follows.
+
+```yaml
+- {type: image, x: 22, y: 18, width: 32, height: 32, sprite: map_double}
+```
+
+Implement `PaperCanvas.SpriteCatalog.measured(name, bounds, context)` to return a
+`MeasuredComponent` for this sprite. Its component paints relative to the top
+left. Its logical width drives horizontal alignment and its advance positions
+the next run. The displayed context includes the current session's frame locals.
+Return null to use the existing static sprite lookup. Keep the resolver free of
+I/O and contribute all required fonts to the pack before opening the session.
+
+The renderer omits a measured image whose declared ink would exceed the box.
+For item slots, `PaperCanvas.SizedIcons` accepts any measured result, including
+`RasterFont.Rendered`; the earlier `MeasuredIcons` and `Icon` APIs remain usable.
+The slot checks the reported width, height and advance and reserves space for
+the count. It can request one smaller height and checks the returned metrics
+again. An unsupported size leaves the slot and count empty. Measurements must
+describe the entire drawing. Canvas requires a nonnegative advance and permits
+one trailing cursor pixel beyond the box when there is no suffix, to account
+for a bitmap glyph's unpainted spacing. Legacy unmeasured resolvers still use
+the requested height and estimated ink width.
+
+The `raster` view in the test plugin uses four image elements and a text provider
+for the marker position. Its button invokes `demo:move-marker`, updates a frame
+local, and explicitly refreshes the same session. Reopening the view starts at
+position zero.

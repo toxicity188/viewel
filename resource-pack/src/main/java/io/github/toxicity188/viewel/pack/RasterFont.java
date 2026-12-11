@@ -76,7 +76,7 @@ public final class RasterFont {
      * @param height reserved height in logical pixels
      * @param advance final horizontal cursor displacement
      */
-    public record Rendered(Component component, int width, int height, int advance) {}
+    public record Rendered(Component component, int width, int height, int advance) implements MeasuredComponent {}
 
     /**
      * Paints from the top left and leaves the cursor at the right edge even for an empty
@@ -90,7 +90,11 @@ public final class RasterFont {
         if (raster.height() > rows.length) throw new IllegalArgumentException("Raster exceeds font height");
         int width = raster.width() * scale;
         var text = Component.text().font(font).decoration(TextDecoration.BOLD, false)
-            .decoration(TextDecoration.ITALIC, false);
+            .decoration(TextDecoration.ITALIC, false)
+            .decoration(TextDecoration.UNDERLINED, false)
+            .decoration(TextDecoration.STRIKETHROUGH, false)
+            .decoration(TextDecoration.OBFUSCATED, false)
+            .shadowColor(net.kyori.adventure.text.format.ShadowColor.none());
         int cursor = 0;
         for (int y = 0; y < raster.height(); y++) {
             int x = 0;
