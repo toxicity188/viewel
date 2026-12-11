@@ -70,7 +70,7 @@ text decorations and suppress inherited shadows to keep transparent cells and
 cursor positions intact. Parent interaction events may still apply.
 ## Optional focus border shader
 
-For Minecraft 26.4, a consumer can opt into a GUI shader overlay when building a pack.
+For Minecraft 1.21.6 through 26.4, a consumer can opt into a GUI shader overlay when building a pack.
 
 ```java
 var target = ResourcePack.Target.MC_26_4;
@@ -78,8 +78,23 @@ var themed = pack.withHiddenFocusBorder(target);
 byte[] archive = themed.zip(target);
 ```
 
-The original pack and its default ZIP stay unchanged. Other targets reject this option.
-The standalone archive declares `viewel_focus_104` for exactly `[104,0]`. Its only
+Select the same target for compilation and ZIP export. Each ZIP includes one overlay,
+named `viewel_focus_<major>`. The source interfaces were compared against the
+versioned [MCAssets GUI shaders](https://mcasset.cloud/26.4/assets/minecraft/shaders/core/gui.fsh).
+
+| Client | Format | GUI shader interface |
+| --- | --- | --- |
+| 1.21.6 | 63 | GLSL 150, inline transforms with LineWidth |
+| 1.21.7–1.21.8 | 64 | Same source as 1.21.6 |
+| 1.21.9–1.21.10 | 69 | GLSL 330, same transforms |
+| 1.21.11–26.2 | 75, 84, 88 | GLSL 330, no LineWidth |
+| 26.3 | 97.1 | Separate shader objects, TextureMat second |
+| 26.4 | 104.0 | Separate shader objects, dynamictransforms include |
+
+For legacy overlay metadata use e.g. `{"directory":"viewel_focus_63","formats":63}`.
+For modern metadata set min and max to the exact target pair. The comparison
+covers shader sources; historical versions have not been client-tested here.
+For example, the 26.4 archive declares `viewel_focus_104` for exactly `[104,0]`. Its only
 override is `assets/minecraft/shaders/core/gui.fsh` inside that directory. With
 `toMap()`, `entries()`, `directory()` or `writeTo(sink)`, the host owns the metadata.
 Append the following entry to the host's `overlays.entries` array and preserve existing entries.

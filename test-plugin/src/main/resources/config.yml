@@ -2,5 +2,5 @@
 portrait-size: 48
 # Offline visual verification only. Read test-skins/<player UUID>.png when the profile has no skin URL.
 offline-portrait-fixture: false
-# Minecraft 26.4 only. Also hides other opaque white primitives in the core GUI pipeline.
-hide-canvas-focus-border: false
+# Also hides other opaque white primitives in the target's core GUI pipeline.
+hide-canvas-focus-border: true

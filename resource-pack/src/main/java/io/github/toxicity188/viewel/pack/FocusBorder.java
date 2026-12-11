@@ -2,28 +2,48 @@ package io.github.toxicity188.viewel.pack;
 
 import java.nio.charset.StandardCharsets;
 
-/** Exact-format overlay for the untextured GUI pipeline in Minecraft 26.4. */
+/** Exact-format overlays for the untextured Minecraft GUI pipeline. */
 final class FocusBorder {
-    static final String DIRECTORY = "viewel_focus_104";
     static final String SHADER = "assets/minecraft/shaders/core/gui.fsh";
-    static final String PATH = DIRECTORY + "/" + SHADER;
+
+    static String directory(ResourcePack.Target target) {
+        return "viewel_focus_" + target.major;
+    }
+
+    static String path(ResourcePack.Target target) {
+        return directory(target) + "/" + SHADER;
+    }
+
+    private static final java.util.Set<String> PATHS = java.util.Arrays.stream(ResourcePack.Target.values())
+        .map(FocusBorder::path).collect(java.util.stream.Collectors.toUnmodifiableSet());
+
+    static boolean isOverlay(String path) {
+        return PATHS.contains(path);
+    }
 
     private FocusBorder() {
     }
 
-    static boolean conflicts(String path) {
+    static boolean conflicts(String path, String selected) {
         String asset = path.startsWith("assets/") ? path : path.substring(path.indexOf('/') + 1);
-        return !PATH.equals(path) && (SHADER.equals(asset) || "assets/minecraft/shaders/core/gui.vsh".equals(asset));
+        return !selected.equals(path) && (SHADER.equals(asset) || "assets/minecraft/shaders/core/gui.vsh".equals(asset));
     }
 
-    static PackEntry shader() {
-        return new PackEntry(PATH, """
-            #version 330
-            #extension GL_ARB_separate_shader_objects : require
-            #include <minecraft:dynamictransforms.glsl>
-
-            layout(location = 0) in vec4 vertexColor;
-            layout(location = 0) out vec4 fragColor;
+    static PackEntry shader(ResourcePack.Target target) {
+        String uniforms = switch (target) {
+            case MC_1_21_6, MC_1_21_7, MC_1_21_8, MC_1_21_9, MC_1_21_10 ->
+                "layout(std140) uniform DynamicTransforms { mat4 ModelViewMat; vec4 ColorModulator; vec3 ModelOffset; mat4 TextureMat; float LineWidth; };";
+            case MC_1_21_11, MC_26_1, MC_26_1_1, MC_26_1_2, MC_26_2 ->
+                "layout(std140) uniform DynamicTransforms { mat4 ModelViewMat; vec4 ColorModulator; vec3 ModelOffset; mat4 TextureMat; };";
+            case MC_26_3 ->
+                "layout(std140) uniform DynamicTransforms { mat4 ModelViewMat; mat4 TextureMat; vec4 ColorModulator; vec3 ModelOffset; };";
+            case MC_26_4 -> "#include <minecraft:dynamictransforms.glsl>";
+        };
+        String version = target.major <= 64 ? "#version 150\n" : "#version 330\n";
+        boolean separate = target == ResourcePack.Target.MC_26_3 || target == ResourcePack.Target.MC_26_4;
+        String location = separate ? "layout(location = 0) " : "";
+        String source = version + (separate ? "#extension GL_ARB_separate_shader_objects : require\n" : "")
+            + uniforms + "\n\n" + location + "in vec4 vertexColor;\n" + location + "out vec4 fragColor;\n" + """
 
             void main() {
                 fragColor = vertexColor * ColorModulator;
@@ -31,6 +51,7 @@ final class FocusBorder {
                     discard;
                 }
             }
-            """.getBytes(StandardCharsets.UTF_8));
+            """;
+        return new PackEntry(path(target), source.getBytes(StandardCharsets.UTF_8));
     }
 }

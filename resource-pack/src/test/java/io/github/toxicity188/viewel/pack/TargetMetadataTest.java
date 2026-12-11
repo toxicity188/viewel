@@ -17,10 +17,14 @@ class TargetMetadataTest {
         var target = ResourcePack.Target.MC_26_4;
         var enabled = base.withHiddenFocusBorder(target);
         assertTrue(base.toMap().isEmpty());
-        assertEquals(List.of(FocusBorder.PATH), List.copyOf(enabled.toMap().keySet()));
-        assertThrows(IllegalArgumentException.class, () -> base.withHiddenFocusBorder(ResourcePack.Target.MC_26_3));
+        assertEquals(List.of(FocusBorder.path(target)), List.copyOf(enabled.toMap().keySet()));
+        for (var release : ResourcePack.Target.values()) {
+            var pack = base.withHiddenFocusBorder(release);
+            assertTrue(pack.toMap().containsKey(FocusBorder.path(release)));
+            assertDoesNotThrow(() -> { pack.zip(release); });
+        }
         assertThrows(IllegalArgumentException.class, () -> enabled.zip(ResourcePack.Target.MC_26_3));
-        for (var path : List.of(FocusBorder.SHADER, "host/" + FocusBorder.SHADER, FocusBorder.PATH,
+        for (var path : List.of(FocusBorder.SHADER, "host/" + FocusBorder.SHADER, FocusBorder.path(target),
             "assets/minecraft/shaders/core/gui.vsh", "host/assets/minecraft/shaders/core/gui.vsh")) {
             assertThrows(IllegalArgumentException.class,
                 () -> enabled.merged(java.util.Map.of(path, new byte[0]), ResourcePack.Collision.FAIL));
@@ -30,8 +34,8 @@ class TargetMetadataTest {
             assertEquals("pack.mcmeta", zip.getNextEntry().getName());
             assertTrue(new String(zip.readAllBytes(), StandardCharsets.UTF_8).contains(
                 "\"overlays\":{\"entries\":[{\"directory\":\"viewel_focus_104\",\"min_format\":[104,0],\"max_format\":[104,0]}]}"));
-            assertEquals(FocusBorder.PATH, zip.getNextEntry().getName());
-            assertArrayEquals(enabled.toMap().get(FocusBorder.PATH), zip.readAllBytes());
+            assertEquals(FocusBorder.path(target), zip.getNextEntry().getName());
+            assertArrayEquals(enabled.toMap().get(FocusBorder.path(target)), zip.readAllBytes());
             assertNull(zip.getNextEntry());
         }
     }

@@ -133,7 +133,7 @@ public final class ResourcePack {
         MC_26_4("26.4", 104, 0);
 
         private final String version;
-        private final int major;
+        final int major;
         private final int minor;
 
         Target(String version, int major, int minor) {
@@ -166,9 +166,9 @@ public final class ResourcePack {
      * @throws IllegalArgumentException for unsupported targets, duplicate entries or pack limits
      */
     public ResourcePack withHiddenFocusBorder(Target target) {
-        if (target != Target.MC_26_4) throw new IllegalArgumentException("Focus border shader requires Minecraft 26.4");
+        if (focusOverlay() != null) throw new IllegalArgumentException("Focus border overlay already present");
         var entries = new ArrayList<>(files.values());
-        entries.add(FocusBorder.shader());
+        entries.add(FocusBorder.shader(target));
         return new ResourcePack(entries);
     }
 
@@ -241,9 +241,10 @@ public final class ResourcePack {
      */
     public @Unmodifiable Map<String, byte[]> merged(Map<String, byte[]> existing, Collision policy) {
         Objects.requireNonNull(policy);
-        if (files.containsKey(FocusBorder.PATH)) {
+        String selected = focusOverlay();
+        if (selected != null) {
             for (var path : existing.keySet()) {
-                if (FocusBorder.conflicts(path)) {
+                if (FocusBorder.conflicts(path, selected)) {
                     throw new IllegalArgumentException("Conflicting GUI shader: " + path);
                 }
             }
@@ -318,9 +319,11 @@ public final class ResourcePack {
             }
         }
         String overlay = "";
-        if (files.containsKey(FocusBorder.PATH)) {
-            if (target != Target.MC_26_4) throw new IllegalArgumentException("Focus border shader requires Minecraft 26.4");
-            overlay = ",\"overlays\":{\"entries\":[{\"directory\":\"" + FocusBorder.DIRECTORY + "\"," + format + "}]}";
+        String selected = focusOverlay();
+        if (selected != null) {
+            if (!selected.equals(FocusBorder.path(target))) throw new IllegalArgumentException("Incompatible focus border overlay: " + selected);
+            String bounds = target.major < 69 ? "\"formats\":" + target.major : format;
+            overlay = ",\"overlays\":{\"entries\":[{\"directory\":\"" + FocusBorder.directory(target) + "\"," + bounds + "}]}";
         }
         String meta = "{\"pack\":{\"description\":\"" + escaped + "\"," + format + "}" + overlay + "}";
         try (var zip = new ZipOutputStream(out)) {
@@ -338,6 +341,16 @@ public final class ResourcePack {
         out.putNextEntry(entry);
         out.write(data);
         out.closeEntry();
+    }
+
+    private String focusOverlay() {
+        String selected = null;
+        for (var path : files.navigableKeySet()) {
+            if (!FocusBorder.isOverlay(path)) continue;
+            if (selected != null) throw new IllegalArgumentException("Multiple focus border overlays in a single-target pack");
+            selected = path;
+        }
+        return selected;
     }
 
     /**
