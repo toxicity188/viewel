@@ -4,7 +4,6 @@ import io.github.toxicity188.lexel.context.Context;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -12,43 +11,69 @@ import java.util.Optional;
  * @param <P> render owner type
  */
 public final class FrameAnimations<P> {
+    private record Declaration(String id, AnimationTrack<?, ?> track) {}
+    private record Running<P>(AnimationTrack.Instance<P, ?> instance, boolean shared, long origin) {}
+
     /**
-     * Compiled provider for one keyframe.
+     * Storage owned by one session and shared by its navigation frames.
      * @param <P> render owner type
      */
-    @FunctionalInterface
-    public interface Value<P> {
-        /**
-         * Builds a non-null value for this render.
-         * @param player render owner
-         * @param context frame state snapshot
-         * @return a render-owned value
-         */
-        Object build(P player, Context context);
+    public static final class SessionTracks<P> {
+        private final Map<Declaration, Running<P>> entries = new LinkedHashMap<>();
+
+        /** Creates an empty store for a new session. */
+        public SessionTracks() {}
+
+        /** Releases all session playback when the session ends. */
+        public void clear() {
+            entries.clear();
+        }
     }
 
-    private final Map<String, AnimationPlayback<Value<P>>> tracks = new LinkedHashMap<>();
+    private final Map<String, Running<P>> tracks = new LinkedHashMap<>();
+    private final boolean followsTargets;
     private boolean advancing;
     private boolean suspended;
     private long elapsed;
     private long resumed;
 
-    /**
-     * Creates fresh playback state for shared provider templates.
-     * @param templates named frame value providers, compiled before opening the frame
+    /** Creates a detached frame anchored at zero.
+     * @param templates compiled declarations
      */
-    public FrameAnimations(Map<String, AnimationTemplate<Value<P>>> templates) {
-        this(templates, 0);
+    public FrameAnimations(Map<String, ? extends AnimationTrack<P, ?>> templates) {
+        this(templates, 0, new SessionTracks<>());
     }
 
-    /**
-     * Creates playback anchored at the frame's opening tick.
-     * @param templates named definitions
-     * @param tick session clock when the frame opens
+    /** Creates an independent frame.
+     * @param templates compiled declarations
+     * @param tick session tick at entry
      */
-    public FrameAnimations(Map<String, AnimationTemplate<Value<P>>> templates, long tick) {
+    public FrameAnimations(Map<String, ? extends AnimationTrack<P, ?>> templates, long tick) {
+        this(templates, tick, new SessionTracks<>());
+    }
+
+    /** Opens tracks against a session-owned store.
+     * @param templates compiled declarations
+     * @param tick session tick at entry
+     * @param session owner shared by navigation frames
+     */
+    public FrameAnimations(Map<String, ? extends AnimationTrack<P, ?>> templates, long tick, SessionTracks<P> session) {
         resumed = tick;
-        templates.forEach((id, template) -> tracks.put(id, template.playback()));
+        followsTargets = templates.values().stream().anyMatch(AnimationTrack::followsTarget);
+        templates.forEach((id, track) -> tracks.put(id, track.scope() == AnimationTemplate.Scope.SESSION
+            ? session.entries.computeIfAbsent(new Declaration(id, track), ignored -> new Running<>(track.open(), true, tick))
+            : new Running<>(track.open(), false, tick)));
+    }
+
+    /** Reports whether a state mutation can retarget a tween.
+     * @return true for a frame with reactive destinations
+     */
+    public boolean followsTargets() {
+        return followsTargets;
+    }
+
+    private long clock(Running<P> track, long tick) {
+        return track.shared() ? tick - track.origin() : frameTicks(tick);
     }
 
     /**
@@ -91,14 +116,14 @@ public final class FrameAnimations<P> {
      * Controls a named animation at a frame tick.
      * @param id declared track name
      * @param operation playback command
-     * @param tick frame clock
+     * @param tick session clock
      * @param target seek offset
      * @return whether playback timing or state changed
      */
     public boolean control(String id, AnimationPlayback.Operation operation, long tick, long target) {
         var track = tracks.get(id);
         if (track == null) throw new IllegalArgumentException("Unknown animation: " + id);
-        return track.control(operation, tick, target);
+        return track.instance().control(operation, clock(track, tick), target);
     }
 
     /**
@@ -106,24 +131,34 @@ public final class FrameAnimations<P> {
      * @param id local animation ID
      * @param player render owner
      * @param context frame state and locals
-     * @param tick current frame clock
+     * @param tick current session clock
      * @return resolved value and timing, or empty for an unknown track
      */
-    public Optional<AnimationPlayback.Sample<Object>> sample(String id, P player, Context context, long tick) {
+    public Optional<AnimationPlayback.Sample<?>> sample(String id, P player, Context context, long tick) {
         return Optional.ofNullable(tracks.get(id)).map(track -> resolve(track, player, context, tick));
     }
 
-    private AnimationPlayback.Sample<Object> resolve(AnimationPlayback<Value<P>> track, P player, Context context, long tick) {
-        var sample = track.sample(tick);
-        var value = Objects.requireNonNull(sample.value().build(player, context));
-        return new AnimationPlayback.Sample<>(value, sample.frame(), sample.elapsed(), sample.position(), sample.progress(), sample.state());
+    /** Looks up a checked Java value.
+     * @param key typed track identifier
+     * @param player owner
+     * @param context enriched input snapshot
+     * @param tick current session tick
+     * @param <T> expected value type
+     * @return resolved sample if present
+     */
+    public <T> Optional<AnimationPlayback.Sample<T>> sample(AnimationKey<T> key, P player, Context context, long tick) {
+        return sample(key.name(), player, context, tick).map(sample -> sample.map(key.type()::cast));
+    }
+
+    private AnimationPlayback.Sample<?> resolve(Running<P> track, P player, Context context, long tick) {
+        return track.instance().sample(player, context, clock(track, tick));
     }
 
     /**
      * Evaluates each selected value provider once against the same input snapshot.
      * @param player render owner
      * @param context shared state and frame locals
-     * @param tick frame clock
+     * @param tick session clock
      * @return context enriched with animation.ID.value, frame, elapsed, position, progress and state
      */
     public Context evaluate(P player, Context context, long tick) {

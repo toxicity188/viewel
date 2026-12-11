@@ -4,7 +4,10 @@ import io.github.toxicity188.gaml.GamlBuilder;
 import io.github.toxicity188.itemel.Itemel;
 import io.github.toxicity188.lexel.Lexel;
 import io.github.toxicity188.lexel.context.Context;
+import io.github.toxicity188.viewel.animation.AnimationKey;
 import io.github.toxicity188.viewel.animation.AnimationPlayback;
+import io.github.toxicity188.viewel.state.ComputedState;
+import io.github.toxicity188.viewel.state.StateKey;
 import io.github.toxicity188.viewel.definition.ViewBundle;
 import io.github.toxicity188.viewel.definition.ViewelGaml;
 import io.github.toxicity188.viewel.input.InputProvider;
@@ -16,6 +19,7 @@ import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.PluginManager;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -49,7 +53,16 @@ class AnimationSessionTest {
                  });
              })) {
             bukkit.when(Bukkit::getPluginManager).thenReturn(manager);
-            var engine = PaperViewel.builder(plugin, lexel, itemel).renderer("test:screen", _ -> request -> {
+            var engine = PaperViewel.builder(plugin, lexel, itemel)
+                .renderContext((_, c) -> c.toBuilder().put("host", 8.0).build())
+                .computed(new ComputedState.Value<>(new StateKey<>("destination", Double.class), List.of("host"),
+                    c -> (Double) c.get("host") * 2))
+                .computed(new ComputedState.Value<>(new StateKey<>("readout", Double.class), List.of("animation.fade.value"),
+                    c -> c.get("animation.fade.value") instanceof Double value ? value : 0.0))
+                .computed(new ComputedState.Value<>(new StateKey<>("display", Double.class), List.of("readout"),
+                    c -> (Double) c.get("readout")))
+                .easing("test:square", t -> t * t)
+                .renderer("test:screen", _ -> request -> {
                 shown.set(request);
                 return Renderer.Handle.NONE;
             }).create();
@@ -62,6 +75,7 @@ class AnimationSessionTest {
                     title: Meter
                     body:
                       - {type: track, id: meter, kind: number, frames: [0, 1], ticks-per-frame: 10, repetitions: 1, loop: true, easing: linear}
+                      - {type: tween, id: fade, from: 0, target: destination, duration: 10, auto-start: false, scope: session, easing: test:square}
                     inputs: [{type: text, id: draft, label: Draft}]
                     buttons:
                       - label: Pause
@@ -71,14 +85,23 @@ class AnimationSessionTest {
                     title: Child
                 """, ViewBundle.class);
             engine.reload(bundle);
+            var cyclic = gaml.fromYaml(gaml.toYaml(bundle).replace("target: destination", "target: display"), ViewBundle.class);
+            assertThrows(IllegalArgumentException.class, () -> engine.reload(cyclic));
             var session = engine.open(player, "animated", Context.empty());
+            var fade = new AnimationKey<>("fade", Double.class);
+            assertEquals(AnimationPlayback.State.PAUSED, session.animation(fade).orElseThrow().state());
+            assertEquals(0.0, shown.get().displayed().get("readout"));
+            session.animation(fade, AnimationPlayback.Operation.START, 0);
             var first = shown.get();
             tick.get().run();
             assertSame(first, shown.get());
+            assertEquals(4.0, session.animation(fade).orElseThrow().value());
+            session.animation(fade, AnimationPlayback.Operation.PAUSE, 0);
             assertEquals(0.5, session.animation("meter").orElseThrow().value());
             first.submit().accept(player, 0, Map.of("draft", "kept"), null);
             assertEquals("kept", session.inputs().get("draft"));
             assertEquals("PAUSED", shown.get().displayed().get("animation.meter.state"));
+            assertEquals(4.0, shown.get().displayed().get("readout"));
             var renders = session.diagnostics().renders();
             tick.get().run();
             assertEquals(renders, session.diagnostics().renders());
@@ -110,6 +133,11 @@ class AnimationSessionTest {
             tick.get().run();
             assertEquals(beforeStop + 1, session.diagnostics().renders());
             assertEquals(AnimationPlayback.State.STOPPED, session.animation("meter").orElseThrow().state());
+            var stopped = session.diagnostics();
+            session.animation("meter", AnimationPlayback.Operation.STOP, 0);
+            tick.get().run();
+            assertEquals(stopped.renders(), session.diagnostics().renders());
+            assertEquals(stopped.sends(), session.diagnostics().sends());
             session.close();
             assertTrue(cancelled.get());
             tick.get().run();

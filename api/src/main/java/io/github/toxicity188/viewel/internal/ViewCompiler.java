@@ -10,12 +10,13 @@ import io.github.toxicity188.lexel.config.ComponentDefinition;
 import io.github.toxicity188.lexel.context.Context;
 import io.github.toxicity188.lexel.gaml.LexelGaml;
 import io.github.toxicity188.viewel.action.ActionContext;
+import io.github.toxicity188.viewel.action.AnimationAction;
 import io.github.toxicity188.viewel.action.ActionIntent;
 import io.github.toxicity188.viewel.action.ViewAction;
 import io.github.toxicity188.viewel.animation.AnimationPlayback;
 import io.github.toxicity188.viewel.animation.AnimationTemplate;
+import io.github.toxicity188.viewel.animation.AnimationTrack;
 import io.github.toxicity188.viewel.animation.Timeline;
-import io.github.toxicity188.viewel.animation.FrameAnimations;
 import io.github.toxicity188.viewel.definition.ViewBundle;
 import io.github.toxicity188.viewel.definition.ViewDefinition;
 import io.github.toxicity188.viewel.layout.CanvasLayout;
@@ -33,6 +34,7 @@ import net.kyori.adventure.text.Component;
 import org.jetbrains.annotations.ApiStatus;
 
 import java.util.*;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
@@ -49,6 +51,8 @@ import static io.github.toxicity188.viewel.definition.ViewDefinition.*;
 public final class ViewCompiler<P, I> {
     private static final Gaml TEXT = LexelGaml.registerDefinitions(new GamlBuilder()).create();
 
+    private final Set<String> downstreamKeys;
+    private final Map<String, AnimationTemplate.Easing> easings;
     private final Lexel<P> lexel;
     private final Map<String, Function<YamlElement, ComponentTemplate<P>>> texts;
     private final Map<String, Function<YamlElement, ViewAction<P>>> actions;
@@ -92,6 +96,57 @@ public final class ViewCompiler<P, I> {
                         Map<String, Function<YamlElement, ItemTemplate<P, I>>> items, UnaryOperator<I> copy,
                         Map<String, RendererProvider<P, I>> renderers, Map<String, ViewAction<P>> callbacks,
                         Function<P, Audience> audience) {
+        this(lexel, texts, actions, items, copy, renderers, callbacks, audience, Map.of());
+    }
+
+    /**
+     * Creates a compiler with fixed provider and renderer registries.
+     *
+     * @param lexel     host text engine
+     * @param texts     text providers keyed by ID
+     * @param actions   action providers keyed by ID
+     * @param items     item providers keyed by ID
+     * @param copy      operation for detaching a rendered item
+     * @param renderers renderer providers keyed by ID
+     * @param callbacks named compiled actions
+     * @param curves registered extension easings
+     * @param audience  resolves the owner's platform audience
+     * @since 1.0.0
+     */
+    public ViewCompiler(Lexel<P> lexel, Map<String, Function<YamlElement, ComponentTemplate<P>>> texts,
+                        Map<String, Function<YamlElement, ViewAction<P>>> actions,
+                        Map<String, Function<YamlElement, ItemTemplate<P, I>>> items, UnaryOperator<I> copy,
+                        Map<String, RendererProvider<P, I>> renderers, Map<String, ViewAction<P>> callbacks,
+                        Function<P, Audience> audience, Map<String, AnimationTemplate.Easing> curves) {
+        this(lexel, texts, actions, items, copy, renderers, callbacks, audience, curves, Set.of());
+    }
+
+    /**
+     * Creates a compiler with fixed provider and renderer registries.
+     *
+     * @param lexel     host text engine
+     * @param texts     text providers keyed by ID
+     * @param actions   action providers keyed by ID
+     * @param items     item providers keyed by ID
+     * @param copy      operation for detaching a rendered item
+     * @param renderers renderer providers keyed by ID
+     * @param callbacks named compiled actions
+     * @param downstreamKeys computed keys which depend transitively on animations
+     * @param curves registered extension easings
+     * @param audience  resolves the owner's platform audience
+     * @since 1.0.0
+     */
+    public ViewCompiler(Lexel<P> lexel, Map<String, Function<YamlElement, ComponentTemplate<P>>> texts,
+                        Map<String, Function<YamlElement, ViewAction<P>>> actions,
+                        Map<String, Function<YamlElement, ItemTemplate<P, I>>> items, UnaryOperator<I> copy,
+                        Map<String, RendererProvider<P, I>> renderers, Map<String, ViewAction<P>> callbacks,
+                        Function<P, Audience> audience, Map<String, AnimationTemplate.Easing> curves, Set<String> downstreamKeys) {
+        this.downstreamKeys = Set.copyOf(downstreamKeys);
+        var registry = new HashMap<>(Map.of("linear", AnimationTemplate.Easing.LINEAR, "smoothstep", AnimationTemplate.Easing.SMOOTHSTEP));
+        curves.forEach((id, easing) -> {
+            if (registry.putIfAbsent(id, easing) != null) throw new IllegalArgumentException("Duplicate easing: " + id);
+        });
+        easings = Map.copyOf(registry);
         this.callbacks = Map.copyOf(callbacks);
         this.audience = Objects.requireNonNull(audience);
         this.renderers = Map.copyOf(renderers);
@@ -188,10 +243,13 @@ public final class ViewCompiler<P, I> {
             if (!inputIds.add(input.id())) throw new IllegalArgumentException("Duplicate input: " + input.id());
             compileInput(view, input);
         }
-        var tracks = new LinkedHashMap<String, AnimationTemplate<FrameAnimations.Value<P>>>();
+        var tracks = new LinkedHashMap<String, AnimationTrack<P, ?>>();
         for (var element : body) {
             if (element instanceof Track track && tracks.putIfAbsent(track.id(), compileTrack(track)) != null) {
                 throw new IllegalArgumentException("Duplicate animation: " + track.id());
+            }
+            if (element instanceof Tween tween && tracks.putIfAbsent(tween.id(), compileTween(tween)) != null) {
+                throw new IllegalArgumentException("Duplicate animation: " + tween.id());
             }
             compileBody(view, element);
         }
@@ -285,36 +343,60 @@ public final class ViewCompiler<P, I> {
         }
     }
 
-    private AnimationTemplate<FrameAnimations.Value<P>> compileTrack(Track track) {
-        var frames = track.frames().stream().map(frame -> compileFrame(track.kind(), frame)).toList();
-        var timeline = new Timeline<>(frames, track.ticksPerFrame(), track.repetitions());
-        var easing = enumValue(AnimationTemplate.Easing.class, track.easing());
-        if (!track.kind().equals("number")) return new AnimationTemplate<>(timeline, track.loop(), easing);
-        return new AnimationTemplate<>(timeline, track.loop(), easing, (from, to, fraction) -> (player, context) ->
-            Timeline.interpolate(((Number) from.build(player, context)).doubleValue(),
-                ((Number) to.build(player, context)).doubleValue(), fraction, false));
+    private AnimationTrack<P, ?> compileTrack(Track track) {
+        return switch (track.kind()) {
+            case "text" -> providerTrack(track, frame -> text(frame)::build);
+            case "item" -> providerTrack(track, frame -> {
+                var item = item(frame);
+                return (p, c) -> copy.apply(item.build(p, c));
+            });
+            case "sprite" -> AnimationTrack.of(template(track, track.frames().stream()
+                .map(f -> String.class.cast(scalar(f))).toList(), null));
+            case "number" -> AnimationTrack.of(template(track, track.frames().stream()
+                .map(f -> number(scalar(f))).toList(), (a, b, t) -> Timeline.interpolate(a, b, t, false)));
+            default -> throw new IllegalArgumentException("Unknown animation kind: " + track.kind());
+        };
     }
 
-    private FrameAnimations.Value<P> compileFrame(String kind, Provider frame) {
-        return switch (kind) {
-            case "text" -> text(frame)::build;
-            case "item" -> {
-                var item = item(frame);
-                yield (p, c) -> copy.apply(item.build(p, c));
-            }
-            case "number", "sprite" -> {
-                var scalar = frame.payload().asScalar().value();
-                if (frame.type() != null || (kind.equals("number") ? !(scalar instanceof Number) : !(scalar instanceof String))) {
-                    throw new IllegalArgumentException("Invalid " + kind + " animation frame");
-                }
-                if (scalar instanceof Number number && !Double.isFinite(number.doubleValue())) {
-                    throw new IllegalArgumentException("Non-finite animation value");
-                }
-                Object value = scalar instanceof Number number ? number.doubleValue() : scalar;
-                yield (p, c) -> value;
-            }
-            default -> throw new IllegalArgumentException("Unknown animation kind: " + kind);
-        };
+    private <T> AnimationTrack<P, T> providerTrack(Track track, Function<Provider, BiFunction<P, Context, T>> compiler) {
+        return AnimationTrack.providers(template(track, track.frames().stream().map(compiler).toList(), null));
+    }
+
+    private Object scalar(Provider frame) {
+        if (frame.type() != null) throw new IllegalArgumentException("Expected scalar animation value");
+        return frame.payload().asScalar().value();
+    }
+
+    private static double number(Object value) {
+        if (!(value instanceof Number n) || !Double.isFinite(n.doubleValue())) {
+            throw new IllegalArgumentException("Expected a finite numeric animation value");
+        }
+        return n.doubleValue();
+    }
+
+    private AnimationTemplate.Easing easing(String id) {
+        var name = Objects.requireNonNullElse(id, "linear");
+        var easing = easings.get(name.contains(":") ? name : name.toLowerCase(java.util.Locale.ROOT));
+        if (easing == null) throw new IllegalArgumentException("Unknown easing: " + id);
+        return easing;
+    }
+
+    private <T> AnimationTemplate<T> template(Track track, List<T> frames, AnimationTemplate.Interpolation<T> interpolation) {
+        return new AnimationTemplate<>(new Timeline<>(frames, track.ticksPerFrame(), track.repetitions()),
+            track.loop(), easing(track.easing()), interpolation).withLifecycle(!Boolean.FALSE.equals(track.autoStart()),
+                enumValue(AnimationTemplate.Scope.class, Objects.requireNonNullElse(track.scope(), "frame")));
+    }
+
+    private AnimationTrack<P, Double> compileTween(Tween tween) {
+        if (tween.target() != null && downstreamKeys.contains(tween.target())) {
+            throw new IllegalArgumentException("Tween target depends on animation output: " + tween.target());
+        }
+        var template = AnimationTemplate.tween(tween.from(), Objects.requireNonNullElse(tween.to(), tween.from()),
+            tween.duration(), easing(tween.easing()), (a, b, t) -> Timeline.interpolate(a, b, t, false))
+            .withLifecycle(!Boolean.FALSE.equals(tween.autoStart()),
+                enumValue(AnimationTemplate.Scope.class, Objects.requireNonNullElse(tween.scope(), "frame")));
+        return tween.target() == null ? AnimationTrack.of(template)
+            : AnimationTrack.following(template, (p, c) -> number(c.get(tween.target())));
     }
 
     @SuppressWarnings("unchecked") // Only an item provider for this compiler can produce the reserved track value.
@@ -335,6 +417,7 @@ public final class ViewCompiler<P, I> {
                 var template = item(item.item().provider());
                 view.group((p, c) -> visible.test(c) ? List.of(new ViewContent.Item<>(copy.apply(template.build(p, c)))) : List.of());
             }
+            case Tween ignored -> {}
             case Track track -> {
                 var key = "animation." + track.id() + ".value";
                 if (track.kind().equals("item")) view.group((p, c) -> List.of(new ViewContent.Item<>((I) c.get(key))));
@@ -403,7 +486,8 @@ public final class ViewCompiler<P, I> {
                 };
             }
             case Playback playback -> {
-                if (body.stream().noneMatch(element -> element instanceof Track track && track.id().equals(playback.id()))) {
+                if (body.stream().noneMatch(element -> element instanceof Track track && track.id().equals(playback.id())
+                    || element instanceof Tween tween && tween.id().equals(playback.id()))) {
                     throw new IllegalArgumentException("Unknown animation: " + playback.id());
                 }
                 var operation = enumValue(AnimationPlayback.Operation.class, playback.operation());
@@ -411,7 +495,7 @@ public final class ViewCompiler<P, I> {
                     || playback.tick() != null && playback.tick() < 0) {
                     throw new IllegalArgumentException("Only seek requires a nonnegative tick");
                 }
-                yield context -> context.session().animation(playback.id(), operation, Objects.requireNonNullElse(playback.tick(), 0L));
+                yield new AnimationAction<>(playback.id(), operation, Objects.requireNonNullElse(playback.tick(), 0L));
             }
             case SetState set -> context -> setScalar(context.session().state(), set.key(), set.value().value());
             case RemoveState remove -> {

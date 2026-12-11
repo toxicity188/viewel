@@ -124,6 +124,23 @@ public final class ViewelTest extends JavaPlugin implements Listener {
             }))
             .callback("demo:load", allowed(a -> load(a.session(), false)))
             .callback("demo:fail", allowed(a -> load(a.session(), true)));
+        builder.computed(new ComputedState.Value<>(new StateKey<>("frameNumber", Integer.class), List.of("animation.showcase.frame"),
+            c -> 1 + Objects.requireNonNullElse(c.get("animation.showcase.frame", Integer.class), 0)));
+        builder.computed(new ComputedState.Value<>(new StateKey<>("livePlayback", Boolean.class), List.of("animation.showcase.state", "fixture"),
+            c -> !Boolean.TRUE.equals(c.get("fixture")) && "PLAYING".equals(c.get("animation.showcase.state"))));
+        builder.computed(new ComputedState.Value<>(new StateKey<>("sampledPlayback", Boolean.class), List.of("livePlayback"),
+            c -> !Boolean.TRUE.equals(c.get("livePlayback"))));
+        builder.computed(new ComputedState.Value<>(new StateKey<>("playback", String.class), List.of("animation.showcase.state"),
+            c -> c.get(switch (Objects.requireNonNullElse(c.get("animation.showcase.state", String.class), "PLAYING")) {
+                case "STOPPED", "COMPLETED" -> "stoppedLabel";
+                case "PAUSED" -> "pausedLabel";
+                default -> "playingLabel";
+            }, String.class)));
+        for (int i = 0; i < 8; i++) {
+            int number = i + 1;
+            builder.computed(new ComputedState.Value<>(new StateKey<>("frame" + i, Boolean.class), List.of("frameNumber", "sampledPlayback"),
+                c -> Boolean.TRUE.equals(c.get("sampledPlayback")) && Integer.valueOf(number).equals(c.get("frameNumber"))));
+        }
         engine = builder.create();
         getServer().getPluginManager().registerEvents(this, this);
         try (var reader = new InputStreamReader(Objects.requireNonNull(getResource("profile.yml")), StandardCharsets.UTF_8)) {
@@ -384,18 +401,9 @@ public final class ViewelTest extends JavaPlugin implements Listener {
         for (String key : List.of("idle", "loading", "ready", "error")) {
             out.put(key, status.equals(key));
         }
-        String playback = Objects.requireNonNullElse(c.get("animation.showcase.state", String.class), "PLAYING");
-        boolean live = !fixture && playback.equals("PLAYING");
-        out.put("livePlayback", live).put("sampledPlayback", !live);
-        int frame = Objects.requireNonNullElse(c.get("animation.showcase.frame", Integer.class), 0);
-        out.put("frameNumber", frame + 1).put("playback", switch (playback) {
-            case "STOPPED", "COMPLETED" -> local(player, "Stopped", "종료");
-            case "PAUSED" -> local(player, "Paused", "일시 중단");
-            default -> local(player, "Running", "재생 중");
-        });
-        for (int n = 0; n < 8; n++) {
-            out.put("frame" + n, !live && n == frame);
-        }
+        out.put("playingLabel", local(player, "Running", "재생 중"))
+            .put("pausedLabel", local(player, "Paused", "일시 중단"))
+            .put("stoppedLabel", local(player, "Stopped", "종료"));
         out.put("readyFraction", status.equals("ready") ? 1. : 0.);
         return out.build();
     }

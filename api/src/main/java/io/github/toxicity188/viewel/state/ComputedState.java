@@ -43,7 +43,9 @@ public final class ComputedState {
         }
     }
 
-    private final List<Value<?>> order;
+    private final java.util.Set<String> dependentKeys;
+    private final List<Value<?>> before;
+    private final List<Value<?>> after;
 
     /**
      * Orders computations by their declared dependencies.
@@ -67,7 +69,19 @@ public final class ComputedState {
             pending.remove(next.key.name());
             sorted.add(next);
         }
-        order = List.copyOf(sorted);
+        var delayed = new java.util.HashSet<String>();
+        var early = new ArrayList<Value<?>>();
+        var late = new ArrayList<Value<?>>();
+        for (var value : sorted) {
+            if (value.key.name().startsWith("animation.")) throw new IllegalArgumentException("Reserved computed key: " + value.key.name());
+            if (value.dependencies.stream().anyMatch(key -> delayed.contains(key) || key.startsWith("animation.") && !key.equals("animation.elapsed"))) {
+                delayed.add(value.key.name());
+                late.add(value);
+            } else early.add(value);
+        }
+        before = List.copyOf(early);
+        after = List.copyOf(late);
+        dependentKeys = java.util.Set.copyOf(delayed);
     }
 
     /**
@@ -78,6 +92,33 @@ public final class ComputedState {
      * @since 1.0.0
      */
     public Context evaluate(Context initial) {
+        return afterAnimations(beforeAnimations(initial));
+    }
+
+    /** Identifies computations evaluated after animations.
+     * @return immutable dependency boundary for validating animation sources
+     */
+    public java.util.Set<String> animationDependentKeys() {
+        return dependentKeys;
+    }
+
+    /** Evaluates independent computed values for animation providers.
+     * @param initial host-enriched context
+     * @return context with animation-independent computations
+     */
+    public Context beforeAnimations(Context initial) {
+        return apply(before, initial);
+    }
+
+    /** Evaluates computations transitively dependent on sampled animation keys.
+     * @param initial sampled animation context
+     * @return complete render context
+     */
+    public Context afterAnimations(Context initial) {
+        return apply(after, initial);
+    }
+
+    private Context apply(List<Value<?>> order, Context initial) {
         var result = initial;
         for (var value : order) {
             var computed = value.key.type().cast(value.compute.apply(result));

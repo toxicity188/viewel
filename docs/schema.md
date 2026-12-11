@@ -77,9 +77,9 @@ buttons:
 
 A cycle lasts `frames.size × ticks-per-frame × repetitions` owner ticks. Text and item frames compile through the registered Lexel and Itemel providers and emit a single body entry. A numeric track interpolates between adjacent keyframes with linear or smoothstep easing and holds the last value for its frame duration. A sprite track takes pack sprite names. Bind a Canvas image with `sprite: '@animation:icon'` and a progress widget with `value: animation.charge.progress`. Numeric and sprite tracks only contribute context values.
 
-Each logical render samples every track once. Frame providers read the same state and local arguments. Ordinary item/text providers, computed state and Canvas widgets can then read `animation.ID.value`, `.frame` (zero-based), `.elapsed` (total played ticks), `.position` (cycle ticks), `.progress` (eased from 0 to 1) and `.state`. Reserve this key prefix for the engine. Progress reaches 1 on the last tick of a multi-tick cycle.
+Each logical render samples every track once. Frame providers see the session state, local arguments, host render context and animation-independent computed values. All tracks use this same input snapshot. Computations that declare an animation key as a dependency, and their dependents, run after sampling. Declare dependencies explicitly. A tween target cannot depend on animation output directly or transitively. Ordinary item/text providers, computed state and Canvas widgets can then read `animation.ID.value`, `.frame` (zero-based), `.elapsed` (total played ticks), `.position` (cycle ticks), `.progress` (eased from 0 to 1) and `.state`. Reserve this key prefix for the engine. Progress reaches 1 on the last tick of a multi-tick cycle.
 
-Playback starts on frame entry. Start resumes a paused track or replays an ended one. Pause and resume affect a running or paused track respectively. Toggle restarts an ended track. Restart always starts at zero. Stop selects the final frame with state `STOPPED`; a finite run reaches `COMPLETED` naturally. Seek takes a nonnegative absolute tick, preserves a pause, and clamps at the end of finite playback.
+Playback starts on frame entry by default. Set `auto-start: false` to open at tick zero in state `PAUSED`. Start resumes a paused track or replays an ended one. Pause and resume affect a running or paused track respectively. Toggle restarts an ended track. Restart always starts at zero. Stop selects the final frame with state `STOPPED`; a finite run reaches `COMPLETED` naturally. Seek takes a nonnegative absolute tick, preserves a pause, and clamps at the end of finite playback.
 
 ```java
 var template = new AnimationTemplate<>(new Timeline<>(List.of("idle", "ready"), 5, 2),
@@ -89,6 +89,26 @@ playback.control(AnimationPlayback.Operation.PAUSE, 7, 0);
 var paused = playback.sample(20); // "ready", elapsed 7, PAUSED
 ```
 
-For a compiled view, declare the same `ViewDefinition.Track` and `Playback` records in Java, or attach named Java providers with `ViewTemplate.withAnimations`. `AnimationTemplate<T>` accepts custom frame types and an optional interpolation function. Use `session.animation(id)` to read the current sample and `session.animation(id, operation, target)` to control it on the owner thread.
+A numeric tween reaches its endpoint at exactly `duration` ticks. Supply either a constant `to` or a render-context `target`. When a target changes, the next sample starts a new segment from the current interpolated value. A completed tween runs again and a paused one remains paused. A stopped tween holds the new endpoint.
 
-Each session uses one existing five-tick scheduler. Push and external input freeze frame time. Back and input completion resume it. Replace and close discard frame playback. Reloaded definitions apply to new sessions. Clock updates coalesce at the frame refresh interval. A paused or completed track requests no further clock-driven evaluations; an explicitly configured interval policy can still evaluate other data. Native and Canvas dialogs receive the logical state on an accepted interaction or explicit refresh. Clock updates alone never open a screen, replace a text editor or retire the displayed click callback.
+```yaml
+body:
+  - {type: tween, id: health, from: 0, target: playerHealth, duration: 20, easing: demo:square}
+  - {type: text, text: 'Health: [context:animation.health.value]'}
+```
+
+Register the named easing on the Paper builder with `builder.easing("demo:square", t -> t * t)`. A curve receives normalized time and returns finite progress in the unit interval. Java can use arbitrary immutable value types with an interpolator. Register and query the same typed key:
+
+```java
+var health = new AnimationKey<>("health", Double.class);
+var tween = AnimationTemplate.tween(0.0, 20.0, 20, t -> t * t,
+    (from, to, t) -> from + (to - from) * t);
+var animated = view.withAnimation(health, tween);
+var session = engine.open(player, animated, Context.empty());
+session.animation(health, AnimationPlayback.Operation.PAUSE, 0);
+double value = session.animation(health).orElseThrow().value();
+```
+
+For callers of the earlier PR preview, replace `FrameAnimations.Value<P>` with a typed `BiFunction<P, Context, T>` and bind provider templates with `AnimationTrack.providers(template)`. Use `AnimationTrack.following(template, targetProvider)` to register a Java tween that follows state. Use `AnimationAction` for a Java button with the same control behavior as YAML.
+
+Each session uses one existing five-tick scheduler. With the default `scope: frame`, push and external input freeze frame time. Back and input completion resume it. Replace and close discard frame playback. With `scope: session`, the same declaration retains its playback across navigation and input until the session closes. Its clock continues while hidden, and the next active evaluation samples the elapsed time. Distinct declarations and sessions have independent playback. Reloaded definitions apply to new sessions. Clock updates coalesce at the frame refresh interval. A paused or completed track requests no further clock-driven evaluations; an explicitly configured interval policy can still evaluate other data. Native and Canvas dialogs receive the logical state on an accepted interaction or explicit refresh. Clock updates alone never open a screen, replace a text editor or retire the displayed click callback. A no-op Java control leaves the view clean. Because Paper dialog actions dismiss the client screen, an accepted Native or Canvas control click receives one dialog response even when playback already matches.

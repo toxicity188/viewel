@@ -45,15 +45,25 @@ public final class AnimationPlayback<T> {
      * @param state playback lifecycle
      * @param <T> frame value type
      */
-    public record Sample<T>(T value, int frame, long elapsed, long position, double progress, State state) {}
+    public record Sample<T>(T value, int frame, long elapsed, long position, double progress, State state) {
+        /** Maps the sampled value and retains timing.
+         * @param mapper value conversion
+         * @param <U> result type
+         * @return converted sample
+         */
+        public <U> Sample<U> map(java.util.function.Function<? super T, U> mapper) {
+            return new Sample<>(mapper.apply(value), frame, elapsed, position, progress, state);
+        }
+    }
 
-    private final AnimationTemplate<T> template;
+    private AnimationTemplate<T> template;
     private State state = State.PLAYING;
     private long offset;
     private long anchor;
 
     AnimationPlayback(AnimationTemplate<T> template) {
         this.template = template;
+        if (!template.autoStart()) state = State.PAUSED;
     }
 
     /**
@@ -76,17 +86,51 @@ public final class AnimationPlayback<T> {
         }
         long position = template.loop() && effective != State.STOPPED ? elapsed % duration : elapsed;
         var timeline = template.timeline();
+        if (template.tweenTicks() > 0) {
+            double t = ease((double) position / duration);
+            var value = template.interpolation().between(timeline.frames().getFirst(), timeline.frames().getLast(), t);
+            return new Sample<>(value, position == duration ? 1 : 0, elapsed, position, t, effective);
+        }
         int frame = timeline.indexAt(position);
         double fraction = position >= duration ? 1 : (double) position / Math.max(1, duration - 1);
-        double progress = Timeline.interpolate(0, 1, fraction, template.easing() == AnimationTemplate.Easing.SMOOTHSTEP);
+        double progress = ease(fraction);
         var value = timeline.frames().get(frame);
         var interpolation = template.interpolation();
         if (interpolation != null && frame + 1 < timeline.frames().size()) {
             double segment = (double) (position % timeline.ticksPerFrame()) / timeline.ticksPerFrame();
-            double eased = Timeline.interpolate(0, 1, segment, template.easing() == AnimationTemplate.Easing.SMOOTHSTEP);
+            double eased = ease(segment);
             value = interpolation.between(value, timeline.frames().get(frame + 1), eased);
         }
         return new Sample<>(value, frame, elapsed, position, progress, effective);
+    }
+
+    private double ease(double fraction) {
+        if (fraction == 0 || fraction == 1) return fraction;
+        double value = template.easing().apply(fraction);
+        if (!(value >= 0 && value <= 1)) throw new IllegalArgumentException("Invalid easing result");
+        return value;
+    }
+
+    /**
+     * Changes a tween destination, continuing from its current value. A paused tween remains paused.
+     * Explicitly stopped playback holds the new endpoint until restarted.
+     * @param target new destination
+     * @param tick current clock
+     * @return whether the destination changed
+     */
+    public boolean retarget(T target, long tick) {
+        if (template.tweenTicks() == 0) throw new IllegalStateException("Retarget requires a tween");
+        if (template.timeline().frames().getLast().equals(target)) return false;
+        var current = sample(tick);
+        template = AnimationTemplate.tween(current.value(), target, template.duration(), template.easing(), template.interpolation());
+        offset = current.state() == State.STOPPED ? template.duration() : 0;
+        anchor = tick;
+        state = switch (current.state()) {
+            case STOPPED -> State.STOPPED;
+            case PAUSED -> State.PAUSED;
+            default -> State.PLAYING;
+        };
+        return true;
     }
 
     /**
@@ -118,7 +162,8 @@ public final class AnimationPlayback<T> {
             case SEEK -> {
                 if (target < 0) throw new IllegalArgumentException("Negative seek");
                 elapsed = template.loop() ? target : Math.min(target, template.duration());
-                if (next != State.PAUSED) next = State.PLAYING;
+                if (!template.loop() && elapsed == template.duration()) next = State.COMPLETED;
+                else if (next != State.PAUSED) next = State.PLAYING;
             }
             case PAUSE -> {
                 if (next != State.PLAYING) return false;

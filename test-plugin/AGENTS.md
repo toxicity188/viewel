@@ -30,3 +30,5 @@ Create original reusable pixel-style RPG PNG assets: ornamental panel frame, bac
 ## Integrated renderer fixture
 
 The rename route selects the Paper anvil provider. The journal supplies a revision-scoped title ornament. Keep adapter imports and relocation out of this module.
+
+Provide localized source values through the host context and declare Showcase readouts as computed values with animation dependencies.

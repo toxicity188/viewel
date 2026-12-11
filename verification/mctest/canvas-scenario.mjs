@@ -124,6 +124,10 @@ try {
   assert(body(await action("animation",0,"animation")).includes(ko ? "재생 중" : "Running"));
   await action("animation",1,"animation"); await action("animation",2,"animation");
   assert(body(await snap()).includes("100%"));
+  const stopped = Number((await sent()).match(/sends=(\d+)/)[1]);
+  await action("animation",2,"animation");
+  assert.equal(Number((await sent()).match(/sends=(\d+)/)[1]),stopped+1,"Expected one response to a dismissing click");
+  assert(body(await snap()).includes("100%"));
   await action("animation",5,"profile"); await action("profile",4,"async");
   await action("async",1,"async"); assert(body(await snap()).includes(ko?"불러오는 중":"Loading"));
   await delay(3400); await action("async",2,"async"); assert(body(await snap()).includes(ko?"오류":"Request failed"));

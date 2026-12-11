@@ -3,8 +3,10 @@ package io.github.toxicity188.viewel;
 import io.github.toxicity188.gaml.GamlBuilder;
 import io.github.toxicity188.lexel.Lexel;
 import io.github.toxicity188.lexel.context.Context;
+import io.github.toxicity188.viewel.animation.AnimationKey;
 import io.github.toxicity188.viewel.animation.AnimationPlayback;
 import io.github.toxicity188.viewel.animation.AnimationTemplate;
+import io.github.toxicity188.viewel.animation.AnimationTrack;
 import io.github.toxicity188.viewel.animation.FrameAnimations;
 import io.github.toxicity188.viewel.animation.Timeline;
 import io.github.toxicity188.viewel.definition.ViewDefinition;
@@ -26,6 +28,49 @@ import static io.github.toxicity188.viewel.animation.AnimationTemplate.Easing.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class AnimationPlaybackTest {
+    private record Point(double x) {}
+
+    @Test
+    void typedTweenRetargetsAtTheCurrentValueAndKeepsPausedTime() {
+        var key = new AnimationKey<>("point", Point.class);
+        var template = AnimationTemplate.tween(new Point(0), new Point(100), 10, t -> t * t,
+            (a, b, t) -> new Point(a.x() + (b.x() - a.x()) * t));
+        var destination = new java.util.concurrent.atomic.AtomicReference<>(new Point(100));
+        var track = AnimationTrack.<String, Point>following(template, (player, context) -> destination.get());
+        var frame = new FrameAnimations<>(Map.of(key.name(), track));
+        var context = Context.empty();
+        assertEquals(new Point(25), frame.sample(key, "P", context, 5).orElseThrow().value());
+        destination.set(new Point(125));
+        assertEquals(new Point(25), frame.sample(key, "P", context, 5).orElseThrow().value());
+        assertEquals(new Point(50), frame.sample(key, "P", context, 10).orElseThrow().value());
+        assertTrue(frame.control(key.name(), PAUSE, 10, 0));
+        destination.set(new Point(150));
+        assertEquals(new Point(50), frame.sample(key, "P", context, 20).orElseThrow().value());
+        assertFalse(frame.control(key.name(), PAUSE, 25, 0));
+        frame.control(key.name(), RESUME, 30, 0);
+        var done = frame.sample(key, "P", context, 40).orElseThrow();
+        assertEquals(new Point(150), done.value());
+        assertEquals(COMPLETED, done.state());
+    }
+
+    @Test
+    void sessionLifetimeSharesOnlyTheSameDeclarationAndOwner() {
+        var template = new AnimationTemplate<>(new Timeline<>(List.of("a", "b"), 10, 1), true, LINEAR)
+            .withLifecycle(false, AnimationTemplate.Scope.SESSION);
+        var tracks = Map.of("phase", AnimationTrack.<String, String>of(template));
+        var store = new FrameAnimations.SessionTracks<String>();
+        var frame = new FrameAnimations<>(tracks, 10, store);
+        frame.control("phase", START, 15, 0);
+        frame.suspend(17);
+        var next = new FrameAnimations<>(tracks, 25, store);
+        assertEquals("b", next.evaluate("P", Context.empty(), 25).get("animation.phase.value"));
+        var separate = new FrameAnimations<>(tracks, 25);
+        assertEquals("PAUSED", separate.evaluate("Q", Context.empty(), 25).get("animation.phase.state"));
+        store.clear();
+        var fresh = new FrameAnimations<>(tracks, 40, store);
+        assertEquals(0L, fresh.evaluate("P", Context.empty(), 40).get("animation.phase.elapsed"));
+    }
+
     @Test
     void finiteBoundariesAndTerminalControls() {
         var template = new AnimationTemplate<>(new Timeline<>(List.of("a", "b"), 5, 2), false, LINEAR);
@@ -74,11 +119,11 @@ class AnimationPlaybackTest {
     @Test
     void renderSamplesEachProviderOnceAndKeepsFrameClocksIndependent() {
         var builds = new AtomicInteger();
-        FrameAnimations.Value<String> frame = (p, c) -> builds.incrementAndGet();
-        var tracks = Map.of("meter", new AnimationTemplate<>(new Timeline<>(List.of(frame), 10, 1), false, LINEAR));
+        java.util.function.BiFunction<String, Context, Integer> frame = (p, c) -> builds.incrementAndGet();
+        var tracks = Map.of("meter", AnimationTrack.providers(new AnimationTemplate<>(new Timeline<>(List.of(frame), 10, 1), false, LINEAR)));
         var parent = new FrameAnimations<>(tracks, 50);
         var other = new FrameAnimations<>(tracks, 80);
-        var context = parent.evaluate("A", Context.empty(), parent.frameTicks(54));
+        var context = parent.evaluate("A", Context.empty(), 54);
         assertEquals(1, context.get("animation.meter.value"));
         assertEquals(4L, context.get("animation.meter.position"));
         assertEquals(1, builds.get());
@@ -86,11 +131,11 @@ class AnimationPlaybackTest {
         parent.suspend(54);
         assertFalse(parent.advancing());
         assertEquals(4, parent.frameTicks(100));
-        assertEquals("COMPLETED", other.evaluate("B", Context.empty(), other.frameTicks(100)).get("animation.meter.state"));
+        assertEquals("COMPLETED", other.evaluate("B", Context.empty(), 100).get("animation.meter.state"));
         assertFalse(other.advancing());
         parent.resume(101);
-        parent.control("meter", PAUSE, parent.frameTicks(102), 0);
-        assertEquals(5L, parent.evaluate("A", Context.empty(), parent.frameTicks(110)).get("animation.meter.elapsed"));
+        parent.control("meter", PAUSE, 102, 0);
+        assertEquals(5L, parent.evaluate("A", Context.empty(), 110).get("animation.meter.elapsed"));
         assertFalse(parent.advancing());
         assertEquals(3, builds.get());
     }

@@ -59,3 +59,5 @@ Keep synchronous session mutation, rendering, inventory access and actions on th
 ### Named animation playback
 
 Use the existing owner task and frame clock. Freeze the frame on push and external input, and resume it on Back or input completion. Clock evaluation must leave the displayed revision and submitted drafts intact. Only the accepted interaction or an explicit host refresh can present the current Canvas snapshot.
+
+Keep session-scoped playback in the owning session. Frame and session tracks share its scheduler. An input-free animation action that changes nothing needs no invalidation. Paper native and Canvas dialog clicks dismiss the client screen, so respond once to an accepted control click even when playback already matches.

@@ -27,3 +27,5 @@ Exercise separate player regions using two real clients. Check player-specific s
 ### Animation regressions
 
 Exercise `AnimationPlaybackTest` with explicit ticks and `AnimationSessionTest` through PaperViewel.open with the scheduler and platform boundaries mocked. The packaged profile regression resolves the showcase Itemel definitions. Keep these checks separate from the loopback MCTest scenario, which measures actual dialog replacement, clicks and input preservation.
+
+The Canvas animation regression repeats Stop and checks for exactly one dialog response to the dismissing click, then uses Back.

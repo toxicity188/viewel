@@ -2,7 +2,9 @@ package io.github.toxicity188.viewel.view;
 
 import io.github.toxicity188.lexel.ComponentTemplate;
 import io.github.toxicity188.lexel.context.Context;
+import io.github.toxicity188.viewel.animation.AnimationKey;
 import io.github.toxicity188.viewel.animation.AnimationTemplate;
+import io.github.toxicity188.viewel.animation.AnimationTrack;
 import io.github.toxicity188.viewel.animation.FrameAnimations;
 import io.github.toxicity188.viewel.layout.CanvasLayout;
 import io.github.toxicity188.viewel.render.Presentation;
@@ -37,7 +39,7 @@ public interface ViewTemplate<P, I> {
      * Reads the named tracks belonging to each instance of this frame.
      * @return shared named frame providers compiled for this view
      */
-    default Map<String, AnimationTemplate<FrameAnimations.Value<P>>> animations() {
+    default Map<String, AnimationTrack<P, ?>> animations() {
         return Map.of();
     }
 
@@ -148,16 +150,40 @@ public interface ViewTemplate<P, I> {
     }
 
     /**
+     * Adds a typed Java animation to the current declarations.
+     * @param key unique local ID and result type
+     * @param template timing and values
+     * @param <T> value type
+     * @return decorated template
+     */
+    default <T> ViewTemplate<P, I> withAnimation(AnimationKey<T> key, AnimationTemplate<T> template) {
+        return withAnimation(key, AnimationTrack.of(template));
+    }
+
+    /**
+     * Adds a typed provider or reactive tween.
+     * @param key unique local ID and result type
+     * @param track compiled binding
+     * @param <T> value type
+     * @return decorated template
+     */
+    default <T> ViewTemplate<P, I> withAnimation(AnimationKey<T> key, AnimationTrack<P, T> track) {
+        var tracks = new java.util.LinkedHashMap<>(animations());
+        if (tracks.putIfAbsent(key.name(), track) != null) throw new IllegalArgumentException("Duplicate animation: " + key.name());
+        return withAnimations(tracks);
+    }
+
+    /**
      * Adds named playback to this template. Detached renders sample from the supplied animation.elapsed clock.
      * @param tracks named immutable timing and provider definitions
      * @return decorated view
      */
-    default ViewTemplate<P, I> withAnimations(Map<String, AnimationTemplate<FrameAnimations.Value<P>>> tracks) {
+    default ViewTemplate<P, I> withAnimations(Map<String, AnimationTrack<P, ?>> tracks) {
         var definitions = Map.copyOf(tracks);
         var source = this;
         ViewTemplate<P, I> animated = new ViewTemplate<>() {
             @Override
-            public Map<String, AnimationTemplate<FrameAnimations.Value<P>>> animations() {
+            public Map<String, AnimationTrack<P, ?>> animations() {
                 return definitions;
             }
 
@@ -209,7 +235,7 @@ public interface ViewTemplate<P, I> {
         }
 
         @Override
-        public Map<String, AnimationTemplate<FrameAnimations.Value<P>>> animations() {
+        public Map<String, AnimationTrack<P, ?>> animations() {
             return source.animations();
         }
 
