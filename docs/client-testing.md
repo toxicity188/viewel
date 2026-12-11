@@ -183,3 +183,26 @@ tiles at their declared framebuffer origins, including the transparent corners.
 Omit the skin argument to run only the map checks.
 
 The [named animation playback run](animation-verification/README.md) records the Paper 26.4 build 58 Canvas controls, preserved input, idle presentation counters and framebuffer samples.
+
+## Integrated 26.4 verification
+
+The integration fixture used a checksum-verified Paper 26.4 build 58 server and Minecraft 26.4 with MCTest Fabric 26.4.0.1 and stdio bridge 0.4.0. The game server, pack host and bridge all listened on loopback. The compiled journal pack was 104,455 bytes with SHA-1 `3eb89eb51876fa7102e8108c7008459fde381144`. It contained 234 ZIP entries, five fonts, 177 bitmap providers and 469 bitmap glyph slots.
+
+| Client check | Observed result |
+| --- | --- |
+| `canvas-scenario.mjs` | English and Korean profiles opened after pack confirmation at GUI scales 3 and 2 respectively. Native Save, Cancel and Escape worked within the Canvas flow. Refresh preserved the draft. An ended session rejected a displayed Save callback. Idle playback preserved the dialog revision, and a repeated Stop click received one dialog response. |
+| `scenario.mjs --korean` | Native navigation, input and close passed at GUI scale 2. One burst sent one presentation. The sampled frame clock resumed at 25 ticks after leaving at 15 ticks, and an eight-frame loop wrapped from tick 150 to tick zero. |
+| `container-scenario.mjs` | Item frames and the typed tween midpoint and endpoint reused the same menu. A rejected candidate preserved the old slots and action mapping. A click still dispatched after a title-changing refresh request. A foreign inventory remained visible after the chest session ended. |
+| `anvil-scenario.mjs` | Opening the editor from the chest preserved session identity. Refresh preserved unsubmitted text. Validation retry, the 16-character limit, literal Unicode, Escape, replacement and disconnect preserved inventory and experience. |
+| `raster-scenario.py` | The local fixture skin matched all 64 face and hat pixels. Four map tiles matched their expected positions, dimensions, colors and transparent cells before and after the marker action. The marker advanced with the loaded pack revision unchanged. |
+| `pack-failure.mjs` and `pack-reload.mjs` | A real download failure fell back to a native dialog and recovered in the same session. An invalid glyph candidate kept the old pack usable. A successful glyph remap fell back for a pinned Canvas and removed the decoration from a pinned chest. A later refresh kept that plain menu. |
+
+In the native refresh comparison on the same server and client versions, three invalidations produced one logical evaluation and no automatic presentation on both revisions. An explicit refresh after that raised the send count from one to two on the prior master (`a0fd103`). The English integration run kept it at one. An eight-call refresh burst added one presentation on each revision.
+
+The offline portrait fixture exercised the renderer after local file acquisition. Authenticated skin downloads and packet-level animation timing were outside this run.
+
+### Folia 26.3 integration
+
+Folia 26.3 build 30 (`4e39ccd`) ran the plugin compiled with `-Pmctest26_3`. Two Minecraft 26.3 clients used MCTest Fabric 26.3.0.4 and the 0.4.0 bridge. The server used one region scheduler worker. The clients occupied separate regions and the scenario checked that invalidating one Stats frame left the other session's counters unchanged. Both clients navigated, used independent equipment actions and opened plain chests after declining the pack. Anvil submissions and Escape stayed within each owning session. A teleport that closed the chest retired that session. Reopening allocated a new ID, and the unmoved player's session survived the teleport and the other player's registry reload. A fresh connection accepted the 26.3 pack and opened Stats by clicking the Canvas glyph.
+
+The 26.4 Folia version was absent from the PaperMC download API during verification. These results describe the 26.3 runtime.

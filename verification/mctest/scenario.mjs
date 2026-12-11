@@ -21,7 +21,7 @@ async function read(name,args={}) {
   return JSON.parse(parts.find(x=>x.type==="text").text);
 }
 const snapshot = () => read("mc_snapshot");
-const command = command => read("mc_command",{command});
+const command = command => read("mc_command",{command,ticks:15});
 async function shot(name,maxSize) {
   const result = await tool("mc_screenshot",{name,maxSize});
   await writeFile(new URL(name+".jpg",artifacts),Buffer.from(result.find(x=>x.type==="image").data,"base64"));
@@ -49,7 +49,11 @@ async function click(label,title) {
   throw Error("Missing button: "+label);
 }
 const lines = s => s.widgets.map(w=>w.text);
-const debug = async () => (await command("vieweltest debug")).output.map(x=>x.text);
+const debug = async () => {
+  const lines = (await command("vieweltest debug")).output.map(entry=>entry.text);
+  const diagnostics = lines.findIndex(line=>line.includes("SessionDiagnostics"));
+  return diagnostics < 0 ? [] : lines.slice(diagnostics);
+};
 const start = async () => { await command("vieweltest preview"); return screen("Player Profile"); };
 async function clearDraft() {
   const input=(await snapshot()).widgets.find(w=>w.type==="textbox");
@@ -58,7 +62,8 @@ async function clearDraft() {
   await read("mc_key",{key:"backspace"});
 }
 try {
-  await read("mc_connect",{address:"127.0.0.1:25573",timeoutMs:10000});
+  const port = process.env.VIEWEL_SERVER_PORT ?? "25573";
+  await read("mc_connect",{address:"127.0.0.1:"+port,timeoutMs:30000});
   if (process.argv.includes("--korean")) {
     await command("vieweltest preview");
     const profile=await screen("플레이어 프로필");
@@ -83,20 +88,23 @@ try {
     await click("능력치 확인","플레이어 능력치");
     await wait(1800);
     const resumed=tickOf(await click("뒤로","애니메이션 테스트"));
-    assert(resumed-prior<25,`Frame clock advanced from ${prior} to ${resumed} across suspension`);
+    assert((resumed-prior+160)%160<25,`Frame clock advanced from ${prior} to ${resumed} across suspension`);
     await click("다시 시작","애니메이션 테스트");
     const sequence=[];
     for (let i=0;i<35;i++) {
       const s=await click("새로 고침","애니메이션 테스트");
       const value=lines(s).find(t=>t.startsWith("프레임 "));
-      const [,index,tick]=/프레임 (\d) \/ 3\s+·\s+(\d+) ticks/.exec(value);
-      assert.equal(+index,+tick>=120 ? 3 : Math.floor(+tick/10)%3+1);
+      const [,index,tick]=/프레임 (\d) \/ 8\s+·\s+(\d+) ticks/.exec(value);
+      assert.equal(+index,Math.floor(+tick/10)%8+1);
+      const previous=sequence.at(-1)?.[0];
       sequence.push([+tick,+index]);
-      if (+tick>=120) break;
+      if (previous !== undefined && +tick<previous) break;
       await wait(150);
     }
-    assert(sequence.some(([t])=>t>=120));
-    assert.equal(new Set(sequence.map(([,i])=>i)).size,3);
+    assert(sequence.at(-1)[0]<sequence.at(-2)[0],"Expected a completed loop");
+    assert(new Set(sequence.map(([,i])=>i)).size>=3);
+    const stopped=lines(await click("종료","애니메이션 테스트"));
+    assert(stopped.some(t=>t.includes("100%")));
     await shot("animation-ko-end",512);
     await click("뒤로","플레이어 프로필");
     await click("이름 편집","프로필 편집");

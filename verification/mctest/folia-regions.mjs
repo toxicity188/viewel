@@ -18,7 +18,7 @@ async function connect(port) {
 }
 
 const clients = await Promise.all(["25599", "25600"].map(connect));
-const cmd = (c, command) => c.read("mc_command", {command});
+const cmd = (c, command) => c.read("mc_command", {command, ticks: 15});
 const click = async (c, text) => {
     for (let i = 0; i < 20; i++) {
         const snap = await c.read("mc_snapshot");
@@ -44,7 +44,7 @@ async function id(c) {
 async function counters(client) {
     const report = await cmd(client, "vieweltest debug");
     const line = report.output.find(entry => entry.text.includes("SessionDiagnostics"));
-    assert(line);
+    assert(line, JSON.stringify(report));
     return Object.fromEntries([...line.text.matchAll(/(invalidations|renders|sends)=(\d+)/g)]
         .map(([, key, value]) => [key, Number(value)]));
 }
@@ -122,6 +122,13 @@ try {
     await cmd(clients[1], "tp @s 16384 110 0");
     await wait(1500);
     await cmd(clients[1], "vieweltest refresh");
+    const retired = await cmd(clients[1], "vieweltest debug");
+    assert(!retired.output.some(line => line.text.includes("SessionDiagnostics")));
+    assert.equal(await id(clients[0]), ids[0]);
+    await openContainer(clients[1]);
+    const relocated = await id(clients[1]);
+    assert.notEqual(relocated, ids[1]);
+    ids[1] = relocated;
     await editNames();
     await Promise.all(clients.map(c => c.read("mc_key", {key: "escape"})));
     await wait(600);
@@ -152,16 +159,21 @@ try {
         await wait(450);
         assert.equal(await id(clients[0]), ids[0]);
     }
-    console.log("PASS independent sessions, equipment, teleport, Anvil submit and Escape", ids);
+    console.log("PASS independent sessions, equipment, teleport retirement, Anvil submit and Escape", ids);
     if (process.argv.includes("--canvas")) {
         const client = clients[1];
-        const prompt = await client.read("mc_snapshot");
-        const accept = prompt.widgets.find(w => w.type === "button" && ["Yes", "예"].includes(w.text));
-        if (accept) await client.read("mc_click_widget", {id: accept.id});
-        await wait(4500);
-        await cmd(client, "vieweltest preview");
-        const screen = await client.read("mc_snapshot");
-        const glyphs = screen.widgets.find(w => w.class.endsWith("FocusableTextWidget") && w.w >= 352);
+        // The plain-chest check declines the pack for its connection. Use a fresh connection.
+        await client.read("mc_connect", {address: "127.0.0.1:25573", timeoutMs: 30000});
+        await cmd(client, "vieweltest profile");
+        let glyphs;
+        for (let attempt = 0; attempt < 80; attempt++) {
+            const screen = await client.read("mc_snapshot");
+            glyphs = screen.widgets.find(w => w.class.endsWith("FocusableTextWidget") && w.w >= 352);
+            if (screen.screen?.title === "Player Profile" && glyphs) break;
+            const accept = screen.widgets.find(w => w.type === "button" && ["Yes", "예"].includes(w.text));
+            if (accept) await client.read("mc_click_widget", {id: accept.id});
+            await wait(150);
+        }
         assert(glyphs, "Expected applied journal font and a Canvas text body");
         const stats = buttonRect("profile", 0);
         for (let attempt = 0; attempt < 20; attempt++) {
