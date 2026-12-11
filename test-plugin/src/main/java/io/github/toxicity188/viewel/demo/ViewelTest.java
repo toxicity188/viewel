@@ -4,9 +4,9 @@ import io.github.toxicity188.gaml.GamlBuilder;
 import io.github.toxicity188.itemel.paper.PaperItemel;
 import io.github.toxicity188.lexel.Lexel;
 import io.github.toxicity188.lexel.context.Context;
+import io.github.toxicity188.viewel.animation.AnimationPlayback;
 import io.github.toxicity188.viewel.action.ActionContext;
 import io.github.toxicity188.viewel.action.ViewAction;
-import io.github.toxicity188.viewel.animation.Timeline;
 import io.github.toxicity188.viewel.definition.ViewBundle;
 import io.github.toxicity188.viewel.definition.ViewelGaml;
 import io.github.toxicity188.viewel.paper.PaperViewel;
@@ -33,7 +33,6 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
-import java.util.stream.Stream;
 
 /**
  * Permission-gated native Dialog reference consumer.
@@ -49,10 +48,7 @@ public final class ViewelTest extends JavaPlugin implements Listener {
     private static final StateKey<String> NAME = new StateKey<>("nickname", String.class);
     private static final StateKey<Integer> CHANGES = new StateKey<>("changes", Integer.class);
     private static final StateKey<Double> XP = new StateKey<>("xp", Double.class);
-    private static final StateKey<Long> FROZEN = new StateKey<>("frozen", Long.class);
-    private static final StateKey<Long> OFFSET = new StateKey<>("offset", Long.class);
     private static final StateKey<String> STATUS = new StateKey<>("status", String.class);
-    private static final Timeline<Integer> FRAMES = new Timeline<>(List.of(0, 1, 2, 3, 4, 5, 6, 7), 10, 2);
     private PaperViewel engine;
     private volatile JournalPack pack;
     private ViewBundle definitions;
@@ -68,14 +64,10 @@ public final class ViewelTest extends JavaPlugin implements Listener {
         }
         var lexel = Lexel.<Player>builder().localeProvider(Player::locale).create();
         var itemel = PaperItemel.builder(lexel).create();
-        var frames = Stream.of("emerald", "amethyst_shard", "diamond", "gold_ingot", "iron_ingot", "lapis_lazuli", "redstone", "quartz").map(material ->
-            itemel.itemBuilder().material("minecraft:" + material).name("<gold>[context:nickname]").lore("<gray>Character journal").build()).toList();
         var emptySlot = itemel.itemBuilder().material("minecraft:gray_stained_glass_pane").name("<gray>Empty slot").lore("<dark_gray>Equipment").build();
         var builder = PaperViewel.builder(this, lexel, itemel)
             .canvas(pack.style())
             .renderContext(ViewelTest::journalContext)
-            .computed(new ComputedState.Value<>(new StateKey<>("fraction", Double.class), List.of("animation.elapsed", "offset", "frozen"),
-                c -> Timeline.interpolate(0, 1, Math.min(elapsed(c), 159) / 159.0, true)))
             .computed(new ComputedState.Value<>(new StateKey<>("hasPrevious", Boolean.class), List.of("page"),
                 c -> Objects.requireNonNullElse(c.get("page", Integer.class), 0) > 0))
             .computed(new ComputedState.Value<>(new StateKey<>("hasNext", Boolean.class), List.of("names", "page"),
@@ -102,12 +94,11 @@ public final class ViewelTest extends JavaPlugin implements Listener {
                     String.format(Locale.ROOT, "%.3f", c.get(stat.key().name(), Double.class)));
             })
             .textProvider("demo:progress", _ -> (p, c) -> {
-                long tick = elapsed(c);
-                double progress = Timeline.interpolate(0, 100, Math.min(tick, 159) / 159.0, true);
+                double progress = Objects.requireNonNullElse(c.get("animation.showcase.progress", Double.class), 0.0) * 100;
                 return Component.text(local(p, "Progress", "진행률") + "   " + Math.round(progress) + "%");
             })
             .textProvider("demo:frame", _ -> (p, c) -> Component.text(local(p, "Frame ", "프레임 ") +
-                (1 + FRAMES.at(elapsed(c))) + " / 8 · " + Math.min(160, elapsed(c)) + " ticks"))
+                c.get("frameNumber") + " / 8 · " + c.get("animation.showcase.position") + " ticks"))
             .textProvider("demo:status", _ -> (p, c) -> Component.text(switch (Objects.requireNonNullElse(c.get("status", String.class), "idle")) {
                 case "loading" -> local(p, "Loading…", "불러오는 중…");
                 case "ready" -> local(p, "Ready", "준비 완료");
@@ -129,7 +120,6 @@ public final class ViewelTest extends JavaPlugin implements Listener {
                     return empty;
                 };
             })
-            .itemProvider("demo:frame-item", _ -> (p, c) -> frames.get(FRAMES.at(elapsed(c))).build(p, c))
             .callback("demo:equip", allowed(this::toggleGear))
             .callback("demo:save", allowed(a -> {
                 var name = a.inputs().get("nickname", String.class).orElseThrow().strip();
@@ -141,28 +131,25 @@ public final class ViewelTest extends JavaPlugin implements Listener {
                 a.session().state().set(NAME, name);
                 a.session().back();
             }))
-            .callback("demo:pause", allowed(a -> {
-                var locals = a.session().locals();
-                var frozen = locals.get(FROZEN);
-                if (frozen.isPresent()) {
-                    locals.set(OFFSET, a.session().frameTicks() - frozen.get());
-                    locals.remove(FROZEN);
-                } else {
-                    locals.set(FROZEN, (a.session().frameTicks() - locals.get(OFFSET).orElse(0L)) % 160);
-                }
-                a.session().refresh();
-            }))
-            .callback("demo:restart", allowed(a -> {
-                a.session().locals().remove(FROZEN);
-                a.session().locals().set(OFFSET, a.session().frameTicks());
-                a.session().refresh();
-            }))
-            .callback("demo:stop", allowed(a -> {
-                a.session().locals().set(FROZEN, 160L);
-                a.session().refresh();
-            }))
             .callback("demo:load", allowed(a -> load(a.session(), false)))
             .callback("demo:fail", allowed(a -> load(a.session(), true)));
+        builder.computed(new ComputedState.Value<>(new StateKey<>("frameNumber", Integer.class), List.of("animation.showcase.frame"),
+            c -> 1 + Objects.requireNonNullElse(c.get("animation.showcase.frame", Integer.class), 0)));
+        builder.computed(new ComputedState.Value<>(new StateKey<>("livePlayback", Boolean.class), List.of("animation.showcase.state", "fixture"),
+            c -> !Boolean.TRUE.equals(c.get("fixture")) && "PLAYING".equals(c.get("animation.showcase.state"))));
+        builder.computed(new ComputedState.Value<>(new StateKey<>("sampledPlayback", Boolean.class), List.of("livePlayback"),
+            c -> !Boolean.TRUE.equals(c.get("livePlayback"))));
+        builder.computed(new ComputedState.Value<>(new StateKey<>("playback", String.class), List.of("animation.showcase.state"),
+            c -> c.get(switch (Objects.requireNonNullElse(c.get("animation.showcase.state", String.class), "PLAYING")) {
+                case "STOPPED", "COMPLETED" -> "stoppedLabel";
+                case "PAUSED" -> "pausedLabel";
+                default -> "playingLabel";
+            }, String.class)));
+        for (int i = 0; i < 8; i++) {
+            int number = i + 1;
+            builder.computed(new ComputedState.Value<>(new StateKey<>("frame" + i, Boolean.class), List.of("frameNumber", "sampledPlayback"),
+                c -> Boolean.TRUE.equals(c.get("sampledPlayback")) && Integer.valueOf(number).equals(c.get("frameNumber"))));
+        }
         engine = builder.create();
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getPluginManager().registerEvents(new ContainerProbe(engine), this);
@@ -181,10 +168,8 @@ public final class ViewelTest extends JavaPlugin implements Listener {
             }
             if (args.length == 1 && args[0].equals("sample-frame")) {
                 engine.session(p).filter(s -> s.state().get(new StateKey<>("fixture", Boolean.class)).orElse(false)).ifPresent(s -> {
-                    s.locals().batch(state -> {
-                        state.remove(FROZEN);
-                        state.set(OFFSET, s.frameTicks() - 100L);
-                    });
+                    if (s.animation("showcase").isEmpty()) return;
+                    s.animation("showcase", AnimationPlayback.Operation.SEEK, 100);
                     s.refresh();
                 });
                 return;
@@ -447,25 +432,11 @@ public final class ViewelTest extends JavaPlugin implements Listener {
         for (String key : List.of("idle", "loading", "ready", "error")) {
             out.put(key, status.equals(key));
         }
-        long time = elapsed(c);
-        boolean live = !fixture && c.get("frozen") == null;
-        out.put("livePlayback", live).put("sampledPlayback", !live);
-        int frame = FRAMES.at(time);
-        out.put("frameNumber", frame + 1).put("playback", time >= 160 ? local(player, "Stopped", "종료") : c.get("frozen") != null ? local(player, "Paused", "일시 중단") : local(player, "Running", "재생 중"));
-        for (int n = 0; n < 8; n++) {
-            out.put("frame" + n, !live && n == frame);
-        }
+        out.put("playingLabel", local(player, "Running", "재생 중"))
+            .put("pausedLabel", local(player, "Paused", "일시 중단"))
+            .put("stoppedLabel", local(player, "Stopped", "종료"));
         out.put("readyFraction", status.equals("ready") ? 1. : 0.);
         return out.build();
-    }
-
-    private static long clock(Context c) {
-        return Objects.requireNonNullElse(c.get("animation.elapsed", Long.class), 0L);
-    }
-
-    private static long elapsed(Context c) {
-        return Objects.requireNonNullElseGet(c.get(FROZEN.name(), Long.class),
-            () -> Math.max(0, clock(c) - Objects.requireNonNullElse(c.get(OFFSET.name(), Long.class), 0L)) % 160);
     }
 
     @Override

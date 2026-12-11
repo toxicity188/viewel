@@ -56,7 +56,6 @@ The built-in anvil provider owns its renderer-options schema and optional adapte
 
 Keep synchronous session mutation, rendering, inventory access and actions on the player's entity owner thread. Each active session owns one cancellable entity timer. Share registry snapshots atomically. Never cancel all tasks belonging to a consumer plugin. Explicit anvil selection uses the injected player executor on Paper and Folia. Report a form or adapter error when the selected renderer cannot present. Verify region ownership before applying inventory response actions.
 
-
 ## Canvas forms and chest ownership
 
 Build input-bearing Canvas views with native inputs and revision-guarded native actions. Keep the glyph body decorative during editing. Preserve the client draft across refreshes. Reuse native input conversion and validation.
@@ -68,3 +67,9 @@ Use the public owned-handle contract in the session controller. Validate dynamic
 ## Measured Canvas output
 
 Use the portable MeasuredComponent contract for Canvas image and sized item providers. Align the reported logical rectangle and move the cursor using the actual advance. Validate returned metrics again after an item resize and omit content that still exceeds the slot.
+
+## Named animation playback
+
+Use the existing owner task and frame clock. Freeze the frame on push and external input, and resume it on Back or input completion. Clock evaluation must leave the displayed revision and submitted drafts intact. Only the accepted interaction or an explicit host refresh can present the current Canvas snapshot.
+
+Keep session-scoped playback in the owning session. Frame and session tracks share its scheduler. An input-free animation action that changes nothing needs no invalidation. Paper native and Canvas dialog clicks dismiss the client screen, so respond once to an accepted control click even when playback already matches.

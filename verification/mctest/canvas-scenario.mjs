@@ -22,7 +22,7 @@ async function call(name,args={}) {
 }
 async function read(name,args) { return JSON.parse((await call(name,args)).find(p=>p.type==="text").text); }
 const snap=()=>read("mc_snapshot");
-const command=command=>read("mc_command",{command,ticks:12});
+const command=command=>read("mc_command",{command,ticks:15});
 const debug=async()=>(await command("vieweltest debug")).output.map(line=>line.text);
 const widget=s=>s.widgets.find(w=>w.class.endsWith("FocusableTextWidget"));
 async function screen(route) {
@@ -119,9 +119,16 @@ try {
   assert.equal(await sent(),generation,"Idle playback replaced the dialog");
   await delay(800); await action("animation",4,"animation"); await shot("animation-refresh",512);
   await action("animation",0,"animation"); await shot("animation-paused-0",768);
+  const paused = body(await snap());
+  assert(paused.includes(ko ? "일시 중단" : "Paused"));
   await delay(1100); await shot("animation-paused-1",768);
-  await action("animation",0,"animation");
+  assert.equal(body(await action("animation",4,"animation")),paused,"Refresh advanced paused playback");
+  assert(body(await action("animation",0,"animation")).includes(ko ? "재생 중" : "Running"));
   await action("animation",1,"animation"); await action("animation",2,"animation");
+  assert(body(await snap()).includes("100%"));
+  const stopped = Number((await sent()).match(/sends=(\d+)/)[1]);
+  await action("animation",2,"animation");
+  assert.equal(Number((await sent()).match(/sends=(\d+)/)[1]),stopped+1,"Expected one response to a dismissing click");
   assert(body(await snap()).includes("100%"));
   await action("animation",5,"profile"); await action("profile",4,"async");
   await action("async",1,"async"); assert(body(await snap()).includes(ko?"불러오는 중":"Loading"));

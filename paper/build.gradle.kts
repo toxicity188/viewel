@@ -20,8 +20,11 @@ dependencies {
     }
     testImplementation(platform(libs.junit))
     testImplementation("org.junit.jupiter:junit-jupiter")
+    testImplementation(libs.mockito)
+    testImplementation(if (providers.gradleProperty("mctest26_3").isPresent) libs.clientTestPaper else libs.paper)
+    testRuntimeOnly(libs.folialib) { isTransitive = false }
+    testRuntimeOnly(libs.anvilgui) { isTransitive = false }
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
-    testRuntimeOnly(libs.paper) { isTransitive = false }
     api(project(":api"))
     api(project(":resource-pack"))
     compileOnly(if (providers.gradleProperty("mctest26_3").isPresent) libs.clientTestPaper else libs.paper)

@@ -1,11 +1,14 @@
 package io.github.toxicity188.viewel.session;
 
 import io.github.toxicity188.lexel.context.Context;
+import io.github.toxicity188.viewel.animation.AnimationPlayback;
+import io.github.toxicity188.viewel.animation.AnimationKey;
 import io.github.toxicity188.viewel.input.InputProvider;
 import io.github.toxicity188.viewel.state.LoadResult;
 import io.github.toxicity188.viewel.state.ViewState;
 
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletionStage;
 import java.util.function.Consumer;
@@ -170,6 +173,46 @@ public interface ViewSession<P> extends AutoCloseable {
      * @since 1.0.0
      */
     void refresh();
+
+    /**
+     * Samples a named animation from the active frame on the owner thread.
+     * @param id declared track ID
+     * @return resolved value and timing, or empty when absent
+     */
+    default Optional<AnimationPlayback.Sample<?>> animation(String id) {
+        return Optional.empty();
+    }
+
+    /**
+     * Reads a checked sample from the active frame.
+     * @param key typed animation identifier
+     * @param <T> expected value type
+     * @return current sample when declared
+     */
+    default <T> Optional<AnimationPlayback.Sample<T>> animation(AnimationKey<T> key) {
+        return animation(key.name()).map(sample -> sample.map(key.type()::cast));
+    }
+
+    /**
+     * Controls the active instance using its typed registration key.
+     * @param key animation identifier
+     * @param operation transition
+     * @param target seek offset
+     */
+    default void animation(AnimationKey<?> key, AnimationPlayback.Operation operation, long target) {
+        animation(key.name(), operation, target);
+    }
+
+    /**
+     * Controls the current frame's animation on the owner thread.
+     * @param id declared track ID
+     * @param operation requested transition
+     * @param target absolute seek offset
+     * @throws UnsupportedOperationException if this session has no playback support
+     */
+    default void animation(String id, AnimationPlayback.Operation operation, long target) {
+        throw new UnsupportedOperationException("Session does not support animation");
+    }
 
     /**
      * Ends this logical session and retires its callbacks.

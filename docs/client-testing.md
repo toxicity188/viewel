@@ -149,7 +149,6 @@ The two clients opened independent sessions 8,192 blocks apart, changed equipmen
 
 Paper 26.4 build 58 with MCTest 26.4.0.1 passed the Canvas and Anvil scenarios, including live attributes and inventory conservation. A Folia 26.4 release was unavailable during verification. The other pack targets were verified from official client metadata. The same RPG artifact has not been run on 1.21.x, including the Adventure 4.x hosts.
 
-
 ## Canvas forms and chest profiles on Paper 26.4
 
 The loopback fixture used Paper build 58 (commit `7996df6`), the matching 26.4 Fabric client and MCTest over stdio. The server was started from the checksum-verified build 58 JAR. Selecting the Minecraft version in run-paper alone does not pin a Paper build. The journal ZIP was 104,583 bytes, SHA-1 `d623bca1661d15bce8652b0fab1e899e1a80598e`. Its 236 entries include both header textures and the original journal resources.
@@ -182,3 +181,5 @@ loopback client connected and the pack applied. The profile check uses English
 and the default 48-pixel portrait. The map check clicks the declared Canvas action, checks the marker label, and samples every cell in all four
 tiles at their declared framebuffer origins, including the transparent corners.
 Omit the skin argument to run only the map checks.
+
+The [named animation playback run](animation-verification/README.md) records the Paper 26.4 build 58 Canvas controls, preserved input, idle presentation counters and framebuffer samples.

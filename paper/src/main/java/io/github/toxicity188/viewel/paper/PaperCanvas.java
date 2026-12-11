@@ -317,7 +317,7 @@ public record PaperCanvas(
                     advance = panel.sprite() == null ? 353 : iconAdvance.applyAsInt(face);
                 }
                 case CanvasLayout.Image image -> {
-                    String name = image.sprite();
+                    String name = image.resolve(context);
                     var measured = sprite instanceof SpriteCatalog catalog ? catalog.measured(name, r, context) : null;
                     if (measured != null) {
                         if (!fits(measured, r.width(), r.height(), 0)) continue;

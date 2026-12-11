@@ -358,6 +358,17 @@ public record CanvasLayout(
         public Image {
             Objects.requireNonNull(sprite, "Missing image sprite");
         }
+
+        /**
+         * Resolves a literal sprite or an explicit named animation reference.
+         * @param context sampled render context
+         * @return selected pack sprite identifier
+         */
+        public String resolve(Context context) {
+            if (!sprite.startsWith("@animation:")) return sprite;
+            var key = "animation." + sprite.substring("@animation:".length()) + ".value";
+            return Objects.requireNonNull(context.get(key, String.class), "Missing sprite track: " + key);
+        }
     }
 
     /**

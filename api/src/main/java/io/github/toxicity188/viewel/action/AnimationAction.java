@@ -1,0 +1,40 @@
+package io.github.toxicity188.viewel.action;
+
+import io.github.toxicity188.viewel.animation.AnimationKey;
+import io.github.toxicity188.viewel.animation.AnimationPlayback;
+
+import java.util.Objects;
+
+/**
+ * Built-in control shared by YAML and Java buttons. An input-free control which changes
+ * nothing can leave the displayed revision available for the next interaction.
+ * @param id animation identifier
+ * @param operation requested transition
+ * @param target seek offset, zero for other commands
+ * @param <P> player type
+ */
+public record AnimationAction<P>(String id, AnimationPlayback.Operation operation, long target) implements ViewAction<P> {
+    /** Checks the control arguments. */
+    public AnimationAction {
+        Objects.requireNonNull(id);
+        Objects.requireNonNull(operation);
+        if (target < 0 || operation != AnimationPlayback.Operation.SEEK && target != 0) {
+            throw new IllegalArgumentException("Invalid animation control offset");
+        }
+    }
+
+    /**
+     * Creates a control for a registered Java animation.
+     * @param key typed identifier
+     * @param operation transition
+     * @param target seek offset
+     */
+    public AnimationAction(AnimationKey<?> key, AnimationPlayback.Operation operation, long target) {
+        this(key.name(), operation, target);
+    }
+
+    @Override
+    public void execute(ActionContext<P> context) {
+        context.session().animation(id, operation, target);
+    }
+}

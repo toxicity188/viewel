@@ -2,6 +2,8 @@ package io.github.toxicity188.viewel.demo;
 
 import io.github.toxicity188.gaml.GamlBuilder;
 import io.github.toxicity188.gaml.tree.YamlElement;
+import io.github.toxicity188.itemel.ItemDefinition;
+import io.github.toxicity188.itemel.ItemelGaml;
 import io.github.toxicity188.itemel.ItemTemplate;
 import io.github.toxicity188.lexel.ComponentTemplate;
 import io.github.toxicity188.lexel.Lexel;
@@ -34,12 +36,17 @@ class ProfileBundleTest {
                 texts.put("demo:" + id, _ -> (_, _) -> Component.text(id));
             }
             var items = new HashMap<String, Function<YamlElement, ItemTemplate<Locale, String>>>();
-            for (var id : List.of("head", "equipment", "frame-item")) {
+            var itemBinder = ItemelGaml.registerDefinitions(new GamlBuilder()).create();
+            items.put("itemel", node -> {
+                var definition = itemBinder.fromYamlTree(node, ItemDefinition.class);
+                String material = definition.fields().get("material").asScalar().asString();
+                return (_, _) -> material;
+            });
+            for (var id : List.of("head", "equipment")) {
                 items.put("demo:" + id, _ -> (_, _) -> id);
             }
-            items.put("itemel", node -> (_, _) -> node.asMapping().get("material").asScalar().asString());
             var callbacks = new HashMap<String, ViewAction<Locale>>();
-            for (var id : List.of("equip", "save", "pause", "restart", "stop", "load", "fail", "move-marker")) {
+            for (var id : List.of("equip", "save", "load", "fail", "move-marker")) {
                 callbacks.put("demo:" + id, _ -> {
                 });
             }
@@ -52,6 +59,11 @@ class ProfileBundleTest {
                 var en = template.render(Locale.US, context);
                 var ko = template.render(Locale.KOREA, context);
                 assertNotEquals(en.title(), ko.title(), entry.getKey());
+                if (entry.getKey().equals("animation")) {
+                    assertEquals(new ViewContent.Item<>("minecraft:emerald"), en.body().get(1));
+                    var later = template.render(Locale.KOREA, context.toBuilder().put("animation.elapsed", 100L).build());
+                    assertEquals(new ViewContent.Item<>("minecraft:diamond"), later.body().get(1));
+                }
                 if (entry.getKey().equals("equipment")) {
                     assertEquals(6, en.body().stream().filter(ViewContent.Item.class::isInstance).count());
                 }
