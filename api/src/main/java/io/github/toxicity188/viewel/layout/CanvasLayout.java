@@ -15,6 +15,7 @@ import java.util.Objects;
  * @param columns  action columns for a scene without explicit elements
  * @param theme    renderer-owned theme identifier
  * @param elements ordered immutable scene elements
+ * @param showTitle whether to show the native header text
  * @since 1.0.0
  */
 public record CanvasLayout(
@@ -22,8 +23,14 @@ public record CanvasLayout(
     int height,
     int columns,
     String theme,
-    List<Element> elements
+    List<Element> elements,
+    boolean showTitle
 ) {
+    /** Creates a scene with its native title visible. */
+    public CanvasLayout(int width, int height, int columns, String theme, List<Element> elements) {
+        this(width, height, columns, theme, elements, true);
+    }
+
     /**
      * Half-open rectangle shared by paint and interaction.
      *

@@ -43,15 +43,15 @@ async function check(type) {
   assert.match((await read("mc_snapshot")).screen.class,new RegExp(type));
 }
 try {
-  await command("vieweltest"); await check("SimpleDialogScreen");
+  await command("vieweltest"); await check("DialogListDialogScreen");
   let themedMenu;
   try {
     await writeFile(manifest,original.toString().replace("57607","57606"));
-    await command("vieweltest pack-reload"); await command("vieweltest"); await check("SimpleDialogScreen");
+    await command("vieweltest pack-reload"); await command("vieweltest"); await check("DialogListDialogScreen");
     await writeFile(manifest,original.toString().replace("57607","58015"));
     await reload();
     await command("vieweltest refresh"); await check("MultiButton");
-    await command("vieweltest"); await check("SimpleDialogScreen");
+    await command("vieweltest"); await check("DialogListDialogScreen");
     await command("vieweltest container"); await check("ContainerScreen");
     await read("mc_click_slot", {index:27});
     await wait(500);

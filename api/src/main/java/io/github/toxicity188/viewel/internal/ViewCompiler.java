@@ -13,6 +13,7 @@ import io.github.toxicity188.lexel.gaml.LexelGaml;
 import io.github.toxicity188.viewel.action.ActionContext;
 import io.github.toxicity188.viewel.action.ActionIntent;
 import io.github.toxicity188.viewel.action.AnimationAction;
+import io.github.toxicity188.viewel.action.CloseAction;
 import io.github.toxicity188.viewel.action.ViewAction;
 import io.github.toxicity188.viewel.animation.AnimationPlayback;
 import io.github.toxicity188.viewel.animation.AnimationTemplate;
@@ -565,7 +566,7 @@ public final class ViewCompiler<P, I> {
             }
             case Simple simple -> switch (simple) {
                 case BACK -> context -> context.session().back();
-                case CLOSE -> context -> context.session().close();
+                case CLOSE -> new CloseAction<>();
                 case REFRESH -> context -> context.session().refresh();
                 case NEXT_PAGE, PREVIOUS_PAGE -> pagination(body, simple == Simple.NEXT_PAGE ? 1 : -1);
             };

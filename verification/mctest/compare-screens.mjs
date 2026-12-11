@@ -1,4 +1,4 @@
-import {buttonRect, sceneLeft} from "./journal-coordinates.mjs";
+import {buttonRect, journalTitle, sceneLeft} from "./journal-coordinates.mjs";
 import assert from "node:assert/strict";
 import {copyFile, mkdir, writeFile} from "node:fs/promises";
 import {fileURLToPath} from "node:url";
@@ -24,7 +24,7 @@ const body = s => s.widgets.find(w => w.class.endsWith("FocusableTextWidget"));
 
 async function click(index) {
     const s = await snap(), w = body(s);
-    const id = Object.entries({profile: "Player Profile", stats: "Player Stats", equipment: "Equipment", animation: "Animation Showcase", async: "Async Showcase", list: "List"}).find(([, title]) => title === s.screen.title)[0];
+    const id = Object.entries({profile: "Player Profile", stats: "Player Stats", equipment: "Equipment", animation: "Animation Showcase", async: "Async Showcase", list: "List"}).find(([, title]) => journalTitle(s)?.includes(title))[0];
     const r = buttonRect(id, index);
     const x = Math.round(sceneLeft(w) + r.x + r.width / 2), y = w.y + 4 + r.y + 10;
     await read("mc_click", {x, y});
@@ -35,7 +35,7 @@ async function capture(id, title, expected, canvas = true) {
     await read("mc_hover", {x: 4, y: 36});
     await wait(250);
     const s = await snap(), w = body(s);
-    if (canvas || !s.screen.class.endsWith("AnvilScreen")) assert.equal(s.screen.title, title);
+    if (canvas || !s.screen.class.endsWith("AnvilScreen")) assert(journalTitle(s)?.includes(title));
     if (canvas) assert(w?.w >= 352);
     if (expected) assert((w?.text ?? "").includes(expected), id + ": " + w?.text);
     const result = await client.callTool({name: "mc_screenshot", arguments: {name: "comparison-" + id, maxSize: 768}});
@@ -89,7 +89,7 @@ try {
             await capture("02-stats", "Player Stats", "12.0");
             await click(0);
         } finally {
-            if ((await snap()).screen?.title === "Equipment") await click(0);
+            if (journalTitle(await snap())?.includes("Equipment")) await click(0);
         }
         await cmd("vieweltest fixture");
         await wait(250);

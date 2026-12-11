@@ -44,6 +44,7 @@ class CanvasLayoutTest {
     void gridUsesTallestCellAndResolvesAnchorsInsideEachColumn() throws Exception {
         var source = """
             width: 120
+            show-title: false
             height: 72
             elements:
               - type: grid
@@ -60,6 +61,7 @@ class CanvasLayoutTest {
         var elements = CanvasCompiler.compile(mapping, "rpg").elements();
         var binder = ViewelGaml.registerDefinitions(new GamlBuilder()).create();
         var layout = binder.fromYaml(source, CanvasLayout.class);
+        assertFalse(layout.showTitle());
         assertEquals(layout, binder.fromYaml(binder.toYaml(layout), CanvasLayout.class));
         var lexel = io.github.toxicity188.lexel.Lexel.<String>builder().create();
         assertEquals(layout, new ViewBuilder<String, String>(lexel.parse("Scene")).canvas(layout).build().canvas().orElseThrow());

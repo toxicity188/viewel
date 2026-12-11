@@ -1,6 +1,7 @@
 package io.github.toxicity188.viewel.definition;
 
 import io.github.toxicity188.gaml.annotation.YamlNullable;
+import io.github.toxicity188.gaml.annotation.SerializedName;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -15,6 +16,7 @@ import java.util.Objects;
  * @param columns  action column count, or null for one
  * @param elements ordered scene nodes
  * @param captions caption provider references keyed by ID, or null for none
+ * @param showTitle whether to show the native header text, or null for true
  * @since 1.0.0
  */
 public record CanvasDefinition(
@@ -22,8 +24,14 @@ public record CanvasDefinition(
     Integer height,
     @YamlNullable @Nullable Integer columns,
     @YamlNullable List<Node> elements,
-    @YamlNullable Map<String, ViewDefinition.Provider> captions
+    @YamlNullable Map<String, ViewDefinition.Provider> captions,
+    @SerializedName("show-title") @YamlNullable @Nullable Boolean showTitle
 ) {
+    /** Creates a scene with its native title visible. */
+    public CanvasDefinition(Integer width, Integer height, Integer columns, List<Node> elements, Map<String, ViewDefinition.Provider> captions) {
+        this(width, height, columns, elements, captions, null);
+    }
+
     /**
      * Snapshots the elements and captions for a source scene.
      *

@@ -10,6 +10,7 @@ Viewel compiles reusable text-and-button views and presents them as native Paper
   - Partial attempt: Root IDE lint excludes both independent Gradle projects. UI interaction was stopped. Gradle consumer runs with metadata and POM-only and MCTest Gradle check passed.
 - [OPEN] #0004 Isolated Windows client exited in nvoglv64.dll after successful 26.4 E2E and resource-pack reload checks [verification/mctest] (open)
   - Partial attempt: Relaunched the isolated client. Korean seven-route E2E and real failed-download recovery passed. Underlying native driver crash remains undiagnosed.
+- [DONE] #0019 Canvas notice added an OK footer and dismissed the current dialog before navigation. Keeping the dialog exposed a logical-only Close button. [paper/src/main/java/io/github/toxicity188/viewel/paper/PaperDialogRenderers.java] (fixed)
 - [DONE] #0018 Public Java declarations lack version and contract Javadoc, and ViewAction.java is missing its final newline [api/src/main/java/io/github/toxicity188/viewel] (fixed)
 - [DONE] #0017 IntelliJ batch lint reports nullable YAML decode paths, renderer contracts and redundant code across Viewel modules [api, paper, resource-pack, test-plugin, settings.gradle.kts] (fixed)
 - [DONE] #0015 The default /vieweltest opened a native profile on a fresh connection even with the latest journal ZIP. The server log showed pack compilation and command execution without a pack offer or client load acknowledgement. [test-plugin/src/main/java/io/github/toxicity188/viewel/demo/ViewelTest.java] (fixed)
@@ -19,13 +20,13 @@ Viewel compiles reusable text-and-button views and presents them as native Paper
 - [DONE] #0011 Anvil title text inherited the bitmap decoration font in the first 26.4 framebuffer; letters appeared as missing glyph boxes. (fixed)
 - [DONE] #0010 Public API Javadoc lacks record component and method contracts; Javadoc emits missing comment and tag warnings. [api/src/main/java/io/github/toxicity188/viewel] (fixed)
 - [DONE] #0009 Canvas source node round-trip fails in gaml 1.0.0 for the flattened widget adapter [api/src/main/java/io/github/toxicity188/viewel/definition/ViewelGaml.java] (fixed)
-- [DONE] #0008 Typed declaration port first build failed on PowerShell UTF-8 BOM and compiler initialization insertion [api/src/main/java/io/github/toxicity188/viewel/ViewDefinition.java] (fixed)
-- ...and 6 older fixed issues not shown (`pjm search`, or `get_issue(issue_id)` via MCP)
+- ...and 7 older fixed issues not shown (`pjm search`, or `get_issue(issue_id)` via MCP)
 
 ## Decisions
 - Stage 1 compiles typed declarations through the engine registry and routes Native, Canvas, and extension callbacks through the existing owner-thread session. [paper/src/main/java/io/github/toxicity188/viewel/paper/PaperViewel.java]
 - An explicit anvil renderer uses the embedded upstream wrapper and a FoliaLib player executor. Paper 26.4 and Folia 26.3 support was observed. Invalid anvil forms or adapter failures are errors. Entity timers and standalone resource pack target contracts are unchanged. [paper/src/main/java/io/github/toxicity188/viewel/paper/PaperAnvil.java]
 - Refactor: refactor: code style [api/src/main/java/io/github/toxicity188/viewel/animation/AnimationPlayback.java]
+- Refactor: refactor: code formatting [api/src/main/java/io/github/toxicity188/viewel/Viewel.java]
 
 ## Notes
 - gotcha: gaml 1.0.0 requires @YamlNullable on optional record components and rejects serializing the active adapter value under a second type as a cycle. [api/src/main/java/io/github/toxicity188/viewel/ViewelGaml.java]

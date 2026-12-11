@@ -201,6 +201,26 @@ In the native refresh comparison on the same server and client versions, three i
 
 The offline portrait fixture exercised the renderer after local file acquisition. Authenticated skin downloads and packet-level animation timing were outside this run.
 
+### Canvas transition trace on Paper 26.4
+
+The Paper 26.4 transition check uses the isolated `-Pcanvas26_4` Loom client and
+`node verification/mctest/canvas-scenario.mjs --trace`. The verification-only mixin
+records each `Gui.setScreen` entry and return, screen identity, scaled mouse position
+and mouse grab state in `run-26.4/logs/latest.log`. The script checks transitions
+between Canvas routes and records replacements separately from assigning the same screen.
+
+On Paper 26.4 build 61 and Minecraft 26.4 at 1280×720, Profile to Stats, Equipment
+and Back, list page changes, and explicit animation refresh each replaced the screen
+once. No intermediate world screen or mouse grab appeared during those Canvas transitions.
+A second Stop on the stopped animation replaced zero screens. The warning button remained;
+the input-free scene had no native confirmation button. The form retained its text,
+Save and Cancel controls. Escape followed by invalidation left the screen closed.
+
+The MCTest click position is synthetic. For example, Profile to Stats started at
+logical (159, 212) and ended at (-58, 176) when the client synchronized with the window
+pointer. Screen tracing detects a return to gameplay but cannot measure GPU frame pacing
+or guarantee the absence of a visible flash on every client.
+
 ### Folia 26.3 integration
 
 Folia 26.3 build 30 (`4e39ccd`) ran the plugin compiled with `-Pmctest26_3`. Two Minecraft 26.3 clients used MCTest Fabric 26.3.0.4 and the 0.4.0 bridge. The server used one region scheduler worker. The clients occupied separate regions and the scenario checked that invalidating one Stats frame left the other session's counters unchanged. Both clients navigated, used independent equipment actions and opened plain chests after declining the pack. Anvil submissions and Escape stayed within each owning session. A teleport that closed the chest retired that session. Reopening allocated a new ID, and the unmoved player's session survived the teleport and the other player's registry reload. A fresh connection accepted the 26.3 pack and opened Stats by clicking the Canvas glyph.

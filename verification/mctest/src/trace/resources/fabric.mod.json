@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "id": "viewel_transition_trace",
+  "version": "1",
+  "name": "Viewel transition trace",
+  "environment": "client",
+  "mixins": ["viewel-transition-trace.json"]
+}

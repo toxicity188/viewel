@@ -7,6 +7,8 @@ import io.github.toxicity188.viewel.render.Renderer;
 import io.github.toxicity188.viewel.view.ViewContent;
 import io.papermc.paper.dialog.Dialog;
 import io.papermc.paper.dialog.DialogResponseView;
+import io.papermc.paper.registry.RegistryKey;
+import io.papermc.paper.registry.set.RegistrySet;
 import io.papermc.paper.registry.data.dialog.ActionButton;
 import io.papermc.paper.registry.data.dialog.DialogBase;
 import io.papermc.paper.registry.data.dialog.action.DialogAction;
@@ -15,6 +17,7 @@ import io.papermc.paper.registry.data.dialog.input.DialogInput;
 import io.papermc.paper.registry.data.dialog.input.SingleOptionDialogInput;
 import io.papermc.paper.registry.data.dialog.type.DialogType;
 import net.kyori.adventure.text.event.ClickCallback;
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -57,7 +60,7 @@ final class PaperDialogRenderers {
             }
             buttons.add(ActionButton.create(label, button.tooltip(), button.width(), callback));
         }
-        var base = base(content)
+        var base = base(content, layout)
             .inputs(content.inputs().stream().map(input -> nativeInput(input, request.drafts().get(input.id()))).toList())
             .body(body).build();
         var type = switch (content.layout().kind()) {
@@ -98,15 +101,23 @@ final class PaperDialogRenderers {
                     }
                 }, callbackOptions()), key -> settings.captions().get(key).build(request.player(), request.displayed()));
             if (!request.content().inputs().isEmpty()) return dialog(request, body, canvas, layout);
-            var base = base(request.content()).body(body).build();
-            request.player().showDialog(Dialog.create(factory -> factory.empty().base(base).type(DialogType.notice())));
+            var base = base(request.content(), layout).body(body).build();
+            var type = request.content().layout().escape()
+                ? DialogType.dialogList(RegistrySet.keySet(RegistryKey.DIALOG, List.of()), null, 1, 150)
+                : DialogType.notice();
+            request.player().showDialog(Dialog.create(factory -> factory.empty().base(base).type(type)));
             return Handle.NONE;
         }
     }
 
-    private static DialogBase.Builder base(ViewContent<Player, ItemStack> content) {
-        return DialogBase.builder(content.title())
+    private static DialogBase.Builder base(ViewContent<Player, ItemStack> content, @Nullable CanvasLayout layout) {
+        var base = DialogBase.builder(layout == null || layout.showTitle() ? content.title() : Component.empty())
             .pause(content.layout().pause()).canCloseWithEscape(content.layout().escape());
+        if (layout != null) {
+            base.externalTitle(content.title());
+            if (content.inputs().isEmpty() && content.layout().escape()) base.afterAction(DialogBase.DialogAfterAction.NONE);
+        }
+        return base;
     }
 
     private static Map<String, Object> submitted(List<ViewContent.Input> inputs, DialogResponseView response) {

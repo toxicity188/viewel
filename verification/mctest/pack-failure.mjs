@@ -30,12 +30,12 @@ try {
   await read("mc_connect",{address:"127.0.0.1:25574",timeoutMs:10000});
   await offer("pack","SUCCESSFULLY_LOADED");
   await command("vieweltest"); await wait(250);
-  assert.match((await read("mc_snapshot")).screen.class,/SimpleDialogScreen/);
+  assert.match((await read("mc_snapshot")).screen.class,/DialogListDialogScreen/);
   await offer("pack-fail","FAILED_DOWNLOAD");
   await command("vieweltest refresh"); await wait(400);
   assert.match((await read("mc_snapshot")).screen.class,/MultiButton/);
   await offer("pack","SUCCESSFULLY_LOADED");
   await command("vieweltest refresh"); await wait(400);
-  assert.match((await read("mc_snapshot")).screen.class,/SimpleDialogScreen/);
+  assert.match((await read("mc_snapshot")).screen.class,/DialogListDialogScreen/);
   console.log("PASS real failed download, native fallback and recovery on the same session");
 } finally { await client.close(); }

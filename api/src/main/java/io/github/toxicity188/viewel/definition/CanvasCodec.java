@@ -17,6 +17,7 @@ final class CanvasCodec {
         scene.put("height", new YamlScalar(layout.height()));
         scene.put("columns", new YamlScalar(layout.columns()));
         scene.put("theme", new YamlScalar(layout.theme()));
+        if (!layout.showTitle()) scene.put("show-title", new YamlScalar(false));
         var elements = new YamlSequence();
         for (var element : layout.elements()) {
             var node = new YamlMapping();

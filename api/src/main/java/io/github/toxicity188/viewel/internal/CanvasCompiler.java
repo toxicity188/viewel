@@ -32,7 +32,7 @@ public final class CanvasCompiler {
         int width = scene.width(), height = scene.height(), columns = Objects.requireNonNullElse(scene.columns(), 1);
         var out = new ArrayList<CanvasLayout.Element>();
         arrange(scene.elements(), new CanvasLayout.Rect(0, 0, width, height), "absolute", 1, 0, out, 0, new int[]{512});
-        return new CanvasLayout(width, height, columns, theme, out);
+        return new CanvasLayout(width, height, columns, theme, out, !Boolean.FALSE.equals(scene.showTitle()));
     }
 
     private static void arrange(

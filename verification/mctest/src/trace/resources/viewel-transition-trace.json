@@ -1,0 +1,6 @@
+{
+  "required": true,
+  "package": "io.github.toxicity188.viewel.verification",
+  "client": ["DialogTransitionTrace"],
+  "injectors": {"defaultRequire": 1}
+}

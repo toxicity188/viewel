@@ -1,6 +1,6 @@
-import {buttonRect,sceneLeft} from "./journal-coordinates.mjs";
+import {buttonRect,journalTitle,sceneLeft} from "./journal-coordinates.mjs";
 import assert from "node:assert/strict";
-import { mkdir,writeFile } from "node:fs/promises";
+import { mkdir,readFile,writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -9,6 +9,8 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 const client=new Client({name:"viewel-canvas",version:"1"});
 await client.connect(new StdioClientTransport({command:process.execPath,args:[fileURLToPath(new URL("node_modules/mctest-mcp/dist/index.js",import.meta.url))],env:{MCTEST_PORT:"25599"}}));
 const ko=process.argv.includes("--korean");
+const traceLog = new URL("run-26.4/logs/latest.log", import.meta.url);
+const tracing = process.argv.includes("--trace");
 const title=Object.fromEntries(Object.entries({
   profile:["Player Profile","플레이어 프로필"],stats:["Player Stats","플레이어 능력치"],equipment:["Equipment","장비"],
   rename:["Profile Editor","프로필 편집"],animation:["Animation Showcase","애니메이션 테스트"],
@@ -29,7 +31,7 @@ async function screen(route) {
   let s;
   for(let n=0;n<30;n++) {
     s=await snap();
-    if((s.screen?.title??null)===(title[route]??null)) return s;
+    if(route == null ? !s.screen : journalTitle(s)?.includes(title[route])) return s;
     await delay(100);
   }
   throw Error("Expected "+route+", got "+s.screen?.title);
@@ -48,9 +50,20 @@ async function point(route,x,y,tool="mc_click") {
 }
 async function action(route,i,next,edge=false) {
   const r=buttonRect(route,i);
+  const offset = tracing ? (await readFile(traceLog)).length : 0;
   await point(route,r.x+(edge?1:r.width/2),r.y+(edge?1:12));
   await delay(180);
-  return screen(next);
+  const result = await screen(next);
+  if (tracing && next && route !== "rename" && next !== "rename") {
+    const lines = (await readFile(traceLog)).subarray(offset).toString();
+    const events = [...lines.matchAll(/transition (before|after) (\w+)#(\d+) x=([\d.-]+) y=([\d.-]+) grabbed=(\w+)/g)];
+    if (route === next && !events.length) return result;
+    assert(events.length >= 2, "Expected client screen trace");
+    assert(events.every(e => e[2] === "DialogListDialogScreen" && e[6] === "false"), lines);
+    const replacements = events.filter((e,n) => e[1] === "after" && events[n-1]?.[3] !== e[3]).length;
+    console.log(`${route}[${i}] to ${next}: ${replacements} replacements, mouse (${events[0][4]},${events[0][5]}) to (${events.at(-1)[4]},${events.at(-1)[5]})`);
+  }
+  return result;
 }
 async function shot(name,size) {
   if(!name.startsWith("profile-")) name+="-"+(ko?"ko":"en");
@@ -69,14 +82,14 @@ try {
   await command("gamemode creative");
   await command("vieweltest profile");
   let s=await snap();
-  for (let i=0;i<100 && !s.screen?.class.endsWith("SimpleDialogScreen");i++) {
+  for (let i=0;i<100 && !s.screen?.class.endsWith("DialogListDialogScreen");i++) {
     assert(!s.screen?.class.includes("MultiButton"),"First open fell back to Native before pack readiness");
     const yes=s.widgets.find(w=>w.type==="button" && ["Yes","예"].includes(w.text));
     if(yes) await read("mc_click_widget",{id:yes.id});
     await delay(150);
     s=await snap();
   }
-  assert(widget(s)?.w>=352 && s.screen?.class.endsWith("SimpleDialogScreen"),"A single command must open the packed Canvas");
+  assert(widget(s)?.w>=352 && s.screen?.class.endsWith("DialogListDialogScreen"),"A single command must open the packed Canvas");
   // The resource reload overlay can still cover the dialog after the screen becomes queryable.
   await delay(2200);
   await shot(ko?"profile-ko":"profile-en",768);
@@ -107,7 +120,10 @@ try {
   await nativeButton(ko?"저장":"Save");
   assert(body(await screen("profile")).includes("CanvasTester"));
   await action("profile",2,"rename"); await nativeButton(ko?"취소":"Cancel"); await screen("profile");
-  await action("profile",2,"rename"); await read("mc_key",{key:"escape"}); await screen("profile");
+  await action("profile",2,"rename"); await read("mc_key",{key:"escape"});
+  // Escape may reveal the previous screen before the server presents its resumed frame.
+  await debug();
+  await screen("profile");
   await action("profile",3,"animation"); await shot("animation-start",512);
   const sent = async () => (await debug())[0].match(/sends=(\d+), revision=(\d+)/)[0];
   const generation = await sent();
@@ -127,8 +143,10 @@ try {
   await action("animation",1,"animation"); await action("animation",2,"animation");
   assert(body(await snap()).includes("100%"));
   const stopped = Number((await sent()).match(/sends=(\d+)/)[1]);
+  await command("vieweltest refresh");
+  assert.equal(Number((await sent()).match(/sends=(\d+)/)[1]),stopped,"Unchanged host refresh replaced the Canvas");
   await action("animation",2,"animation");
-  assert.equal(Number((await sent()).match(/sends=(\d+)/)[1]),stopped+1,"Expected one response to a dismissing click");
+  assert.equal(Number((await sent()).match(/sends=(\d+)/)[1]),stopped,"A no-op Stop replaced the Canvas");
   assert(body(await snap()).includes("100%"));
   await action("animation",5,"profile"); await action("profile",4,"async");
   await action("async",1,"async"); assert(body(await snap()).includes(ko?"불러오는 중":"Loading"));

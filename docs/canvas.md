@@ -8,6 +8,29 @@ Explicit refresh or navigation may replace the dialog. The server cannot establi
 
 See [layouts](layout.md), [widgets](widgets.md), [themes](themes.md) and the [seven-route profile bundle](../test-plugin/src/main/resources/profile.yml).
 
+### Dialog header, footer and transitions
+
+Set `canvas.show-title: false` when the scene already paints its title. The default is true.
+This option clears the visible host title and preserves the external dialog label. The
+client still allocates a header and exposes its warning button. Native fallback uses the
+original title.
+
+An input-free Canvas that allows Escape uses a dialog list with no entries or exit action.
+A notice always contributes a dismissal button, and the multi-action codec requires at
+least one action. The empty list leaves the glyph actions in the body. A scene that
+disables Escape keeps the notice dismissal button. Forms keep their native action layout.
+
+An input-free dialog list uses `after_action: none`. A glyph click keeps the current screen
+while the server validates it. Navigation presents the destination directly. Only a guarded
+explicit Close button dismisses this retained dialog. Background invalidation does not claim
+ownership of a dialog. Identical host refreshes keep the displayed generation. A consumed
+single-use action can require new callback bindings even when the pixels match. Repeating
+Stop on a stopped timeline leaves the other controls and displayed revision intact.
+
+Minecraft 26.4 still initializes a new screen for a replacement dialog. Its GUI can also
+set the current screen again and synchronize the mouse with the window cursor. Paper
+cannot patch the body in place or restore focus, scroll or a previous pointer coordinate.
+
 ## Captions and alignment
 
 Declare localized text under `canvas.captions` and reference it from a text element. Java builders accept the same scene with compiled caption templates. Rendered Adventure components retain their styles and hover data. Text alignment accepts `start`, `center` and `end`. Paper estimates styled runs using default-font advances. Custom fonts and fallback glyphs can differ. Long text obeys Minecraft line breaking. Keep dynamic descriptions within their slots. The native dialog centers a wider body around the logical scene to accommodate signed cursor movements. Native item bodies and anvil input use separate native widgets.

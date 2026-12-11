@@ -13,6 +13,12 @@ repositories {
 }
 
 val target26Dot4: Boolean = providers.gradleProperty("canvas26_4").isPresent
+if (target26Dot4) {
+    sourceSets.main {
+        java.srcDir("src/trace/java")
+        resources.srcDir("src/trace/resources")
+    }
+}
 
 val game = if (target26Dot4) "26.4" else "26.3"
 

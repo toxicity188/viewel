@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {buttonRect, sceneLeft} from "./journal-coordinates.mjs";
+import {buttonRect, journalTitle, sceneLeft} from "./journal-coordinates.mjs";
 import {fileURLToPath} from "node:url";
 import {setTimeout as wait} from "node:timers/promises";
 import {Client} from "@modelcontextprotocol/sdk/client/index.js";
@@ -169,7 +169,7 @@ try {
         for (let attempt = 0; attempt < 80; attempt++) {
             const screen = await client.read("mc_snapshot");
             glyphs = screen.widgets.find(w => w.class.endsWith("FocusableTextWidget") && w.w >= 352);
-            if (screen.screen?.title === "Player Profile" && glyphs) break;
+            if (journalTitle(screen)?.includes("Player Profile") && glyphs) break;
             const accept = screen.widgets.find(w => w.type === "button" && ["Yes", "예"].includes(w.text));
             if (accept) await client.read("mc_click_widget", {id: accept.id});
             await wait(150);
@@ -178,7 +178,7 @@ try {
         const stats = buttonRect("profile", 0);
         for (let attempt = 0; attempt < 20; attempt++) {
             const view = await client.read("mc_snapshot");
-            if (view.screen.title === "Player Stats") break;
+            if (journalTitle(view)?.includes("Player Stats")) break;
             const body = view.widgets.find(w => w.class.endsWith("FocusableTextWidget"));
             const viewport = view.widgets.find(w => w.type === "container");
             const x = Math.round(sceneLeft(body) + stats.x + stats.width / 2);
@@ -190,7 +190,7 @@ try {
             }
             await wait(150);
         }
-        assert.equal((await client.read("mc_snapshot")).screen.title, "Player Stats");
+        assert(journalTitle(await client.read("mc_snapshot"))?.includes("Player Stats"));
         console.log("PASS Folia Canvas pack and Stats glyph click");
     }
     if (process.argv.includes("--timeout")) {

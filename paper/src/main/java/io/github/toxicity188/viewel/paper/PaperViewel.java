@@ -16,6 +16,7 @@ import io.github.toxicity188.viewel.Viewel;
 import io.github.toxicity188.viewel.action.ActionContext;
 import io.github.toxicity188.viewel.action.ActionIntent;
 import io.github.toxicity188.viewel.action.AnimationAction;
+import io.github.toxicity188.viewel.action.CloseAction;
 import io.github.toxicity188.viewel.action.ViewAction;
 import io.github.toxicity188.viewel.animation.AnimationPlayback;
 import io.github.toxicity188.viewel.animation.AnimationTemplate;
@@ -1162,12 +1163,16 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
             frame.draft.putAll(submission);
             long beforeAnimation = animationChanges;
             try {
+                boolean retainedCanvas = renderer instanceof PaperDialogRenderers.Canvas && shown.inputs().isEmpty() && shown.layout().escape();
+                if (retainedCanvas && button.action() instanceof CloseAction<?>) {
+                    sender.closeDialog();
+                }
                 button.action().execute(new ActionContext<>(sender, this, displayed, new InputValues(submission),
                     new YamlMapping()));
                 if (playbackControl) {
-                    // Paper dismisses a dialog before the accepted click reaches its action.
+                    // A no-op playback command can leave an input-free Canvas and its other buttons active.
                     if (beforeAnimation != animationChanges || renderer == PaperDialogRenderers.NATIVE
-                        || renderer instanceof PaperDialogRenderers.Canvas) {
+                        || renderer instanceof PaperDialogRenderers.Canvas && !retainedCanvas) {
                         revision++;
                         refresh();
                     }
