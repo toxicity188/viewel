@@ -42,7 +42,9 @@ public final class ResourcePack {
          *
          * @since 1.0.0
          */
-        REPLACE
+        REPLACE,
+        /** Keeps shared assets only when the complete bytes match. */
+        IDENTICAL
     }
 
     /**
@@ -222,7 +224,10 @@ public final class ResourcePack {
         for (var e : files.values()) {
             if (result.containsKey(e.path())) {
                 if (policy == Collision.FAIL) throw new IllegalArgumentException("Asset collision: " + e.path());
-                if (policy == Collision.KEEP) continue;
+                if (policy == Collision.IDENTICAL && !Arrays.equals(result.get(e.path()), e.bytes())) {
+                    throw new IllegalArgumentException("Asset content differs: " + e.path());
+                }
+                if (policy != Collision.REPLACE) continue;
             }
             result.put(e.path(), e.bytes());
         }

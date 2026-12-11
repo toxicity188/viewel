@@ -1,0 +1,10 @@
+edge,pattern,row_glyphs,children,json_bytes,mean_render_ns
+8,empty,8,1,73,5546
+8,solid,8,9,699,7642
+8,checker,8,65,2395,61880
+16,empty,16,1,73,3530
+16,solid,16,17,2099,35113
+16,checker,16,257,9331,220626
+32,empty,32,1,73,9974
+32,solid,32,33,7203,27442
+32,checker,32,1025,37027,164237

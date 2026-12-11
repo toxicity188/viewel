@@ -19,3 +19,7 @@ The journal host serves only its content-addressed ZIP on a random loopback port
 ## Comparison data
 
 Run `/vieweltest fixture` after accepting the pack for Steve at level 28 with full health and 68% XP. This session overlays sample values. Run `/vieweltest` for live attributes. Equipment still changes the disposable player’s real equipment. Use `/vieweltest sample-frame` in fixture Animation to present the running clock at the third frame of its second cycle. See the [capture matrix](../docs/design-comparison/README.md).
+
+Use `/vieweltest raster` to compare 8×8, 16×16, 32×32 and 24×12 maps.
+The 16×16 grid uses two logical pixels per cell. Click **Move player** to
+change the marker position and terrain color using the same applied pack.

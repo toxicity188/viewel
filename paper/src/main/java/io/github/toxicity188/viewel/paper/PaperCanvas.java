@@ -97,6 +97,38 @@ public record PaperCanvas(
         Objects.requireNonNull(sizedItemIcon);
     }
 
+    /** Sized resolver that supplies the icon rectangle independently of its cursor advance. */
+    public interface MeasuredIcons extends BiFunction<ItemStack, Integer, Component> {
+        /**
+         * Resolves an owned stack at the requested logical height.
+         * @param item owned item copy
+         * @param height requested logical height
+         * @return resolved icon and measurements
+         */
+        Icon resolve(ItemStack item, int height);
+
+        @Override
+        default Component apply(ItemStack item, Integer height) {
+            return resolve(item, height).component();
+        }
+    }
+
+    /**
+     * Rendered item with its logical dimensions and signed horizontal cursor advance.
+     * @param component styled content
+     * @param width reserved width in logical pixels
+     * @param height reserved height in logical pixels
+     * @param advance final horizontal cursor displacement
+     */
+    public record Icon(Component component, int width, int height, int advance) {}
+
+    private Icon resolveIcon(ItemStack item, int height) {
+        if (sizedItemIcon instanceof MeasuredIcons measured) return measured.resolve(item, height);
+        var component = sizedItemIcon.apply(item, height);
+        int advance = iconAdvance.applyAsInt(component);
+        return new Icon(component, Math.max(1, advance - 1), height, advance);
+    }
+
     List<DialogBody> paint(CanvasLayout layout, ViewContent<Player, ItemStack> view, Context context, IntFunction<ClickEvent<?>> bind, Function<String, Component> caption) {
         if (!layout.elements().isEmpty()) return List.of(scene(layout, view, context, bind, caption));
         var body = new ArrayList<DialogBody>();
@@ -278,15 +310,15 @@ public record PaperCanvas(
                     if (stack.isEmpty()) throw new IllegalArgumentException("Empty item body");
                     var count = stack.getAmount() > 1 ? Component.text(" ×" + stack.getAmount()) : Component.empty();
                     var owned = stack.clone();
-                    var icon = sizedItemIcon.apply(owned, r.height());
+                    var icon = resolveIcon(owned, r.height());
                     int available = Math.max(1, r.width() - measure(count));
-                    int ink = Math.max(1, iconAdvance.applyAsInt(icon) - 1);
+                    int ink = icon.width();
                     if (ink > available) {
-                        int fitHeight = Math.max(1, (int) ((long) r.height() * available / ink));
-                        icon = sizedItemIcon.apply(owned, fitHeight);
+                        int fitHeight = Math.max(1, (int) ((long) icon.height() * available / ink));
+                        icon = resolveIcon(owned, fitHeight);
                     }
-                    face = Component.empty().append(icon).append(count).hoverEvent(stack.asHoverEvent());
-                    advance = iconAdvance.applyAsInt(icon) + measure(count);
+                    face = Component.empty().append(icon.component()).append(count).hoverEvent(stack.asHoverEvent());
+                    advance = icon.advance() + measure(count);
                 }
                 case CanvasLayout.Text text -> {
                     if (text.source() instanceof CanvasLayout.Caption(var key)) {

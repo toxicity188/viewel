@@ -30,3 +30,35 @@ See [asset limits](assets.md), [external pack integration](pack-integration.md) 
 Each release has its own enum value. Modern metadata writes both `min_format` and `max_format` as integer pairs, including a zero minor version. The table was checked against the `version.json` in each official client JAR. Selecting a target changes metadata only. Consumers must supply textures, fonts and components compatible with their clients. Minecraft 1.21.6 introduced dialogs. Paper's public dialog API starts in 1.21.7. The reference plugin declares API version 26.3.
 
 To reproduce the mapping, select the exact release in [Mojang's version manifest](https://piston-meta.mojang.com/mc/game/version_manifest_v2.json), follow its client download, and read the root `version.json`. The legacy resource field is `pack_version.resource`. Newer JARs report `resource_major` and `resource_minor` there.
+
+## Dynamic rasters
+
+Compile a named font when building the host pack. Contribute its entries once alongside
+the static sprite catalogs. Widths share the same font. Select the maximum required
+row count for each pixel scale. Each font contains one atlas, one bitmap provider,
+one signed-space provider and one private-use glyph per row. Fonts in the same
+namespace with equal row capacity reference the same atlas across pixel scales.
+Combine their pack maps with `merged(existing, ResourcePack.Collision.IDENTICAL)`
+to keep one copy and reject conflicting content.
+
+```java
+var font = RasterFont.compile(Key.key("example", "map"), 32, 2, 0xe100);
+font.catalog().pack().writeTo(sink);
+var terrain = Raster.rgb(32, 16, terrainRgb);
+var frame = terrain.overlay(Raster.image(markerImage), playerX, playerY);
+var icon = font.render(frame);
+Component contents = icon.component();
+```
+
+The top-left cell is (0, 0). Both axes accept 1–64 cells, scale accepts 1–15 logical
+pixels, and the supplied row range must fit U+E100–U+F8FF. Arrays and images are
+snapshotted. Overlay uses source-over blending and requires the foreground to fit.
+Zero alpha leaves a gap. Other alpha values paint opaque RGB. Composite onto a
+known background to preserve partial coverage. Each same-color horizontal run
+shares one styled text component. Rendering visits at most 4096 cells and emits at
+most one child per visible run plus one final cursor correction. The final advance
+equals the full logical width, including empty columns. Configure the host layout
+to reserve the reported height, since font ink can extend below a dialog text line.
+
+In the test plugin, open `/vieweltest raster` and click **Move player**. The four
+tiles share compiled fonts. Each click moves the marker and changes the land color.

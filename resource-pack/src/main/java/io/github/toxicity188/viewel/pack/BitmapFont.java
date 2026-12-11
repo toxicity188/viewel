@@ -326,6 +326,10 @@ public final class BitmapFont {
      * @since 1.0.0
      */
     public static Result compile(String namespace, Map<String, Sprite> sprites, int displayHeight, int ascent) throws IOException {
+        return compile(namespace, "journal", "journal", sprites, displayHeight, ascent);
+    }
+
+    static Result compile(String namespace, String name, String texture, Map<String, Sprite> sprites, int displayHeight, int ascent) throws IOException {
         if (!namespace.matches("[a-z0-9_]+") || sprites.isEmpty() || sprites.size() > 256) {
             throw new IllegalArgumentException("Invalid font catalog");
         }
@@ -372,10 +376,10 @@ public final class BitmapFont {
             }
         }
         var font = "{\"providers\":[{\"type\":\"space\",\"advances\":{" + advances + "}},{\"type\":\"bitmap\",\"file\":\"" +
-            namespace + ":font/journal.png\",\"height\":" + displayHeight + ",\"ascent\":" + ascent + ",\"chars\":[" + String.join(",", chars) + "]}]}";
+            namespace + ":font/" + texture + ".png\",\"height\":" + displayHeight + ",\"ascent\":" + ascent + ",\"chars\":[" + String.join(",", chars) + "]}]}";
         var png = new ByteArrayOutputStream();
         ImageIO.write(atlas, "png", png);
-        return new Result(new ResourcePack(List.of(new PackEntry("assets/" + namespace + "/font/journal.json", font.getBytes(StandardCharsets.UTF_8)),
-            new PackEntry("assets/" + namespace + "/textures/font/journal.png", png.toByteArray()))), glyphs);
+        return new Result(new ResourcePack(List.of(new PackEntry("assets/" + namespace + "/font/" + name + ".json", font.getBytes(StandardCharsets.UTF_8)),
+            new PackEntry("assets/" + namespace + "/textures/font/" + texture + ".png", png.toByteArray()))), glyphs);
     }
 }

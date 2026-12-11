@@ -148,3 +148,25 @@ The local regression used Folia 26.3 build 30 and two Minecraft 26.3 clients wit
 The two clients opened independent sessions 8,192 blocks apart, changed equipment, returned to the parent, exercised animation and async completion concurrently, and retained their session IDs across teleport and refresh. The original scheduler regression used the Native text field. The follow-up two-region regression uses the real AnvilScreen. A pack reload in one region preserved the other session ID. Three invalidations produced one evaluation and no additional presentation. The second session counters stayed unchanged. The `--timeout` run observed both sessions expire after 6,000 ticks and opened a new session. In a separate `--canvas` run, the client loaded the 69,837-byte ZIP (SHA-1 `11245937c3748fee2562fb645aea204dddf36a15`) and clicked the Stats glyph in the profile. Server shutdown disabled the plugin. Run the scenario with `--anvil-shutdown` to verify disconnect and leave both editors open for a server stop. See [Anvil runtime verification](anvil.md#folia-executor-and-container-access).
 
 Paper 26.4 build 58 with MCTest 26.4.0.1 passed the Canvas and Anvil scenarios, including live attributes and inventory conservation. A Folia 26.4 release was unavailable during verification. The other pack targets were verified from official client metadata. The same RPG artifact has not been run on 1.21.x, including the Adventure 4.x hosts.
+
+### Dynamic raster verification
+
+On an authenticated test player, open `/vieweltest profile` and allow the journal
+pack. For a loopback offline MCTest instance, the test plugin optionally reads
+`plugins/ViewelTest/test-skins/<player UUID>.png` when `offline-portrait-fixture`
+is enabled and the player has no skin URL. Use a locally owned standard 64×32 or
+64×64 skin. The same bounded decoder, hat blending, asynchronous cache and
+Profile renderer handle this fixture. Leave the option disabled for the vanilla
+fallback check. Keep the source skin outside the repository.
+
+Open `/vieweltest raster`, capture the client framebuffer, click **Move player**,
+and capture again. At GUI scale 3 the four marker centers move by 9, 18, 9 and 9
+physical pixels. The pack revision stays constant. `verification/mctest/RasterCosts.java`
+measures row glyphs, child count, serialized Adventure JSON bytes and render time
+using the resource-pack runtime classpath plus adventure-text-serializer-gson.
+
+Run `python3 verification/mctest/raster-scenario.py path/to/fixture.png` with the
+loopback client connected and the pack applied. The profile check uses English
+and the default 48-pixel portrait. The map check samples every cell in all four
+tiles at their measured framebuffer origins, including the transparent corners.
+Omit the skin argument to run only the map checks.

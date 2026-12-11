@@ -202,6 +202,11 @@ public final class ViewelTest extends JavaPlugin implements Listener {
                 }
                 return;
             }
+            if (args.length == 1 && args[0].equals("raster")) {
+                var journal = pack;
+                journal.openWhenReady(p, () -> journal.rasterDemo(p, 0));
+                return;
+            }
             if (args.length == 1 && args[0].equals("probe")) {
                 pack.probe(p);
                 return;

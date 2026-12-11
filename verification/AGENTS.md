@@ -23,3 +23,5 @@ Reuse existing MCTest scripts (`verification/mctest/compare-screens.mjs`, `compa
 ### Folia regression
 
 Exercise separate player regions using two real clients. Check player-specific session IDs before and after equipment changes, teleport and registry reload. Keep host metadata acceptance, pack metadata generation and observed renderer behavior separate in verification reports.
+
+For raster changes, capture the profile and both states of the raster map on the client. Compare the unchanged pack revision and the marker and terrain colors. Report whether the connected profile supplied a downloadable texture.
