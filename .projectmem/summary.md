@@ -10,6 +10,8 @@ Viewel compiles reusable text-and-button views and presents them as native Paper
   - Partial attempt: Root IDE lint excludes both independent Gradle projects. UI interaction was stopped. Gradle consumer runs with metadata and POM-only and MCTest Gradle check passed.
 - [OPEN] #0004 Isolated Windows client exited in nvoglv64.dll after successful 26.4 E2E and resource-pack reload checks [verification/mctest] (open)
   - Partial attempt: Relaunched the isolated client. Korean seven-route E2E and real failed-download recovery passed. Underlying native driver crash remains undiagnosed.
+- [DONE] #0021 IntelliJ flagged qualified Adventure keys and intentional integer division while inspecting the new font metrics code. [resource-pack/src/main/java/io/github/toxicity188/viewel/pack/FontReader.java] (fixed)
+- [DONE] #0020 Font metrics introduced in 39350ac2 lack complete public Javadoc, JetBrains contracts, and consistent source formatting. [resource-pack/src/main/java/io/github/toxicity188/viewel/pack/FontMetrics.java] (fixed)
 - [DONE] #0019 Canvas notice added an OK footer and dismissed the current dialog before navigation. Keeping the dialog exposed a logical-only Close button. [paper/src/main/java/io/github/toxicity188/viewel/paper/PaperDialogRenderers.java] (fixed)
 - [DONE] #0018 Public Java declarations lack version and contract Javadoc, and ViewAction.java is missing its final newline [api/src/main/java/io/github/toxicity188/viewel] (fixed)
 - [DONE] #0017 IntelliJ batch lint reports nullable YAML decode paths, renderer contracts and redundant code across Viewel modules [api, paper, resource-pack, test-plugin, settings.gradle.kts] (fixed)
@@ -18,9 +20,7 @@ Viewel compiles reusable text-and-button views and presents them as native Paper
 - [DONE] #0013 The first full 176x166 journal anvil background occluded the native text while item stacks remained visible on Minecraft 26.4. (fixed)
 - [DONE] #0012 Framebuffer close-ups showed bottom-aligned button captions and top-aligned stat values. First Korean caption atlas changed the width of buttons and missed the left-edge click. (fixed)
 - [DONE] #0011 Anvil title text inherited the bitmap decoration font in the first 26.4 framebuffer; letters appeared as missing glyph boxes. (fixed)
-- [DONE] #0010 Public API Javadoc lacks record component and method contracts; Javadoc emits missing comment and tag warnings. [api/src/main/java/io/github/toxicity188/viewel] (fixed)
-- [DONE] #0009 Canvas source node round-trip fails in gaml 1.0.0 for the flattened widget adapter [api/src/main/java/io/github/toxicity188/viewel/definition/ViewelGaml.java] (fixed)
-- ...and 7 older fixed issues not shown (`pjm search`, or `get_issue(issue_id)` via MCP)
+- ...and 9 older fixed issues not shown (`pjm search`, or `get_issue(issue_id)` via MCP)
 
 ## Decisions
 - Stage 1 compiles typed declarations through the engine registry and routes Native, Canvas, and extension callbacks through the existing owner-thread session. [paper/src/main/java/io/github/toxicity188/viewel/paper/PaperViewel.java]
@@ -31,6 +31,8 @@ Viewel compiles reusable text-and-button views and presents them as native Paper
 ## Notes
 - gotcha: gaml 1.0.0 requires @YamlNullable on optional record components and rejects serializing the active adapter value under a second type as a cycle. [api/src/main/java/io/github/toxicity188/viewel/ViewelGaml.java]
 - Merge: Merge pull request #4 from toxicity188/integration/canvas-raster-animation
+- New feature: feat: focus border [resource-pack/src/main/java/io/github/toxicity188/viewel/pack/FocusBorder.java]
+- New feature: feat: font metrics [paper/src/main/java/io/github/toxicity188/viewel/paper/PaperCanvas.java]
 
 ## Key files
 - `26.4`

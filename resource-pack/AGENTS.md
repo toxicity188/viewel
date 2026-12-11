@@ -33,6 +33,10 @@ Follow DynamicUV's portable resource-output approach, BetterModel `PackResource`
 
 ### Release metadata
 
+Keep component advances fractional until placement. Compile font files before rendering.
+Regenerate vanilla metrics from the matching client and asset index; record the locale
+and uniform-font switches. Compare native TTF estimates separately from bitmap advances.
+
 Use exact release identifiers when selecting a target. Minecraft 1.21.6 through 1.21.8 use the integer pack format. Later supported releases use exact major/minor bounds. Only standalone ZIP export owns pack.mcmeta. Client format support is independent of server API compatibility.
 
 Compile bounded RasterFont row masks once per font key and scale. Keep pixel snapshots and runtime Adventure composition independent of Paper. Test cursor movement across transparent rows and the final right edge.

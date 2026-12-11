@@ -226,3 +226,12 @@ or guarantee the absence of a visible flash on every client.
 Folia 26.3 build 30 (`4e39ccd`) ran the plugin compiled with `-Pmctest26_3`. Two Minecraft 26.3 clients used MCTest Fabric 26.3.0.4 and the 0.4.0 bridge. The server used one region scheduler worker. The clients occupied separate regions and the scenario checked that invalidating one Stats frame left the other session's counters unchanged. Both clients navigated, used independent equipment actions and opened plain chests after declining the pack. Anvil submissions and Escape stayed within each owning session. A teleport that closed the chest retired that session. Reopening allocated a new ID, and the unmoved player's session survived the teleport and the other player's registry reload. A fresh connection accepted the 26.3 pack and opened Stats by clicking the Canvas glyph.
 
 The 26.4 Folia version was absent from the PaperMC download API during verification. These results describe the 26.3 runtime.
+## Font metrics
+
+After the 26.4 Canvas scenario, run `py -3 verification/mctest/font-widths.py`.
+It opens a separate dialog for each font and measures the distance between two
+colored markers in the original PNG. At GUI scale 2 the default sample measured
+48 logical pixels and the bold caption sample measured 53, matching predictions.
+Both include italic text, Korean, Japanese, Chinese, a supplementary code point
+and a negative journal-font space. These measurements cover advances, not italic
+ink overhang or native TTF rasterization.
