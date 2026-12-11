@@ -2,6 +2,8 @@ package io.github.toxicity188.viewel.view;
 
 import io.github.toxicity188.lexel.ComponentTemplate;
 import io.github.toxicity188.lexel.context.Context;
+import io.github.toxicity188.viewel.animation.AnimationTemplate;
+import io.github.toxicity188.viewel.animation.FrameAnimations;
 import io.github.toxicity188.viewel.layout.CanvasLayout;
 import io.github.toxicity188.viewel.render.Presentation;
 import io.github.toxicity188.viewel.render.Renderer;
@@ -30,6 +32,24 @@ public interface ViewTemplate<P, I> {
      * @since 1.0.0
      */
     ViewContent<P, I> render(P player, Context context);
+
+    /**
+     * Reads the named tracks belonging to each instance of this frame.
+     * @return shared named frame providers compiled for this view
+     */
+    default Map<String, AnimationTemplate<FrameAnimations.Value<P>>> animations() {
+        return Map.of();
+    }
+
+    /**
+     * Renders with values already sampled by the frame owner.
+     * @param player render owner
+     * @param context prepared context
+     * @return logical content
+     */
+    default ViewContent<P, I> renderSampled(P player, Context context) {
+        return render(player, context);
+    }
 
     /**
      * Reads the template's logical refresh policy.
@@ -128,6 +148,34 @@ public interface ViewTemplate<P, I> {
     }
 
     /**
+     * Adds named playback to this template. Detached renders sample from the supplied animation.elapsed clock.
+     * @param tracks named immutable timing and provider definitions
+     * @return decorated view
+     */
+    default ViewTemplate<P, I> withAnimations(Map<String, AnimationTemplate<FrameAnimations.Value<P>>> tracks) {
+        var definitions = Map.copyOf(tracks);
+        var source = this;
+        ViewTemplate<P, I> animated = new ViewTemplate<>() {
+            @Override
+            public Map<String, AnimationTemplate<FrameAnimations.Value<P>>> animations() {
+                return definitions;
+            }
+
+            @Override
+            public ViewContent<P, I> render(P player, Context context) {
+                long tick = Objects.requireNonNullElse(context.get("animation.elapsed", Long.class), 0L);
+                return renderSampled(player, new FrameAnimations<>(definitions).evaluate(player, context, tick));
+            }
+
+            @Override
+            public ViewContent<P, I> renderSampled(P player, Context context) {
+                return source.renderSampled(player, context);
+            }
+        };
+        return new Configured<>(animated, refreshPolicy(), presentation(), renderer());
+    }
+
+    /**
      * A template decorated with presentation settings and refresh policy.
      *
      * @param source        logical template to delegate to
@@ -158,6 +206,16 @@ public interface ViewTemplate<P, I> {
             Objects.requireNonNull(refreshPolicy);
             Objects.requireNonNull(presentation);
             Objects.requireNonNull(renderer);
+        }
+
+        @Override
+        public Map<String, AnimationTemplate<FrameAnimations.Value<P>>> animations() {
+            return source.animations();
+        }
+
+        @Override
+        public ViewContent<P, I> renderSampled(P player, Context context) {
+            return source.renderSampled(player, context);
         }
 
         @Override

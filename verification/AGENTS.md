@@ -23,3 +23,7 @@ Reuse existing MCTest scripts (`verification/mctest/compare-screens.mjs`, `compa
 ### Folia regression
 
 Exercise separate player regions using two real clients. Check player-specific session IDs before and after equipment changes, teleport and registry reload. Keep host metadata acceptance, pack metadata generation and observed renderer behavior separate in verification reports.
+
+### Animation regressions
+
+Exercise `AnimationPlaybackTest` with explicit ticks and `AnimationSessionTest` through PaperViewel.open with the scheduler and platform boundaries mocked. The packaged profile regression resolves the showcase Itemel definitions. Keep these checks separate from the loopback MCTest scenario, which measures actual dialog replacement, clicks and input preservation.

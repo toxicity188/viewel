@@ -253,7 +253,7 @@ public record PaperCanvas(
                     advance = panel.sprite() == null ? 353 : iconAdvance.applyAsInt(face);
                 }
                 case CanvasLayout.Image image -> {
-                    String name = image.sprite();
+                    String name = image.resolve(context);
                     face = sprite instanceof SpriteCatalog catalog ? catalog.atHeight(name, r.height()) : sprite.apply(name);
                     // Vanilla GUI atlas objects each advance eight pixels, including animated sprites.
                     if (!face.children().isEmpty() && face instanceof net.kyori.adventure.text.TextComponent text && text.content().isEmpty()

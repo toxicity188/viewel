@@ -55,3 +55,7 @@ The built-in anvil provider owns its renderer-options schema and optional adapte
 ### Entity ownership on Paper and Folia
 
 Keep synchronous session mutation, rendering, inventory access and actions on the player's entity owner thread. Each active session owns one cancellable entity timer. Share registry snapshots atomically. Never cancel all tasks belonging to a consumer plugin. Explicit anvil selection uses the injected player executor on Paper and Folia. Report a form or adapter error when the selected renderer cannot present. Verify region ownership before applying inventory response actions.
+
+### Named animation playback
+
+Use the existing owner task and frame clock. Freeze the frame on push and external input, and resume it on Back or input completion. Clock evaluation must leave the displayed revision and submitted drafts intact. Only the accepted interaction or an explicit host refresh can present the current Canvas snapshot.

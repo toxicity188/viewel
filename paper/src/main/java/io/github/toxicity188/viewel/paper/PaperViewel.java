@@ -12,6 +12,8 @@ import io.github.toxicity188.itemel.ItemelGaml;
 import io.github.toxicity188.lexel.ComponentTemplate;
 import io.github.toxicity188.lexel.Lexel;
 import io.github.toxicity188.lexel.context.Context;
+import io.github.toxicity188.viewel.animation.AnimationPlayback;
+import io.github.toxicity188.viewel.animation.FrameAnimations;
 import io.github.toxicity188.viewel.Viewel;
 import io.github.toxicity188.viewel.action.ActionContext;
 import io.github.toxicity188.viewel.action.ActionIntent;
@@ -573,16 +575,15 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
     private static final class Frame {
         final ViewTemplate<Player, ItemStack> template;
         final Renderer<Player, ItemStack> renderer;
+        final FrameAnimations<Player> animations;
         final ViewState locals;
         final Map<String, Object> draft = new HashMap<>();
-        long elapsed;
-        long resumed;
 
         Frame(ViewTemplate<Player, ItemStack> template, ViewState locals, long ticks,
               Map<String, RendererProvider<Player, ItemStack>> providers) {
             this.template = template;
+            animations = new FrameAnimations<>(template.animations(), ticks);
             this.locals = locals;
-            resumed = ticks;
             renderer = template.renderer().orElseGet(() -> {
                 var settings = template.presentation();
                 var provider = providers.get(settings.renderer());
@@ -616,6 +617,7 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
         }
 
         long lastEvaluation;
+        long animationChanges;
         long invalidations;
         long renders;
         long sends;
@@ -652,7 +654,7 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
                     plugin.getLogger().warning("View load failed for " + id);
                 }
             }
-            if (!isActive() || suspended || !(dirty || interval)) return;
+            if (!isActive() || suspended || !(dirty || interval || stack.element().animations.advancing())) return;
             if (ticks - lastEvaluation < stack.element().template.refreshPolicy().intervalTicks()) return;
             dirty = false;
             try {
@@ -750,6 +752,7 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
             Objects.requireNonNull(receive);
             var ownerPlayer = player();
             revision++;
+            stack.element().animations.suspend(ticks);
             suspended = true;
             disposePresentation();
             notifyHook(ViewLifecycle.Event.SUSPEND, ViewLifecycle.Reason.INPUT);
@@ -760,6 +763,7 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
                 if (!isActive() || generation != loadGeneration) return;
                 track(operation.handle((result, error) -> (Runnable) () -> {
                     if (!isActive() || generation != loadGeneration) return;
+                    stack.element().animations.resume(ticks);
                     suspended = false;
                     notifyHook(ViewLifecycle.Event.RESUME, ViewLifecycle.Reason.INPUT);
                     if (error != null) {
@@ -772,6 +776,7 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
                 }).toCompletableFuture());
             } catch (RuntimeException error) {
                 if (!isActive() || generation != loadGeneration) return;
+                stack.element().animations.resume(ticks);
                 suspended = false;
                 notifyHook(ViewLifecycle.Event.RESUME, ViewLifecycle.Reason.INPUT);
                 receive.accept(new InputProvider.Result.Failure<>(error));
@@ -795,10 +800,24 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
         }
 
         @Override
+        public Optional<AnimationPlayback.Sample<Object>> animation(String id) {
+            long tick = frameTicks();
+            var frame = stack.element();
+            return frame.animations.sample(id, entity, baseContext(frame, tick), tick);
+        }
+
+        @Override
+        public void animation(String id, AnimationPlayback.Operation operation, long target) {
+            long tick = frameTicks();
+            if (stack.element().animations.control(id, operation, tick, target)) dirty = true;
+            animationChanges++;
+        }
+
+        @Override
         public long frameTicks() {
             active();
             var frame = stack.element();
-            return frame.elapsed + ticks - frame.resumed;
+            return frame.animations.frameTicks(ticks);
         }
 
         @Override
@@ -830,7 +849,7 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
             var next = frame(id, arguments);
             present(next);
             retireLoad();
-            stack.element().elapsed += ticks - stack.element().resumed;
+            stack.element().animations.suspend(ticks);
             stack.push(next);
             notifyHook(ViewLifecycle.Event.SUSPEND, ViewLifecycle.Reason.PUSH);
             notifyHook(ViewLifecycle.Event.OPEN, ViewLifecycle.Reason.PUSH);
@@ -855,8 +874,8 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
             frames.next();
             if (frames.hasNext()) {
                 var parent = frames.next();
-                parent.resumed = ticks;
                 present(parent);
+                parent.animations.resume(ticks);
                 retireLoad();
                 stack.pop();
                 notifyHook(ViewLifecycle.Event.CLOSE, ViewLifecycle.Reason.BACK);
@@ -868,6 +887,7 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
         public void refresh() {
             active();
             var frame = stack.element();
+            dirty = false;
             var snapshot = evaluate(frame);
             if (presentation.editing()) return;
             if (shownRenderer == renderer(frame, player(), logical) && shownRevision == revision && (ticks - sentAt < frame.template.refreshPolicy().intervalTicks()
@@ -907,13 +927,18 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
             notifyHook(ViewLifecycle.Event.CLOSE, reason);
         }
 
-        private Context evaluate(Frame frame) {
-            var player = entity;
+        private Context baseContext(Frame frame, long tick) {
             var builder = state.snapshot().toBuilder();
             frame.locals.snapshot().values().forEach(builder::put);
-            builder.put("animation.elapsed", frame.elapsed + (ticks - frame.resumed));
-            var snapshot = computed.evaluate(renderContext.apply(player, builder.build()));
-            logical = frame.template.render(player, snapshot);
+            return builder.put("animation.elapsed", tick).build();
+        }
+
+        private Context evaluate(Frame frame) {
+            var player = entity;
+            long tick = frame.animations.frameTicks(ticks);
+            var sampled = frame.animations.evaluate(player, baseContext(frame, tick), tick);
+            var snapshot = computed.evaluate(renderContext.apply(player, sampled));
+            logical = frame.template.renderSampled(player, snapshot);
             renders++;
             lastEvaluation = ticks;
             return snapshot;
@@ -996,6 +1021,7 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
                 }
             }
             frame.draft.putAll(submission);
+            long beforeAnimation = animationChanges;
             try {
                 button.action().execute(new ActionContext<>(sender, this, displayed, new InputValues(submission),
                     new YamlMapping()));
@@ -1005,7 +1031,8 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
                 sender.sendPlainMessage("Dialog action failed.");
                 close();
             }
-            if (isActive() && revision == next + 1 && frame.template.refreshPolicy().mode() == RefreshPolicy.Mode.ON_ACTION) {
+            if (isActive() && !suspended && revision == next + 1 && (beforeAnimation != animationChanges
+                || frame.template.refreshPolicy().mode() == RefreshPolicy.Mode.ON_ACTION)) {
                 refresh();
             }
         }

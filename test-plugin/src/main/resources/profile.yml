@@ -130,6 +130,7 @@ views:
       - {"type":"text","text":{"type":"demo:attribute","key":"movement"}}
       - {"type":"text","text":{"type":"demo:attribute","key":"health"}}
       - {"type":"text","text":{"value":"Equipment changes: [context:changesLabel]","lang":{"ko":{"value":"장비 변경 횟수: [context:changesLabel]"}}}}
+      - {type: track, id: showcase, kind: number, frames: [0], ticks-per-frame: 160, repetitions: 1, loop: true, easing: smoothstep}
       - {"type":"text","text":{"type":"demo:progress"}}
     buttons:
       - {"label":{"value":"Equipment","lang":{"ko":{"value":"장비"}}},"action":{"type":"push","target":"equipment","context":{"origin":"stats"}}}
@@ -282,7 +283,7 @@ views:
         - {"type":"text","x":140,"y":72,"width":185,"height":9,"index":2,"visible":"sampledPlayback"}
         - {"type":"text","x":140,"y":72,"width":185,"height":9,"value":"rate","visible":"livePlayback"}
         - {"type":"image","x":140,"y":90,"width":184,"height":8,"sprite":"time_strip","visible":"livePlayback"}
-        - {"type":"progress","x":140,"y":90,"width":186,"height":8,"value":"fraction","visible":"sampledPlayback"}
+        - {"type":"progress","x":140,"y":90,"width":186,"height":8,"value":"animation.showcase.progress","visible":"sampledPlayback"}
         - {"type":"image","x":140,"y":108,"width":21,"height":18,"sprite":"row_21_18_0"}
         - {"type":"image","x":140,"y":108,"width":21,"height":18,"sprite":"mark_21_18_0","visible":"frame0"}
         - {"type":"text","x":140,"y":108,"width":21,"height":9,"value":"tick0","align":"center"}
@@ -315,15 +316,29 @@ views:
         - {"type":"button","x":234,"y":171,"width":104,"height":18,"index":5}
     layout: {type: multi-action, columns: 2}
     title: {"value":"<#f0e0bd><bold>Animation Showcase","lang":{"ko":{"value":"<#f0e0bd><bold>애니메이션 테스트"}}}
-    refresh: {"policy":"interval","min-interval-ticks":5}
     body:
       - {"type":"text","text":{"type":"demo:frame"}}
-      - {"type":"item","item":{"type":"demo:frame-item"}}
+      - type: track
+        id: showcase
+        kind: item
+        ticks-per-frame: 10
+        repetitions: 2
+        loop: true
+        easing: smoothstep
+        frames:
+          - {"material":"minecraft:emerald","name":"<gold>[context:nickname]","lore":["<gray>Character journal"]}
+          - {"material":"minecraft:amethyst_shard","name":"<gold>[context:nickname]","lore":["<gray>Character journal"]}
+          - {"material":"minecraft:diamond","name":"<gold>[context:nickname]","lore":["<gray>Character journal"]}
+          - {"material":"minecraft:gold_ingot","name":"<gold>[context:nickname]","lore":["<gray>Character journal"]}
+          - {"material":"minecraft:iron_ingot","name":"<gold>[context:nickname]","lore":["<gray>Character journal"]}
+          - {"material":"minecraft:lapis_lazuli","name":"<gold>[context:nickname]","lore":["<gray>Character journal"]}
+          - {"material":"minecraft:redstone","name":"<gold>[context:nickname]","lore":["<gray>Character journal"]}
+          - {"material":"minecraft:quartz","name":"<gold>[context:nickname]","lore":["<gray>Character journal"]}
       - {"type":"text","text":{"type":"demo:progress"}}
     buttons:
-      - {"label":{"value":"Pause / resume","lang":{"ko":{"value":"일시 중단 / 재개"}}},"action":{"type":"callback","id":"demo:pause"}}
-      - {"label":{"value":"Restart","lang":{"ko":{"value":"다시 시작"}}},"action":{"type":"callback","id":"demo:restart"}}
-      - {"label":{"value":"Stop","lang":{"ko":{"value":"종료"}}},"action":{"type":"callback","id":"demo:stop"}}
+      - {"label":{"value":"Pause / resume","lang":{"ko":{"value":"일시 중단 / 재개"}}},"action":{"type":"animation","id":"showcase","operation":"toggle"}}
+      - {"label":{"value":"Restart","lang":{"ko":{"value":"다시 시작"}}},"action":{"type":"animation","id":"showcase","operation":"restart"}}
+      - {"label":{"value":"Stop","lang":{"ko":{"value":"종료"}}},"action":{"type":"animation","id":"showcase","operation":"stop"}}
       - {"label":{"value":"Inspect stats","lang":{"ko":{"value":"능력치 확인"}}},"action":{"type":"push","target":"stats","context":{"origin":"animation"}}}
       - {"preset":"update"}
       - {"preset":"return"}

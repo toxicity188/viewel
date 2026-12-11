@@ -41,9 +41,18 @@ public record Timeline<T>(
      * @since 1.0.0
      */
     public T at(long elapsedTicks) {
+        return frames.get(indexAt(elapsedTicks));
+    }
+
+    /**
+     * Selects the index used by {@link #at(long)}.
+     * @param elapsedTicks nonnegative tick offset
+     * @return zero-based selected frame, holding the final frame after completion
+     */
+    public int indexAt(long elapsedTicks) {
         if (elapsedTicks < 0) throw new IllegalArgumentException("Negative elapsed ticks");
         long frame = elapsedTicks / ticksPerFrame;
-        return frame >= (long) frames.size() * repetitions ? frames.getLast() : frames.get((int) (frame % frames.size()));
+        return frame >= (long) frames.size() * repetitions ? frames.size() - 1 : (int) (frame % frames.size());
     }
 
     /**

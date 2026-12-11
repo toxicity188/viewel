@@ -122,7 +122,7 @@ public record ViewDefinition(
      *
      * @since 1.0.0
      */
-    public sealed interface Body permits Text, ItemBody, Include, Repeat, Animation {
+    public sealed interface Body permits Text, ItemBody, Include, Repeat, Animation, Track {
         /**
          * Reads the body's optional visibility condition.
          *
@@ -214,6 +214,32 @@ public record ViewDefinition(
          */
         public Animation {
             frames = list(frames);
+        }
+    }
+
+    /**
+     * Named animation source. Text and item tracks also emit a body entry.
+     * @param id local track identifier
+     * @param kind text, item, number or sprite
+     * @param frames provider definitions or scalar values
+     * @param ticksPerFrame positive duration in owner ticks
+     * @param repetitions number of passes per cycle
+     * @param loop repeat cycles indefinitely
+     * @param easing linear or smoothstep progress
+     */
+    public record Track(
+        String id,
+        String kind,
+        List<Provider> frames,
+        @SerializedName("ticks-per-frame") int ticksPerFrame,
+        int repetitions,
+        boolean loop,
+        String easing
+    ) implements Body {
+        /** Validates the name and snapshots the frame sources. */
+        public Track {
+            if (!id.matches("[a-zA-Z0-9_-]+")) throw new IllegalArgumentException("Invalid animation ID: " + id);
+            frames = List.copyOf(frames);
         }
     }
 
@@ -450,8 +476,16 @@ public record ViewDefinition(
      *
      * @since 1.0.0
      */
-    public sealed interface Action permits Submit, Sequence, SetState, RemoveState, Push, Replace, Callback, Message, Sound, Simple, Extension {
+    public sealed interface Action permits Submit, Sequence, SetState, RemoveState, Push, Replace, Callback, Message, Sound, Simple, Extension, Playback {
     }
+
+    /**
+     * Controls a named animation in the current frame.
+     * @param id local animation identifier
+     * @param operation playback operation
+     * @param tick absolute target for seek
+     */
+    public record Playback(String id, String operation, @YamlNullable @Nullable Long tick) implements Action {}
 
     /**
      * Runs the nested action after input validation.

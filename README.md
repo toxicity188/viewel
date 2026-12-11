@@ -30,7 +30,7 @@ buttons:
   - preset: close
 ```
 
-Register definition adapters with `ViewelGaml.registerDefinitions(new GamlBuilder()).create()`. Read a bundle as `ViewBundle.class` and call `engine.reload(bundle)`. For one declaration, read `ViewDefinition.class` and call `engine.parse(definition)`. Active sessions retain their original registry. Register extension providers on the Paper builder. Each receives a detached payload with its dispatch field removed. [Version-one schema](docs/schema.md) · [Java API and migration](docs/api-migration.md)
+Register definition adapters with `ViewelGaml.registerDefinitions(new GamlBuilder()).create()`. Read a bundle as `ViewBundle.class` and call `engine.reload(bundle)`. For one declaration, read `ViewDefinition.class` and call `engine.parse(definition)`. Active sessions retain their original registry. Register extension providers on the Paper builder. Each receives a detached payload with its dispatch field removed. [Version-one schema](docs/schema.md) · [Named animation playback](docs/schema.md#named-animation-playback) · [Java API and migration](docs/api-migration.md)
 
 ## Presentation and verification
 

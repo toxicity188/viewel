@@ -12,9 +12,13 @@ import io.github.toxicity188.lexel.gaml.LexelGaml;
 import io.github.toxicity188.viewel.action.ActionContext;
 import io.github.toxicity188.viewel.action.ActionIntent;
 import io.github.toxicity188.viewel.action.ViewAction;
+import io.github.toxicity188.viewel.animation.AnimationPlayback;
+import io.github.toxicity188.viewel.animation.AnimationTemplate;
 import io.github.toxicity188.viewel.animation.Timeline;
+import io.github.toxicity188.viewel.animation.FrameAnimations;
 import io.github.toxicity188.viewel.definition.ViewBundle;
 import io.github.toxicity188.viewel.definition.ViewDefinition;
+import io.github.toxicity188.viewel.layout.CanvasLayout;
 import io.github.toxicity188.viewel.render.Presentation;
 import io.github.toxicity188.viewel.render.RendererProvider;
 import io.github.toxicity188.viewel.session.RefreshPolicy;
@@ -184,7 +188,11 @@ public final class ViewCompiler<P, I> {
             if (!inputIds.add(input.id())) throw new IllegalArgumentException("Duplicate input: " + input.id());
             compileInput(view, input);
         }
+        var tracks = new LinkedHashMap<String, AnimationTemplate<FrameAnimations.Value<P>>>();
         for (var element : body) {
+            if (element instanceof Track track && tracks.putIfAbsent(track.id(), compileTrack(track)) != null) {
+                throw new IllegalArgumentException("Duplicate animation: " + track.id());
+            }
             compileBody(view, element);
         }
         if (buttons.size() > 1024) throw new IllegalArgumentException("Button limit exceeded");
@@ -217,12 +225,23 @@ public final class ViewCompiler<P, I> {
         } else {
             settings = new Presentation.Extension<>(renderer, definition.rendererOptions());
         }
+        if (settings instanceof Presentation.Canvas<P> canvas) {
+            for (var element : canvas.layout().elements()) {
+                if (element instanceof CanvasLayout.Image image && image.sprite().startsWith("@animation:")) {
+                    var id = image.sprite().substring("@animation:".length());
+                    if (body.stream().noneMatch(b -> b instanceof Track t && t.id().equals(id) && t.kind().equals("sprite"))) {
+                        throw new IllegalArgumentException("Unknown sprite animation: " + id);
+                    }
+                }
+            }
+        }
         var provider = renderers.get(renderer);
         if (provider == null && settings instanceof Presentation.Extension<P>) {
             throw new IllegalArgumentException("Unknown renderer: " + renderer);
         }
         var plan = provider == null ? null : Objects.requireNonNull(provider.compile(settings));
         var template = view.build().withPresentation(settings, plan);
+        if (!tracks.isEmpty()) template = template.withAnimations(tracks);
         var refresh = definition.refresh();
         return refresh == null ? template : template.withRefreshPolicy(new RefreshPolicy(
             enumValue(RefreshPolicy.Mode.class, refresh.policy()), Set.copyOf(refresh.watch()),
@@ -266,6 +285,39 @@ public final class ViewCompiler<P, I> {
         }
     }
 
+    private AnimationTemplate<FrameAnimations.Value<P>> compileTrack(Track track) {
+        var frames = track.frames().stream().map(frame -> compileFrame(track.kind(), frame)).toList();
+        var timeline = new Timeline<>(frames, track.ticksPerFrame(), track.repetitions());
+        var easing = enumValue(AnimationTemplate.Easing.class, track.easing());
+        if (!track.kind().equals("number")) return new AnimationTemplate<>(timeline, track.loop(), easing);
+        return new AnimationTemplate<>(timeline, track.loop(), easing, (from, to, fraction) -> (player, context) ->
+            Timeline.interpolate(((Number) from.build(player, context)).doubleValue(),
+                ((Number) to.build(player, context)).doubleValue(), fraction, false));
+    }
+
+    private FrameAnimations.Value<P> compileFrame(String kind, Provider frame) {
+        return switch (kind) {
+            case "text" -> text(frame)::build;
+            case "item" -> {
+                var item = item(frame);
+                yield (p, c) -> copy.apply(item.build(p, c));
+            }
+            case "number", "sprite" -> {
+                var scalar = frame.payload().asScalar().value();
+                if (frame.type() != null || (kind.equals("number") ? !(scalar instanceof Number) : !(scalar instanceof String))) {
+                    throw new IllegalArgumentException("Invalid " + kind + " animation frame");
+                }
+                if (scalar instanceof Number number && !Double.isFinite(number.doubleValue())) {
+                    throw new IllegalArgumentException("Non-finite animation value");
+                }
+                Object value = scalar instanceof Number number ? number.doubleValue() : scalar;
+                yield (p, c) -> value;
+            }
+            default -> throw new IllegalArgumentException("Unknown animation kind: " + kind);
+        };
+    }
+
+    @SuppressWarnings("unchecked") // Only an item provider for this compiler can produce the reserved track value.
     private void compileBody(ViewBuilder<P, I> view, Body element) {
         var condition = element.visibleWhen();
         Predicate<Context> visible = condition == null ? context -> true
@@ -280,12 +332,13 @@ public final class ViewCompiler<P, I> {
                 view.group((p, c) -> visible.test(c) ? List.of(new ViewContent.Text<>(template.build(p, c))) : List.of());
             }
             case ItemBody item -> {
-                var ref = item.item().provider();
-                var type = Objects.requireNonNullElse(ref.type(), "itemel");
-                var provider = items.get(type);
-                if (provider == null) throw new IllegalArgumentException("Unknown item provider: " + type);
-                var template = Objects.requireNonNull(provider.apply(ref.payload()));
+                var template = item(item.item().provider());
                 view.group((p, c) -> visible.test(c) ? List.of(new ViewContent.Item<>(copy.apply(template.build(p, c)))) : List.of());
+            }
+            case Track track -> {
+                var key = "animation." + track.id() + ".value";
+                if (track.kind().equals("item")) view.group((p, c) -> List.of(new ViewContent.Item<>((I) c.get(key))));
+                if (track.kind().equals("text")) view.group((p, c) -> List.of(new ViewContent.Text<>(c.get(key, Component.class))));
             }
             case Animation animation -> {
                 var frames = animation.frames().stream().map(this::text).toList();
@@ -348,6 +401,17 @@ public final class ViewCompiler<P, I> {
                         if (!session.isActive() || session.revision() != revision) break;
                     }
                 };
+            }
+            case Playback playback -> {
+                if (body.stream().noneMatch(element -> element instanceof Track track && track.id().equals(playback.id()))) {
+                    throw new IllegalArgumentException("Unknown animation: " + playback.id());
+                }
+                var operation = enumValue(AnimationPlayback.Operation.class, playback.operation());
+                if ((operation == AnimationPlayback.Operation.SEEK) != (playback.tick() != null)
+                    || playback.tick() != null && playback.tick() < 0) {
+                    throw new IllegalArgumentException("Only seek requires a nonnegative tick");
+                }
+                yield context -> context.session().animation(playback.id(), operation, Objects.requireNonNullElse(playback.tick(), 0L));
             }
             case SetState set -> context -> setScalar(context.session().state(), set.key(), set.value().value());
             case RemoveState remove -> {
@@ -417,6 +481,13 @@ public final class ViewCompiler<P, I> {
 
     private static void setScalar(ViewState state, String name, Object value) {
         setTyped(state, name, value.getClass(), value);
+    }
+
+    private ItemTemplate<P, I> item(Provider ref) {
+        var type = Objects.requireNonNullElse(ref.type(), "itemel");
+        var provider = items.get(type);
+        if (provider == null) throw new IllegalArgumentException("Unknown item provider: " + type);
+        return Objects.requireNonNull(provider.apply(ref.payload()));
     }
 
     private ComponentTemplate<P> text(Provider ref) {

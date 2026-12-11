@@ -9,6 +9,7 @@ itemel-paper = "io.github.toxicity188.itemel:itemel-paper:1.0.0"
 lexel = "io.github.toxicity188.lexel:lexel-core:1.0.0"
 lexel-gaml = "io.github.toxicity188.lexel:lexel-gaml:1.0.0"
 gaml = "io.github.toxicity188.gaml:gaml:1.0.0"
+mockito = "org.mockito:mockito-core:5.20.0"
 junit = "org.junit:junit-bom:6.1.3"
 [plugins]
 shadow = { id = "com.gradleup.shadow", version = "9.6.1" }
