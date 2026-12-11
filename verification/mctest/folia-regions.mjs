@@ -18,7 +18,7 @@ async function connect(port) {
 }
 
 const clients = await Promise.all(["25599", "25600"].map(connect));
-const cmd = (c, command) => c.read("mc_command", {command});
+const cmd = (c, command) => c.read("mc_command", {command, ticks: 15});
 const click = async (c, text) => {
     for (let i = 0; i < 20; i++) {
         const snap = await c.read("mc_snapshot");
@@ -44,7 +44,7 @@ async function id(c) {
 async function counters(client) {
     const report = await cmd(client, "vieweltest debug");
     const line = report.output.find(entry => entry.text.includes("SessionDiagnostics"));
-    assert(line);
+    assert(line, JSON.stringify(report));
     return Object.fromEntries([...line.text.matchAll(/(invalidations|renders|sends)=(\d+)/g)]
         .map(([, key, value]) => [key, Number(value)]));
 }
@@ -57,7 +57,7 @@ try {
     }));
     await wait(3500);
     await Promise.all(clients.map(c => cmd(c, "vieweltest preview")));
-    const ids = await Promise.all(clients.map(id));
+    let ids = await Promise.all(clients.map(id));
     assert.notEqual(...ids);
     await Promise.all(clients.map(c => click(c, "Stats")));
     await wait(600);
@@ -83,8 +83,25 @@ try {
     await click(clients[1], "Refresh");
     assert((await clients[1].read("mc_snapshot")).widgets.some(w => w.text?.includes("Ready")));
     await Promise.all(clients.map(c => click(c, "Back")));
+    async function openContainer(c) {
+        await cmd(c, "vieweltest container");
+        for (let i = 0; i < 80; i++) {
+            const s = await c.read("mc_snapshot");
+            if (s.screen?.class.endsWith("ContainerScreen")) return;
+            const decline = s.widgets.find(w => w.type === "button" && ["No", "아니요"].includes(w.text));
+            if (decline) await c.read("mc_click_widget", {id: decline.id});
+            await wait(150);
+        }
+        throw Error("Container did not open");
+    }
+    await Promise.all(clients.map(openContainer));
+    ids = await Promise.all(clients.map(id));
+    const editName = async c => {
+        await c.read("mc_click_slot", {index: 31});
+        await wait(350);
+    };
     const editNames = async () => {
-        await Promise.all(clients.map(c => click(c, "Edit name")));
+        await Promise.all(clients.map(editName));
         await Promise.all(clients.map(async c => {
             const form = await c.read("mc_snapshot");
             assert(form.screen.class.endsWith("AnvilScreen"), form.screen.class);
@@ -100,11 +117,18 @@ try {
     }));
     await wait(650);
     for (const [i, c] of clients.entries()) {
-        assert((await c.read("mc_snapshot")).widgets.some(w => w.text?.includes("Region" + i)));
+        assert(JSON.stringify((await c.read("mc_snapshot")).container.slots[0].stack.components).includes("Region" + i));
     }
     await cmd(clients[1], "tp @s 16384 110 0");
     await wait(1500);
     await cmd(clients[1], "vieweltest refresh");
+    const retired = await cmd(clients[1], "vieweltest debug");
+    assert(!retired.output.some(line => line.text.includes("SessionDiagnostics")));
+    assert.equal(await id(clients[0]), ids[0]);
+    await openContainer(clients[1]);
+    const relocated = await id(clients[1]);
+    assert.notEqual(relocated, ids[1]);
+    ids[1] = relocated;
     await editNames();
     await Promise.all(clients.map(c => c.read("mc_key", {key: "escape"})));
     await wait(600);
@@ -115,19 +139,19 @@ try {
         await editNames();
         const first = clients[0];
         await first.read("mc_click_slot", {index: 2});
-        await cmd(first, "vieweltest preview");
+        await openContainer(first);
         const replacement = await id(first);
         await wait(500);
         assert.notEqual(replacement, ids[0]);
         assert.equal(await id(first), replacement);
-        await click(first, "Edit name");
+        await editName(first);
         await first.read("mc_connect", {address: "127.0.0.1:25573", timeoutMs: 30000});
         await wait(600);
         assert(!(await cmd(first, "vieweltest debug")).output.some(line => line.text.includes("SessionDiagnostics")));
         assert((await clients[1].read("mc_snapshot")).screen.class.endsWith("AnvilScreen"));
         assert.deepEqual(await Promise.all(clients.map(inventory)), before);
-        await cmd(first, "vieweltest preview");
-        await click(first, "Edit name");
+        await openContainer(first);
+        await editName(first);
         assert((await first.read("mc_snapshot")).screen.class.endsWith("AnvilScreen"));
         console.log("PASS independent submit, Escape, teleport, disconnect and inventory; two editors open for shutdown");
     } else {
@@ -135,16 +159,21 @@ try {
         await wait(450);
         assert.equal(await id(clients[0]), ids[0]);
     }
-    console.log("PASS independent sessions, equipment, teleport, Anvil submit and Escape", ids);
+    console.log("PASS independent sessions, equipment, teleport retirement, Anvil submit and Escape", ids);
     if (process.argv.includes("--canvas")) {
         const client = clients[1];
-        const prompt = await client.read("mc_snapshot");
-        const accept = prompt.widgets.find(w => w.type === "button" && ["Yes", "예"].includes(w.text));
-        if (accept) await client.read("mc_click_widget", {id: accept.id});
-        await wait(4500);
-        await cmd(client, "vieweltest preview");
-        const screen = await client.read("mc_snapshot");
-        const glyphs = screen.widgets.find(w => w.class.endsWith("FocusableTextWidget") && w.w >= 352);
+        // The plain-chest check declines the pack for its connection. Use a fresh connection.
+        await client.read("mc_connect", {address: "127.0.0.1:25573", timeoutMs: 30000});
+        await cmd(client, "vieweltest profile");
+        let glyphs;
+        for (let attempt = 0; attempt < 80; attempt++) {
+            const screen = await client.read("mc_snapshot");
+            glyphs = screen.widgets.find(w => w.class.endsWith("FocusableTextWidget") && w.w >= 352);
+            if (screen.screen?.title === "Player Profile" && glyphs) break;
+            const accept = screen.widgets.find(w => w.type === "button" && ["Yes", "예"].includes(w.text));
+            if (accept) await client.read("mc_click_widget", {id: accept.id});
+            await wait(150);
+        }
         assert(glyphs, "Expected applied journal font and a Canvas text body");
         const stats = buttonRect("profile", 0);
         for (let attempt = 0; attempt < 20; attempt++) {

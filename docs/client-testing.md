@@ -148,3 +148,61 @@ The local regression used Folia 26.3 build 30 and two Minecraft 26.3 clients wit
 The two clients opened independent sessions 8,192 blocks apart, changed equipment, returned to the parent, exercised animation and async completion concurrently, and retained their session IDs across teleport and refresh. The original scheduler regression used the Native text field. The follow-up two-region regression uses the real AnvilScreen. A pack reload in one region preserved the other session ID. Three invalidations produced one evaluation and no additional presentation. The second session counters stayed unchanged. The `--timeout` run observed both sessions expire after 6,000 ticks and opened a new session. In a separate `--canvas` run, the client loaded the 69,837-byte ZIP (SHA-1 `11245937c3748fee2562fb645aea204dddf36a15`) and clicked the Stats glyph in the profile. Server shutdown disabled the plugin. Run the scenario with `--anvil-shutdown` to verify disconnect and leave both editors open for a server stop. See [Anvil runtime verification](anvil.md#folia-executor-and-container-access).
 
 Paper 26.4 build 58 with MCTest 26.4.0.1 passed the Canvas and Anvil scenarios, including live attributes and inventory conservation. A Folia 26.4 release was unavailable during verification. The other pack targets were verified from official client metadata. The same RPG artifact has not been run on 1.21.x, including the Adventure 4.x hosts.
+
+## Canvas forms and chest profiles on Paper 26.4
+
+The loopback fixture used Paper build 58 (commit `7996df6`), the matching 26.4 Fabric client and MCTest over stdio. The server was started from the checksum-verified build 58 JAR. Selecting the Minecraft version in run-paper alone does not pin a Paper build. The journal ZIP was 104,583 bytes, SHA-1 `d623bca1661d15bce8652b0fab1e899e1a80598e`. Its 236 entries include both header textures and the original journal resources.
+
+- `canvas-scenario.mjs` types into the real field, invalidates and refreshes during editing, saves through the native button and exercises Cancel and Escape. It retires a session while its dialog is visible and presses the old Save button to test a stale submission. See the [English editor](screenshots/canvas-form-en.jpg) and [Korean editor](screenshots/canvas-form-ko.jpg).
+- `container-scenario.mjs` checks the same menu ID and unchanged neighboring slots across animation frames, compares equipment before and after the action, and checks the player inventory. It exercises shift-click, hotbar/offhand swap, double-click, drop, normal pickup and an occupied-cursor drag. It opens a separate Bukkit inventory and confirms invalidation leaves it displayed after the Viewel session ends.
+- `anvil-scenario.mjs` uses slot 31 on the chest profile. It verifies valid and invalid edits, the length boundary, Unicode text, cancel, unchanged XP, session identity, replacement, disconnect and inventory conservation.
+- On a fresh connection the native preview presented an ordinary multi-action dialog. Declining the container pack prompt opened the ordinary chest with its plain title. Clicking Close retired its session.
+
+The tests observe the client menu ID, item stacks, UI and server-side state. They do not count network packets or measure frame timing. This feature run targets Paper 26.4. Earlier Folia and older-version results above describe their respective baselines.
+
+## Dynamic raster verification
+
+On an authenticated test player, open `/vieweltest profile` and allow the journal
+pack. For a loopback offline MCTest instance, the test plugin optionally reads
+`plugins/ViewelTest/test-skins/<player UUID>.png` when `offline-portrait-fixture`
+is enabled and the player has no skin URL. Use a locally owned standard 64×32 or
+64×64 skin. The same bounded decoder, hat blending, asynchronous cache and
+Profile renderer handle this fixture. Leave the option disabled for the vanilla
+fallback check. Keep the source skin outside the repository.
+
+Open `/vieweltest raster`, capture the client framebuffer, click **Move player**,
+and capture again. At GUI scale 3 the four marker centers move by 9, 18, 9 and 9
+physical pixels. The pack revision stays constant. `verification/mctest/RasterCosts.java`
+measures row glyphs, child count, serialized Adventure JSON bytes and separate render and serialization times
+using the resource-pack runtime classpath plus adventure-text-serializer-gson.
+
+Run `python3 verification/mctest/raster-scenario.py path/to/fixture.png` with the
+loopback client connected and the pack applied. The profile check uses English
+and the default 48-pixel portrait. The map check clicks the declared Canvas action, checks the marker label, and samples every cell in all four
+tiles at their declared framebuffer origins, including the transparent corners.
+Omit the skin argument to run only the map checks.
+
+The [named animation playback run](animation-verification/README.md) records the Paper 26.4 build 58 Canvas controls, preserved input, idle presentation counters and framebuffer samples.
+
+## Integrated 26.4 verification
+
+The integration fixture used a checksum-verified Paper 26.4 build 58 server and Minecraft 26.4 with MCTest Fabric 26.4.0.1 and stdio bridge 0.4.0. The game server, pack host and bridge all listened on loopback. The compiled journal pack was 104,455 bytes with SHA-1 `3eb89eb51876fa7102e8108c7008459fde381144`. It contained 234 ZIP entries, five fonts, 177 bitmap providers and 469 bitmap glyph slots.
+
+| Client check | Observed result |
+| --- | --- |
+| `canvas-scenario.mjs` | English and Korean profiles opened after pack confirmation at GUI scales 3 and 2 respectively. Native Save, Cancel and Escape worked within the Canvas flow. Refresh preserved the draft. An ended session rejected a displayed Save callback. Idle playback preserved the dialog revision, and a repeated Stop click received one dialog response. |
+| `scenario.mjs --korean` | Native navigation, input and close passed at GUI scale 2. One burst sent one presentation. The sampled frame clock resumed at 25 ticks after leaving at 15 ticks, and an eight-frame loop wrapped from tick 150 to tick zero. |
+| `container-scenario.mjs` | Item frames and the typed tween midpoint and endpoint reused the same menu. A rejected candidate preserved the old slots and action mapping. A click still dispatched after a title-changing refresh request. A foreign inventory remained visible after the chest session ended. |
+| `anvil-scenario.mjs` | Opening the editor from the chest preserved session identity. Refresh preserved unsubmitted text. Validation retry, the 16-character limit, literal Unicode, Escape, replacement and disconnect preserved inventory and experience. |
+| `raster-scenario.py` | The local fixture skin matched all 64 face and hat pixels. Four map tiles matched their expected positions, dimensions, colors and transparent cells before and after the marker action. The marker advanced with the loaded pack revision unchanged. |
+| `pack-failure.mjs` and `pack-reload.mjs` | A real download failure fell back to a native dialog and recovered in the same session. An invalid glyph candidate kept the old pack usable. A successful glyph remap fell back for a pinned Canvas and removed the decoration from a pinned chest. A later refresh kept that plain menu. |
+
+In the native refresh comparison on the same server and client versions, three invalidations produced one logical evaluation and no automatic presentation on both revisions. An explicit refresh after that raised the send count from one to two on the prior master (`a0fd103`). The English integration run kept it at one. An eight-call refresh burst added one presentation on each revision.
+
+The offline portrait fixture exercised the renderer after local file acquisition. Authenticated skin downloads and packet-level animation timing were outside this run.
+
+### Folia 26.3 integration
+
+Folia 26.3 build 30 (`4e39ccd`) ran the plugin compiled with `-Pmctest26_3`. Two Minecraft 26.3 clients used MCTest Fabric 26.3.0.4 and the 0.4.0 bridge. The server used one region scheduler worker. The clients occupied separate regions and the scenario checked that invalidating one Stats frame left the other session's counters unchanged. Both clients navigated, used independent equipment actions and opened plain chests after declining the pack. Anvil submissions and Escape stayed within each owning session. A teleport that closed the chest retired that session. Reopening allocated a new ID, and the unmoved player's session survived the teleport and the other player's registry reload. A fresh connection accepted the 26.3 pack and opened Stats by clicking the Canvas glyph.
+
+The 26.4 Folia version was absent from the PaperMC download API during verification. These results describe the 26.3 runtime.

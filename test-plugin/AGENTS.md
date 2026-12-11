@@ -1,6 +1,6 @@
 # Viewel test-plugin instructions
 
-Read the [root instructions](../AGENTS.md) first. This non-published module exercises the public library APIs. See [Paper section 24](../paper/AGENTS.md) for the approved Stage 2 demo migration and [verification](../verification/AGENTS.md) for the test matrix and client workflow.
+Read the [root instructions](../AGENTS.md) first. This non-published module exercises the public library APIs. See [Paper section 24](../paper/AGENTS.md) for the embedded Anvil renderer and [verification](../verification/AGENTS.md) for the test matrix and client workflow.
 
 ## 12. Test plugin and verification
 
@@ -20,8 +20,8 @@ Required original routes and bindings:
 - `profile`: `demo:head`, `demo:name`, `demo:vitals`; push `stats`, `equipment`, `rename`, `animation`, `async`, `list` with `{origin: profile}`; `exit` preset. Portrait, vitals, six clear navigation buttons and close.
 - `stats`: `demo:attribute` keys `attack`, `armor`, `speed`, `movement`, `health`; `changesLabel`, `demo:progress`; push equipment with `{origin: stats}`, `update`, `return`. Five distinct attribute rows and progress/change display; use actual units, no fake percentages for unbounded attributes.
 - `equipment`: `demo:equipment` slots `HAND`, `OFF_HAND`, `HEAD`, `CHEST`, `LEGS`, `FEET`; `demo:equip`, `update`, `return`. Six clearly labeled slots, actual gear tooltip and toggle test gear. Use explicit empty representation; test inventory safety and real attribute changes.
-- `rename`: Stage 2 anvil `nickname` text input initialized by Context `nickname`, max length 16; `submit` -> `demo:save`, back with localized Cancel. Use native input handoff from styled UI; return to original session, preserve submitted state. Do not claim arbitrary pixel input control.
-- `animation`: `demo:frame`, `demo:frame-item`, `demo:progress`, interval 5 ticks minimum as configured; `demo:pause`, `demo:restart`, `demo:stop`, push stats with `{origin: animation}`, `update`, `return`. Render distinct frames and numeric progress where safe, test pause/resume/stop, navigation cleanup.
+- `rename`: Canvas Form `nickname` text input initialized by Context `nickname`, max length 16; `submit` -> `demo:save`, back with localized Cancel. Use native input handoff from styled UI; return to original session, preserve submitted state. Do not claim arbitrary pixel input control.
+- `animation`: the named `showcase` item track supplies eight Itemel frames, progress and playback state. Use built-in toggle/restart/stop actions, push stats with `{origin: animation}`, update and return. Preserve the live atlas and sampled Canvas layout.
 - `async`: `demo:status`, `demo:load`, `demo:fail`, `update`, `return`. Show Loading/Ready/Error, retry and stale-result rejection; don't hardcode status into art.
 - `list`: repeat source `names`, `[context:item]`, page-size 5; previous-page, next-page, `return`. Render five data rows, correct page bounds and disabled/hide boundary behavior.
 
@@ -29,4 +29,10 @@ Create original reusable pixel-style RPG PNG assets: ornamental panel frame, bac
 
 ## Integrated renderer fixture
 
-The rename route selects the Paper anvil provider. The journal supplies a revision-scoped title ornament. Keep adapter imports and relocation out of this module.
+The container profile pushes `rename-anvil` through the Paper anvil provider. The Canvas profile pushes `rename` and stays in a dialog. Reuse providers, state initialization and callbacks on both routes. The journal supplies a revision-scoped title ornament. Keep adapter imports and relocation out of this module.
+
+Use `/vieweltest container-probe` for owned-renderer regression checks. Its external wrapper replays a submission, shows a typed tween in an existing slot and requests a refresh between the click event and dispatch. Keep those test hooks on the probe route.
+
+Keep standard skin download limits and asynchronous caching in the journal. Use Raster for face pixels and exercise dynamic map overlays through the raster Canvas view, its session-local marker state and guarded action.
+
+Provide localized source values through the host context and declare Showcase readouts as computed values with animation dependencies.

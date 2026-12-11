@@ -23,3 +23,15 @@ Reuse existing MCTest scripts (`verification/mctest/compare-screens.mjs`, `compa
 ### Folia regression
 
 Exercise separate player regions using two real clients. Check player-specific session IDs before and after equipment changes, teleport and registry reload. Keep host metadata acceptance, pack metadata generation and observed renderer behavior separate in verification reports.
+
+Run `canvas-scenario.mjs` for the journal and native submission. With the loopback client connected and the pack applied, run `container-scenario.mjs` and `anvil-scenario.mjs`. Check menu ID across updates, carried items after server acknowledgement, and player inventory after closure.
+
+The container probe wraps its handle outside the Paper module. Exercise a tween midpoint and endpoint in the same menu, a title change, a late invalid slot and a refresh requested between inventory click and deferred action. Pack reload should remove decoration from the pinned session and retain the resulting plain menu ID on a subsequent refresh.
+
+For raster changes, capture the profile and both states of the raster map on the client. Check the exact declared Canvas origins, click the session action, and compare the unchanged pack revision and the marker and terrain colors. Report whether the connected profile supplied a downloadable texture.
+
+### Animation regressions
+
+Exercise `AnimationPlaybackTest` with explicit ticks and `AnimationSessionTest` through PaperViewel.open with the scheduler and platform boundaries mocked. The packaged profile regression resolves the showcase Itemel definitions. Keep these checks separate from the loopback MCTest scenario, which measures actual dialog replacement, clicks and input preservation.
+
+The Canvas animation regression repeats Stop and checks for exactly one dialog response to the dismissing click, then uses Back.

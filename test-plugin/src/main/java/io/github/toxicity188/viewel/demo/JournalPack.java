@@ -2,9 +2,14 @@ package io.github.toxicity188.viewel.demo;
 
 import com.sun.net.httpserver.HttpServer;
 import io.github.toxicity188.viewel.pack.AssetCatalog;
+import io.github.toxicity188.lexel.context.Context;
+import io.github.toxicity188.viewel.layout.CanvasLayout;
 import io.github.toxicity188.viewel.pack.BitmapFont;
 import io.github.toxicity188.viewel.pack.NineSlice;
 import io.github.toxicity188.viewel.pack.ResourcePack;
+import io.github.toxicity188.viewel.pack.RasterFont;
+import io.github.toxicity188.viewel.pack.Raster;
+import io.github.toxicity188.viewel.paper.PaperCanvas;
 import io.papermc.paper.dialog.Dialog;
 import io.papermc.paper.registry.data.dialog.DialogBase;
 import io.papermc.paper.registry.data.dialog.body.DialogBody;
@@ -45,7 +50,8 @@ final class JournalPack implements Listener, AutoCloseable {
     private final Map<UUID, Runnable> pendingOpen = new java.util.concurrent.ConcurrentHashMap<>();
     final JavaPlugin plugin;
     private final int portraitSize;
-    private final Map<UUID, java.util.concurrent.CompletableFuture<Optional<Component>>> faces = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<Integer, RasterFont> rasterFonts = new TreeMap<>();
+    private final Map<UUID, java.util.concurrent.CompletableFuture<Optional<RasterFont.Rendered>>> faces = new java.util.concurrent.ConcurrentHashMap<>();
 
     JournalPack(JavaPlugin plugin) throws IOException {
         this.plugin = plugin;
@@ -69,10 +75,11 @@ final class JournalPack implements Listener, AutoCloseable {
             throw new IllegalArgumentException("Missing RPG skin sprite");
         }
         var plates = new TreeMap<String, BitmapFont.Sprite>();
-        JournalPortrait.masks(plates, portraitSize);
         var panel = NineSlice.tile(sprites.get("panel").image(), 2, 352, 224);
         plates.put("journal_left", new BitmapFont.Sprite(0xe200, panel.getSubimage(0, 0, 176, 224)));
         plates.put("journal_right", new BitmapFont.Sprite(0xe201, panel.getSubimage(176, 0, 176, 224)));
+        plates.put("editor_header", new BitmapFont.Sprite(0xe202, NineSlice.tile(sprites.get("panel").image(), 2, 176, 45)));
+        plates.put("chest_header", new BitmapFont.Sprite(0xe203, NineSlice.tile(sprites.get("panel").image(), 2, 176, 14), 14, 12));
         int plateCode = 0xe300;
         for (int width : new int[]{79, 88, 102, 104, 154, 157, 159}) {
             for (var skin : List.of("button", "selected", "disabled", "danger")) {
@@ -110,6 +117,16 @@ final class JournalPack implements Listener, AutoCloseable {
             .append(glyph("rename_panel")));
         var target = ResourcePack.Target.find(Bukkit.getMinecraftVersion()).orElseThrow(() -> new IOException("Unknown Minecraft pack target: " + Bukkit.getMinecraftVersion()));
         var entries = new java.util.ArrayList<>(catalog.pack().entries());
+        var heights = new TreeMap<Integer, Integer>();
+        heights.put(1, 32);
+        heights.put(2, 16);
+        heights.merge(portraitSize / 8, 8, Math::max);
+        for (var variant : heights.entrySet()) {
+            int scale = variant.getKey();
+            var raster = RasterFont.compile(Key.key("viewel", "raster_" + scale), variant.getValue(), scale, 0xe100);
+            rasterFonts.put(scale, raster);
+            entries.addAll(raster.catalog().pack().entries());
+        }
         JournalPlayback.compile(sprites, entries, symbols);
         for (var name : List.of("caption.json", "caption_ko.png")) {
             try (var source = Objects.requireNonNull(plugin.getResource("journal/" + name))) {
@@ -147,14 +164,24 @@ final class JournalPack implements Listener, AutoCloseable {
         plugin.getLogger().info("Journal pack " + hash + " (" + bytes.length + " bytes), " + url);
     }
 
-    void openWhenReady(Player p, Runnable open) {
+    void openWhenReady(Player p, Runnable open, boolean plainFallback) {
         var playerId = p.getUniqueId();
         var skin = p.getPlayerProfile().getTextures().getSkin();
-        if (skin != null) faces.computeIfAbsent(playerId, ignored -> {
-            var result = new java.util.concurrent.CompletableFuture<Optional<Component>>();
+        boolean fixture = !Bukkit.getOnlineMode() && plugin.getConfig().getBoolean("offline-portrait-fixture");
+        if (skin != null || fixture) faces.computeIfAbsent(playerId, ignored -> {
+            var result = new java.util.concurrent.CompletableFuture<Optional<RasterFont.Rendered>>();
             Bukkit.getAsyncScheduler().runNow(plugin, task -> {
                 try {
-                    result.complete(Optional.of(JournalPortrait.load(skin, portraitSize)));
+                    Raster pixels;
+                    if (skin != null) {
+                        pixels = JournalPortrait.load(skin);
+                    } else {
+                        var path = plugin.getDataFolder().toPath().resolve("test-skins").resolve(playerId + ".png");
+                        try (var input = Files.newInputStream(path)) {
+                            pixels = JournalPortrait.decode(input);
+                        }
+                    }
+                    result.complete(Optional.of(rasterFonts.get(portraitSize / 8).render(pixels)));
                 } catch (IOException | RuntimeException failure) {
                     plugin.getLogger().fine("Player portrait unavailable: " + failure.getMessage());
                     result.complete(Optional.empty());
@@ -169,7 +196,15 @@ final class JournalPack implements Listener, AutoCloseable {
         };
         if (ready.contains(playerId)) {
             present.run();
-        } else if (pendingOpen.put(playerId, present) == null) {
+        } else if (pendingOpen.put(playerId, () -> {
+            if (plainFallback || ready.contains(playerId)) {
+                present.run();
+                return;
+            }
+            p.sendPlainMessage(p.locale().getLanguage().equals("ko")
+                ? "리소스팩을 적용하지 못했습니다. /vieweltest 명령으로 다시 시도하세요."
+                : "The journal pack did not load. Run /vieweltest to try again.");
+        }) == null) {
             try {
                 offer(p);
             } catch (RuntimeException failure) {
@@ -206,10 +241,9 @@ final class JournalPack implements Listener, AutoCloseable {
             switch (e.getStatus()) {
                 case ACCEPTED, DOWNLOADED -> {}
                 default -> {
-                    if (pendingOpen.remove(playerId) != null) {
-                        player.sendPlainMessage(player.locale().getLanguage().equals("ko")
-                            ? "리소스팩을 적용하지 못했습니다. /vieweltest 명령으로 다시 시도하세요."
-                            : "The journal pack did not load. Run /vieweltest to try again.");
+                    var pending = pendingOpen.remove(playerId);
+                    if (pending != null && player.hasPermission("vieweltest.use")) {
+                        pending.run();
                     }
                 }
             }
@@ -229,8 +263,8 @@ final class JournalPack implements Listener, AutoCloseable {
     }
 
     io.github.toxicity188.viewel.paper.PaperCanvas style() {
-        var advances = new HashMap<String, Integer>();
-        catalog.glyphs().values().forEach(glyph -> advances.put(glyph.text(), glyph.advance()));
+        var metrics = new HashMap<String, BitmapFont.Glyph>();
+        catalog.glyphs().values().forEach(glyph -> metrics.put(glyph.text(), glyph));
         var largeIcons = new HashMap<String, Component>();
         catalog.glyphs().forEach((name, _) -> {
             int split = name.lastIndexOf('_');
@@ -257,8 +291,25 @@ final class JournalPack implements Listener, AutoCloseable {
         };
         return new io.github.toxicity188.viewel.paper.PaperCanvas(hash, p -> ready.contains(p.getUniqueId()), new io.github.toxicity188.viewel.paper.PaperCanvas.SpriteCatalog() {
             @Override
+            public Component formButton(Component label) {
+                return Component.empty().append(glyph("gem_8")).append(Component.space()).append(label);
+            }
+
+            @Override
             public Key buttonFont() {
                 return Key.key("viewel", "caption");
+            }
+
+            @Override
+            public RasterFont.Rendered measured(String name, CanvasLayout.Rect bounds, Context context) {
+                int size = switch (name) {
+                    case "map_small" -> 8;
+                    case "map_double" -> 16;
+                    case "map_large" -> 32;
+                    case "map_wide" -> 24;
+                    default -> 0;
+                };
+                return size == 0 ? null : mapTile(size, Objects.requireNonNullElse(context.get("mapStep", Integer.class), 0));
             }
 
             public boolean contains(String name) {
@@ -270,21 +321,49 @@ final class JournalPack implements Listener, AutoCloseable {
             }
         },
             px -> spaces.computeIfAbsent(px, n -> Component.text(BitmapFont.space(n)).font(Key.key("viewel", "journal"))), resolver,
-            icon -> icon instanceof net.kyori.adventure.text.TextComponent text ? advances.getOrDefault(text.content(), portraitSize) : 9,
-            (item, height) -> {
+            icon -> icon instanceof net.kyori.adventure.text.TextComponent text && metrics.containsKey(text.content())
+                ? metrics.get(text.content()).advance() : 9,
+            (PaperCanvas.SizedIcons) (item, height) -> {
+                var icon = resolver.apply(item);
                 if (height >= portraitSize && item.getItemMeta() instanceof org.bukkit.inventory.meta.SkullMeta head && head.getOwningPlayer() != null) {
                     var owner = head.getOwningPlayer().getUniqueId();
                     var face = faces.get(owner);
-                    if (face != null) return face.getNow(Optional.empty()).orElseGet(() -> resolver.apply(item));
-                    return glyph("portrait_" + Math.floorMod(owner.hashCode(), 18));
+                    if (face == null) {
+                        icon = glyph("portrait_" + Math.floorMod(owner.hashCode(), 18));
+                    } else {
+                        var rendered = face.getNow(Optional.empty());
+                        if (rendered.isPresent()) {
+                            return rendered.get();
+                        }
+                    }
                 }
-                var icon = resolver.apply(item);
                 if (icon instanceof net.kyori.adventure.text.TextComponent text) {
                     var large = largeIcons.get(text.content() + "_" + height);
-                    if (large != null) return large;
+                    if (large != null) icon = large;
                 }
-                return icon;
+                if (icon instanceof net.kyori.adventure.text.TextComponent text && metrics.containsKey(text.content())) {
+                    var g = metrics.get(text.content());
+                    return new PaperCanvas.Icon(icon, g.width(), g.height(), g.advance());
+                }
+                return new PaperCanvas.Icon(icon, 8, 8, 9);
             });
+    }
+
+    private RasterFont.Rendered mapTile(int size, int step) {
+        var marker = Raster.argb(3, 3, new int[]{
+            0, -1, 0, -1, 0xffff3333, -1, 0, -1, 0
+        });
+        int height = size == 24 ? 12 : size;
+        int scale = size == 16 ? 2 : 1;
+        int[] pixels = new int[size * height];
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < size; x++) {
+                if (x + y < 4) continue;
+                pixels[y * size + x] = x < size / 2 + y % 3 ? (step % 2 == 0 ? 0xff408855 : 0xff50aa66) : 0xff315988;
+            }
+        }
+        var map = Raster.argb(size, height, pixels).overlay(marker, step % (size - 2), height / 2);
+        return rasterFonts.get(scale).render(map);
     }
 
     void probe(Player p) {

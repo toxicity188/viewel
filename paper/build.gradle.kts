@@ -18,11 +18,23 @@ dependencies {
     compileOnly(libs.anvilgui) {
         isTransitive = false
     }
+    testImplementation(platform(libs.junit))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testImplementation(libs.mockito)
+    testImplementation(if (providers.gradleProperty("mctest26_3").isPresent) libs.clientTestPaper else libs.paper)
+    testRuntimeOnly(libs.folialib) { isTransitive = false }
+    testRuntimeOnly(libs.anvilgui) { isTransitive = false }
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     api(project(":api"))
+    api(project(":resource-pack"))
     compileOnly(if (providers.gradleProperty("mctest26_3").isPresent) libs.clientTestPaper else libs.paper)
 }
 
-// Keep the Java component and its metadata while embedding only the relocated adapter.
+shadow {
+    addShadowVariantIntoJavaComponent = false
+}
+
+// Keep the Java component and its metadata while embedding only the relocated adapters.
 tasks.shadowJar {
     configurations = listOf(embedded)
     archiveClassifier.set("adapter")

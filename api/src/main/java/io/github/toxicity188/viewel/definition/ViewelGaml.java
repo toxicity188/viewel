@@ -44,12 +44,12 @@ public final class ViewelGaml {
      */
     public static GamlBuilder registerDefinitions(GamlBuilder builder) {
         var bodies = Map.<String, Class<? extends Body>>of("text", Text.class, "item", ItemBody.class,
-            "include", Include.class, "repeat", Repeat.class, "animation", Animation.class);
+            "include", Include.class, "repeat", Repeat.class, "animation", Animation.class, "track", Track.class, "tween", Tween.class);
         var inputs = Map.<String, Class<? extends Input>>of("text", TextInput.class, "boolean", BooleanInput.class,
             "number-range", NumberInput.class, "single-option", ChoiceInput.class);
         var actions = Map.<String, Class<? extends Action>>of("submit", Submit.class, "sequence", Sequence.class,
             "set-state", SetState.class, "remove-state", RemoveState.class, "push", Push.class, "replace", Replace.class,
-            "callback", Callback.class, "message", Message.class, "sound", Sound.class);
+            "callback", Callback.class, "message", Message.class, "sound", Sound.class, "animation", Playback.class);
         return builder.failOnUnknownProperties()
             .registerTypeAdapter(Body.class, tagged(bodies))
             .registerTypeAdapter(Input.class, tagged(inputs))

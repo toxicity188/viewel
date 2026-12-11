@@ -2,13 +2,20 @@ package io.github.toxicity188.viewel.paper;
 
 import io.github.toxicity188.lexel.context.Context;
 import io.github.toxicity188.viewel.layout.CanvasLayout;
+import io.github.toxicity188.viewel.pack.MeasuredComponent;
 import io.github.toxicity188.viewel.view.ViewContent;
 import io.papermc.paper.registry.data.dialog.body.DialogBody;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.ObjectComponent;
+import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
+import net.kyori.adventure.text.format.ShadowColor;
 import net.kyori.adventure.text.format.TextColor;
+import net.kyori.adventure.text.format.TextDecoration;
+import net.kyori.adventure.text.object.SpriteObjectContents;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -19,7 +26,7 @@ import java.util.function.*;
 /**
  * Host-owned font mapping for a specific pack revision. No network or file IO in rendering.
  *
- * @param revision      callback generation or resource-pack revision
+ * @param revision      host-provided resource-pack revision
  * @param applied       predicate for the player having applied this exact pack revision
  * @param sprite        sprite lookup for the registered pack
  * @param space         function that encodes signed horizontal advances
@@ -42,7 +49,7 @@ public record PaperCanvas(
     /**
      * Creates a revision-scoped mapping for the RPG theme.
      *
-     * @param revision      callback generation or resource-pack revision
+     * @param revision      host-provided resource-pack revision
      * @param applied       predicate for the player having applied this exact pack revision
      * @param sprite        sprite lookup for the registered pack
      * @param space         function that encodes signed horizontal advances
@@ -60,7 +67,7 @@ public record PaperCanvas(
     /**
      * Creates an RPG pack mapping using the same item icon at all requested sizes.
      *
-     * @param revision    callback generation or resource-pack revision
+     * @param revision    host-provided resource-pack revision
      * @param applied     predicate for the player having applied this exact pack revision
      * @param sprite      sprite lookup for the registered pack
      * @param space       function that encodes signed horizontal advances
@@ -76,7 +83,7 @@ public record PaperCanvas(
     /**
      * Creates a revision-scoped mapping from Canvas primitives to pack glyphs.
      *
-     * @param revision      callback generation or resource-pack revision
+     * @param revision      host-provided resource-pack revision
      * @param applied       predicate for the player having applied this exact pack revision
      * @param sprite        sprite lookup for the registered pack
      * @param space         function that encodes signed horizontal advances
@@ -95,6 +102,61 @@ public record PaperCanvas(
         Objects.requireNonNull(itemIcon);
         Objects.requireNonNull(iconAdvance);
         Objects.requireNonNull(sizedItemIcon);
+    }
+
+    /**
+     * Sized resolver returning an icon's logical rectangle and cursor advance.
+     *
+     * @since 1.0.0
+     */
+    @FunctionalInterface
+    public interface MeasuredIcons extends SizedIcons {
+        @Override
+        Icon resolve(ItemStack item, int height);
+    }
+
+    /**
+     * Resolves an item to any measured component, including a pre-rendered raster.
+     * Invoked on the player's owner thread. The engine may request a smaller icon.
+     *
+     * @since 1.0.0
+     */
+    @FunctionalInterface
+    public interface SizedIcons extends BiFunction<ItemStack, Integer, Component> {
+        /**
+         * Resolves an owned stack at the requested logical height.
+         * @param item owned item copy
+         * @param height requested logical height
+         * @return resolved icon and measurements
+         */
+        MeasuredComponent resolve(ItemStack item, int height);
+
+        @Override
+        default Component apply(ItemStack item, Integer height) {
+            return resolve(item, height).component();
+        }
+    }
+
+    /**
+     * Rendered item with its logical dimensions and signed horizontal cursor advance.
+     * @param component styled content
+     * @param width reserved width in logical pixels
+     * @param height reserved height in logical pixels
+     * @param advance final horizontal cursor displacement
+     * @since 1.0.0
+     */
+    public record Icon(
+        Component component,
+        int width,
+        int height,
+        int advance
+    ) implements MeasuredComponent {}
+
+    private MeasuredComponent resolveIcon(ItemStack item, int height) {
+        if (sizedItemIcon instanceof SizedIcons measured) return measured.resolve(item, height);
+        var component = sizedItemIcon.apply(item, height);
+        int advance = iconAdvance.applyAsInt(component);
+        return new Icon(component, Math.max(1, advance - 1), height, advance);
     }
 
     List<DialogBody> paint(CanvasLayout layout, ViewContent<Player, ItemStack> view, Context context, IntFunction<ClickEvent<?>> bind, Function<String, Component> caption) {
@@ -117,6 +179,7 @@ public record PaperCanvas(
             };
             body.add(DialogBody.plainMessage(line, width));
         }
+        if (!view.inputs().isEmpty()) return List.copyOf(body);
         for (int start = 0; start < view.buttons().size(); start += layout.columns()) {
             var row = Component.text();
             for (int index = start; index < Math.min(start + layout.columns(), view.buttons().size()); index++) {
@@ -157,6 +220,18 @@ public record PaperCanvas(
         boolean contains(String name);
 
         /**
+         * Resolves a dynamic image for the displayed session snapshot. A null result
+         * delegates to the static sprite. Oversized measured images leave the box empty.
+         * @param name resolved sprite ID for this frame
+         * @param bounds requested Canvas rectangle
+         * @param context displayed session context
+         * @return measured content, or null for a static sprite
+         */
+        default @Nullable MeasuredComponent measured(String name, CanvasLayout.Rect bounds, Context context) {
+            return null;
+        }
+
+        /**
          * Supplies the caption font for the first line of an 18-pixel Canvas button.
          *
          * @return the font key, or null to keep the caption's existing font
@@ -164,6 +239,16 @@ public record PaperCanvas(
          */
         default @Nullable Key buttonFont() {
             return null;
+        }
+
+        /**
+         * Styles a native form action label for this pack revision.
+         * @param label native action label
+         * @return the styled label
+         * @since 1.0.0
+         */
+        default Component formButton(Component label) {
+            return label;
         }
 
         /**
@@ -188,10 +273,10 @@ public record PaperCanvas(
     }
 
     private static int measure(Component text, boolean parentBold) {
-        var bold = text.decoration(net.kyori.adventure.text.format.TextDecoration.BOLD);
-        boolean active = bold == net.kyori.adventure.text.format.TextDecoration.State.TRUE || (bold == net.kyori.adventure.text.format.TextDecoration.State.NOT_SET && parentBold);
-        String content = text instanceof net.kyori.adventure.text.TextComponent literal ? literal.content() :
-            net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(text.children(List.of()));
+        var bold = text.decoration(TextDecoration.BOLD);
+        boolean active = bold == TextDecoration.State.TRUE || (bold == TextDecoration.State.NOT_SET && parentBold);
+        String content = text instanceof TextComponent literal ? literal.content() :
+            PlainTextComponentSerializer.plainText().serialize(text.children(List.of()));
         int width = content.codePoints().map(cp -> (cp >= 32 && cp <= 126 ? ASCII[cp - 32] : cp >= 0xac00 && cp <= 0xd7a3 ? 9 : 6) + (active ? 1 : 0)).sum();
         for (var child : text.children()) {
             width += measure(child, active);
@@ -206,7 +291,9 @@ public record PaperCanvas(
             var r = e.bounds();
             Component face;
             int advance;
+            int visualWidth = -1;
             if (e instanceof CanvasLayout.Action action) {
+                if (!view.inputs().isEmpty()) continue;
                 if (action.buttonIndex() >= view.buttons().size()) continue;
                 var button = view.buttons().get(action.buttonIndex());
                 boolean enabled = action.active(context);
@@ -253,12 +340,20 @@ public record PaperCanvas(
                     advance = panel.sprite() == null ? 353 : iconAdvance.applyAsInt(face);
                 }
                 case CanvasLayout.Image image -> {
-                    String name = image.sprite();
+                    String name = image.resolve(context);
+                    var measured = sprite instanceof SpriteCatalog catalog ? catalog.measured(name, r, context) : null;
+                    if (measured != null) {
+                        if (!fits(measured, r.width(), r.height(), 0)) continue;
+                        face = measured.component();
+                        advance = measured.advance();
+                        visualWidth = measured.width();
+                        break;
+                    }
                     face = sprite instanceof SpriteCatalog catalog ? catalog.atHeight(name, r.height()) : sprite.apply(name);
                     // Vanilla GUI atlas objects each advance eight pixels, including animated sprites.
-                    if (!face.children().isEmpty() && face instanceof net.kyori.adventure.text.TextComponent text && text.content().isEmpty()
-                        && face.children().stream().allMatch(child -> child instanceof net.kyori.adventure.text.ObjectComponent object
-                            && object.contents() instanceof net.kyori.adventure.text.object.SpriteObjectContents)) {
+                    if (!face.children().isEmpty() && face instanceof TextComponent text && text.content().isEmpty()
+                        && face.children().stream().allMatch(child -> child instanceof ObjectComponent object
+                            && object.contents() instanceof SpriteObjectContents)) {
                         advance = face.children().size() * 8;
                     } else advance = iconAdvance.applyAsInt(face);
                 }
@@ -278,15 +373,15 @@ public record PaperCanvas(
                     if (stack.isEmpty()) throw new IllegalArgumentException("Empty item body");
                     var count = stack.getAmount() > 1 ? Component.text(" ×" + stack.getAmount()) : Component.empty();
                     var owned = stack.clone();
-                    var icon = sizedItemIcon.apply(owned, r.height());
-                    int available = Math.max(1, r.width() - measure(count));
-                    int ink = Math.max(1, iconAdvance.applyAsInt(icon) - 1);
-                    if (ink > available) {
-                        int fitHeight = Math.max(1, (int) ((long) r.height() * available / ink));
-                        icon = sizedItemIcon.apply(owned, fitHeight);
-                    }
-                    face = Component.empty().append(icon).append(count).hoverEvent(stack.asHoverEvent());
-                    advance = iconAdvance.applyAsInt(icon) + measure(count);
+                    int suffix = measure(count);
+                    var icon = fitIcon(h -> resolveIcon(owned, h), r.width(), r.height(), suffix);
+                    if (icon == null) continue;
+                    int countStart = suffix == 0 ? icon.advance() : Math.max(icon.width(), icon.advance());
+                    var item = Component.text().append(icon.component());
+                    if (countStart != icon.advance()) item.append(space.apply(countStart - icon.advance()));
+                    face = item.append(count).build().hoverEvent(stack.asHoverEvent());
+                    advance = countStart + suffix;
+                    visualWidth = suffix == 0 ? icon.width() : advance;
                 }
                 case CanvasLayout.Text text -> {
                     if (text.source() instanceof CanvasLayout.Caption(var key)) {
@@ -306,14 +401,15 @@ public record PaperCanvas(
                 }
                 case CanvasLayout.Action ignored -> throw new IllegalStateException("Unexpected action");
             }
+            int alignedWidth = visualWidth < 0 ? advance : visualWidth;
             int offset = switch (e.placement().alignment()) {
-                case END -> r.width() - advance;
-                case CENTER -> (r.width() - advance) / 2;
+                case END -> r.width() - alignedWidth;
+                case CENTER -> (r.width() - alignedWidth) / 2;
                 case START -> 0;
             };
             add(lines, r.y(), new Run(r.x() + Math.max(0, offset), advance, face));
         }
-        var page = Component.text().shadowColor(net.kyori.adventure.text.format.ShadowColor.none());
+        var page = Component.text().shadowColor(ShadowColor.none());
         for (int y = 0; y < layout.height(); y += 9) {
             if (y != 0) {
                 page.append(Component.newline());
@@ -326,6 +422,28 @@ public record PaperCanvas(
             page.append(space.apply(layout.width() - cursor));
         }
         return DialogBody.plainMessage(page.build(), Math.min(1024, layout.width() + 128));
+    }
+
+    static @Nullable MeasuredComponent fitIcon(IntFunction<MeasuredComponent> resolver, int width, int height, int suffix) {
+        if (suffix > width) return null;
+        var first = resolver.apply(height);
+        if (fits(first, width, height, suffix)) return first;
+        if (first.width() <= 0 || first.height() <= 0 || first.advance() < 0) return null;
+        long extent = Math.max(first.width(), first.advance());
+        long widthLimit = (long) first.height() * (width - suffix) / extent;
+        long heightLimit = (long) height * height / first.height();
+        int retryHeight = (int) Math.clamp(Math.min(widthLimit, heightLimit), 1, height);
+        if (retryHeight == height) return null;
+        var retry = resolver.apply(retryHeight);
+        return fits(retry, width, height, suffix) ? retry : null;
+    }
+
+    private static boolean fits(MeasuredComponent value, int width, int height, int suffix) {
+        // Bitmap glyphs can leave one trailing spacing pixel outside their ink.
+        return value.width() >= 0 && value.width() <= width && value.height() >= 0 && value.height() <= height
+            && value.advance() >= 0 && (suffix == 0
+                ? value.advance() <= (long) width + 1
+                : (long) Math.max(value.width(), value.advance()) + suffix <= width);
     }
 
     private static void add(Map<Integer, List<Run>> rows, int y, Run run) {

@@ -22,14 +22,13 @@ async function call(name,args={}) {
 }
 async function read(name,args) { return JSON.parse((await call(name,args)).find(p=>p.type==="text").text); }
 const snap=()=>read("mc_snapshot");
-const command=command=>read("mc_command",{command});
+const command=command=>read("mc_command",{command,ticks:15});
 const debug=async()=>(await command("vieweltest debug")).output.map(line=>line.text);
 const widget=s=>s.widgets.find(w=>w.class.endsWith("FocusableTextWidget"));
 async function screen(route) {
   let s;
   for(let n=0;n<30;n++) {
     s=await snap();
-    if(route==="rename" && s.screen?.class.endsWith("AnvilScreen")) return s;
     if((s.screen?.title??null)===(title[route]??null)) return s;
     await delay(100);
   }
@@ -61,14 +60,14 @@ async function shot(name,size) {
   await writeFile(new URL(name+".jpg",dir),Buffer.from(r.find(p=>p.type==="image").data,"base64"));
 }
 async function nativeButton(label) {
-  const s=await snap(); await read("mc_click_widget",{id:s.widgets.find(w=>w.text===label && w.type==="button").id});
+  const s=await snap(); await read("mc_click_widget",{id:s.widgets.find(w=>w.text?.endsWith(label) && w.type==="button").id});
   await delay(200);
 }
 const body=s=>widget(s)?.text??"";
 try {
-  await read("mc_connect",{address:"127.0.0.1:25574",timeoutMs:10000});
+  await read("mc_connect",{address:"127.0.0.1:25574",timeoutMs:45000});
   await command("gamemode creative");
-  await command("vieweltest");
+  await command("vieweltest profile");
   let s=await snap();
   for (let i=0;i<100 && !s.screen?.class.endsWith("SimpleDialogScreen");i++) {
     assert(!s.screen?.class.includes("MultiButton"),"First open fell back to Native before pack readiness");
@@ -98,14 +97,17 @@ try {
   await action("equipment",2,"stats"); await action("stats",2,"profile");
   await action("profile",2,"rename");
   s=await screen("rename");
+  assert(s.widgets.some(w=>w.class.endsWith("FocusableTextWidget")));
+  await shot("canvas-form",768);
   const input=s.widgets.find(w=>w.type==="textbox"); assert(input);
   await read("mc_click_widget",{id:input.id}); await read("mc_key",{key:"a",modifiers:["ctrl"]});
   await read("mc_type",{text:"CanvasTester"});
-  await command("vieweltest invalidate"); await delay(400);
+  await command("vieweltest invalidate"); await command("vieweltest refresh"); await delay(400);
   assert((await snap()).widgets.some(w=>w.type==="textbox" && w.text==="CanvasTester"));
-  if(s.screen.class.endsWith("AnvilScreen")) await read("mc_click_slot",{index:2}); else await nativeButton(ko?"저장":"Save");
+  await nativeButton(ko?"저장":"Save");
   assert(body(await screen("profile")).includes("CanvasTester"));
-  await action("profile",2,"rename"); if((await snap()).screen.class.endsWith("AnvilScreen")) await read("mc_key",{key:"escape"}); else await nativeButton(ko?"취소":"Cancel"); await screen("profile");
+  await action("profile",2,"rename"); await nativeButton(ko?"취소":"Cancel"); await screen("profile");
+  await action("profile",2,"rename"); await read("mc_key",{key:"escape"}); await screen("profile");
   await action("profile",3,"animation"); await shot("animation-start",512);
   const sent = async () => (await debug())[0].match(/sends=(\d+), revision=(\d+)/)[0];
   const generation = await sent();
@@ -117,9 +119,16 @@ try {
   assert.equal(await sent(),generation,"Idle playback replaced the dialog");
   await delay(800); await action("animation",4,"animation"); await shot("animation-refresh",512);
   await action("animation",0,"animation"); await shot("animation-paused-0",768);
+  const paused = body(await snap());
+  assert(paused.includes(ko ? "일시 중단" : "Paused"));
   await delay(1100); await shot("animation-paused-1",768);
-  await action("animation",0,"animation");
+  assert.equal(body(await action("animation",4,"animation")),paused,"Refresh advanced paused playback");
+  assert(body(await action("animation",0,"animation")).includes(ko ? "재생 중" : "Running"));
   await action("animation",1,"animation"); await action("animation",2,"animation");
+  assert(body(await snap()).includes("100%"));
+  const stopped = Number((await sent()).match(/sends=(\d+)/)[1]);
+  await action("animation",2,"animation");
+  assert.equal(Number((await sent()).match(/sends=(\d+)/)[1]),stopped+1,"Expected one response to a dismissing click");
   assert(body(await snap()).includes("100%"));
   await action("animation",5,"profile"); await action("profile",4,"async");
   await action("async",1,"async"); assert(body(await snap()).includes(ko?"불러오는 중":"Loading"));
@@ -145,5 +154,12 @@ try {
   assert.notEqual((await debug())[0].split(" ")[0],initial);
   assert(!body(await snap()).includes("CanvasTester"));
   await action("profile",6,null);
+  await command("vieweltest profile"); await screen("profile");
+  await action("profile",2,"rename");
+  await command("vieweltest end");
+  assert.equal((await debug()).length,0);
+  await nativeButton(ko?"저장":"Save");
+  await screen(null);
+  assert.equal((await debug()).length,0);
   console.log("PASS",ko?"ko_kr":"en_us",initial);
 } finally { await client.close(); }

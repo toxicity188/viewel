@@ -225,6 +225,28 @@ views:
       - {"preset":"update"}
       - {"preset":"return"}
   rename:
+    renderer: canvas
+    theme: rpg
+    canvas:
+      width: 176
+      height: 45
+      columns: 2
+      captions:
+        journal: {value: '<#d7b477>VIEWEL  /  CHARACTER JOURNAL', lang: {ko: {value: '<#d7b477>VIEWEL  /  캐릭터 기록'}}}
+        name: {value: '<#f0e0bd>Change display name', lang: {ko: {value: '<#f0e0bd>표시 이름 변경'}}}
+      elements:
+        - {type: image, x: 0, y: 0, width: 176, height: 45, sprite: editor_header}
+        - {type: text, x: 8, y: 9, width: 160, height: 9, value: journal, align: center}
+        - {type: image, x: 14, y: 27, width: 8, height: 8, sprite: book_8}
+        - {type: text, x: 28, y: 27, width: 138, height: 9, value: name, align: start}
+    layout: {type: confirmation}
+    title: {"value":"<#f0e0bd><bold>Profile Editor","lang":{"ko":{"value":"<#f0e0bd><bold>프로필 편집"}}}
+    inputs:
+      - {"type":"text","id":"nickname","label":{"value":"Display name","lang":{"ko":{"value":"표시 이름"}}},"initial":{"context":"nickname"},"max-length":16}
+    buttons:
+      - {"label":{"value":"Save","lang":{"ko":{"value":"저장"}}},"action":{"type":"submit","action":{"type":"callback","id":"demo:save"}}}
+      - {"preset":"back","label":{"value":"Cancel","lang":{"ko":{"value":"취소"}}}}
+  rename-anvil:
     renderer: anvil
     renderer-options: {theme: rpg, background: rename_panel}
     title: {"value":"<#f0e0bd><bold>Profile Editor","lang":{"ko":{"value":"<#f0e0bd><bold>프로필 편집"}}}
@@ -282,7 +304,7 @@ views:
         - {"type":"text","x":140,"y":72,"width":185,"height":9,"index":2,"visible":"sampledPlayback"}
         - {"type":"text","x":140,"y":72,"width":185,"height":9,"value":"rate","visible":"livePlayback"}
         - {"type":"image","x":140,"y":90,"width":184,"height":8,"sprite":"time_strip","visible":"livePlayback"}
-        - {"type":"progress","x":140,"y":90,"width":186,"height":8,"value":"fraction","visible":"sampledPlayback"}
+        - {"type":"progress","x":140,"y":90,"width":186,"height":8,"value":"animation.showcase.progress","visible":"sampledPlayback"}
         - {"type":"image","x":140,"y":108,"width":21,"height":18,"sprite":"row_21_18_0"}
         - {"type":"image","x":140,"y":108,"width":21,"height":18,"sprite":"mark_21_18_0","visible":"frame0"}
         - {"type":"text","x":140,"y":108,"width":21,"height":9,"value":"tick0","align":"center"}
@@ -315,15 +337,29 @@ views:
         - {"type":"button","x":234,"y":171,"width":104,"height":18,"index":5}
     layout: {type: multi-action, columns: 2}
     title: {"value":"<#f0e0bd><bold>Animation Showcase","lang":{"ko":{"value":"<#f0e0bd><bold>애니메이션 테스트"}}}
-    refresh: {"policy":"interval","min-interval-ticks":5}
     body:
       - {"type":"text","text":{"type":"demo:frame"}}
-      - {"type":"item","item":{"type":"demo:frame-item"}}
+      - type: track
+        id: showcase
+        kind: item
+        ticks-per-frame: 10
+        repetitions: 2
+        loop: true
+        easing: smoothstep
+        frames: &showcase-items
+          - {"material":"minecraft:emerald","name":"<gold>[context:nickname]","lore":["<gray>Character journal"]}
+          - {"material":"minecraft:amethyst_shard","name":"<gold>[context:nickname]","lore":["<gray>Character journal"]}
+          - {"material":"minecraft:diamond","name":"<gold>[context:nickname]","lore":["<gray>Character journal"]}
+          - {"material":"minecraft:gold_ingot","name":"<gold>[context:nickname]","lore":["<gray>Character journal"]}
+          - {"material":"minecraft:iron_ingot","name":"<gold>[context:nickname]","lore":["<gray>Character journal"]}
+          - {"material":"minecraft:lapis_lazuli","name":"<gold>[context:nickname]","lore":["<gray>Character journal"]}
+          - {"material":"minecraft:redstone","name":"<gold>[context:nickname]","lore":["<gray>Character journal"]}
+          - {"material":"minecraft:quartz","name":"<gold>[context:nickname]","lore":["<gray>Character journal"]}
       - {"type":"text","text":{"type":"demo:progress"}}
     buttons:
-      - {"label":{"value":"Pause / resume","lang":{"ko":{"value":"일시 중단 / 재개"}}},"action":{"type":"callback","id":"demo:pause"}}
-      - {"label":{"value":"Restart","lang":{"ko":{"value":"다시 시작"}}},"action":{"type":"callback","id":"demo:restart"}}
-      - {"label":{"value":"Stop","lang":{"ko":{"value":"종료"}}},"action":{"type":"callback","id":"demo:stop"}}
+      - {"label":{"value":"Pause / resume","lang":{"ko":{"value":"일시 중단 / 재개"}}},"action":{"type":"animation","id":"showcase","operation":"toggle"}}
+      - {"label":{"value":"Restart","lang":{"ko":{"value":"다시 시작"}}},"action":{"type":"animation","id":"showcase","operation":"restart"}}
+      - {"label":{"value":"Stop","lang":{"ko":{"value":"종료"}}},"action":{"type":"animation","id":"showcase","operation":"stop"}}
       - {"label":{"value":"Inspect stats","lang":{"ko":{"value":"능력치 확인"}}},"action":{"type":"push","target":"stats","context":{"origin":"animation"}}}
       - {"preset":"update"}
       - {"preset":"return"}
@@ -458,3 +494,88 @@ views:
       - {"preset":"previous-page","label":{"value":"Previous","lang":{"ko":{"value":"이전"}}}}
       - {"preset":"next-page","label":{"value":"Next","lang":{"ko":{"value":"다음"}}}}
       - {"preset":"return"}
+
+  container:
+    renderer: container
+    renderer-options:
+      rows: 4
+      background: chest_header
+      slots:
+        - {slot: 4, body: 0, lore: 1}
+        - {slot: 10, body: 2}
+        - {slot: 12, body: 3}
+        - {slot: 14, body: 4}
+        - {slot: 16, body: 5}
+        - {slot: 27, body: 6, button: 0}
+        - {slot: 31, body: 7, button: 1}
+        - {slot: 35, body: 8, button: 2}
+    title: {value: '<#f0e0bd>Character Journal', lang: {ko: {value: '<#f0e0bd>캐릭터 기록'}}}
+    refresh: {policy: interval, min-interval-ticks: 10}
+    body:
+      - {type: item, item: {type: 'demo:head'}}
+      - {type: text, text: {type: 'demo:name'}}
+      - {type: text, text: {type: 'demo:vitals'}}
+      - {type: text, text: {type: 'demo:attribute', key: attack}}
+      - {type: text, text: {type: 'demo:attribute', key: armor}}
+      - type: track
+        id: showcase
+        kind: item
+        ticks-per-frame: 10
+        repetitions: 2
+        loop: true
+        easing: smoothstep
+        frames: *showcase-items
+      - {type: item, item: {material: 'minecraft:iron_chestplate'}}
+      - {type: item, item: {material: 'minecraft:name_tag'}}
+      - {type: item, item: {material: 'minecraft:barrier'}}
+    buttons:
+      - {label: {value: Equipment, lang: {ko: {value: 장비}}}, action: {type: push, target: container-equipment}}
+      - {label: {value: Edit name, lang: {ko: {value: 이름 편집}}}, action: {type: push, target: rename-anvil}}
+      - {preset: exit}
+  container-equipment:
+    renderer: container
+    renderer-options:
+      rows: 3
+      background: chest_header
+      slots:
+        - {slot: 10, body: 0}
+        - {slot: 11, body: 1}
+        - {slot: 12, body: 2}
+        - {slot: 13, body: 3}
+        - {slot: 14, body: 4}
+        - {slot: 15, body: 5}
+        - {slot: 18, body: 6, button: 0}
+        - {slot: 26, body: 7, button: 1}
+    title: {value: '<#f0e0bd>Equipment', lang: {ko: {value: '<#f0e0bd>장비'}}}
+    refresh: {policy: on-change, watch: [equipment]}
+    body:
+      - {type: item, item: {type: 'demo:equipment', slot: HAND}}
+      - {type: item, item: {type: 'demo:equipment', slot: OFF_HAND}}
+      - {type: item, item: {type: 'demo:equipment', slot: HEAD}}
+      - {type: item, item: {type: 'demo:equipment', slot: CHEST}}
+      - {type: item, item: {type: 'demo:equipment', slot: LEGS}}
+      - {type: item, item: {type: 'demo:equipment', slot: FEET}}
+      - {type: item, item: {material: 'minecraft:diamond_sword'}}
+      - {type: item, item: {material: 'minecraft:arrow'}}
+    buttons:
+      - {label: {value: Toggle test gear, lang: {ko: {value: 테스트 장비 전환}}}, action: {type: callback, id: 'demo:equip'}}
+      - {preset: return}
+
+  raster:
+    renderer: canvas
+    theme: rpg
+    canvas:
+      width: 176
+      height: 99
+      elements:
+        - {"type":"text","x":8,"y":0,"width":136,"height":9,"index":0}
+        - {"type":"image","x":8,"y":18,"width":8,"height":8,"sprite":"map_small"}
+        - {"type":"image","x":22,"y":18,"width":32,"height":32,"sprite":"map_double"}
+        - {"type":"image","x":60,"y":18,"width":32,"height":32,"sprite":"map_large"}
+        - {"type":"image","x":98,"y":18,"width":24,"height":12,"sprite":"map_wide"}
+        - {"type":"button","x":8,"y":63,"width":104,"height":18,"index":0}
+    title: {"value":"Raster map","lang":{"ko":{"value":"래스터 지도"}}}
+    body:
+      - {"type":"text","text":{"type":"demo:map-position"}}
+    buttons:
+      - {"label":{"value":"Move player","lang":{"ko":{"value":"표식 이동"}}},"action":{"type":"callback","id":"demo:move-marker"}}

@@ -14,8 +14,12 @@ import io.github.toxicity188.lexel.Lexel;
 import io.github.toxicity188.lexel.context.Context;
 import io.github.toxicity188.viewel.Viewel;
 import io.github.toxicity188.viewel.action.ActionContext;
+import io.github.toxicity188.viewel.action.AnimationAction;
 import io.github.toxicity188.viewel.action.ActionIntent;
 import io.github.toxicity188.viewel.action.ViewAction;
+import io.github.toxicity188.viewel.animation.AnimationPlayback;
+import io.github.toxicity188.viewel.animation.AnimationTemplate;
+import io.github.toxicity188.viewel.animation.FrameAnimations;
 import io.github.toxicity188.viewel.definition.ViewBundle;
 import io.github.toxicity188.viewel.definition.ViewDefinition;
 import io.github.toxicity188.viewel.input.InputProvider;
@@ -53,7 +57,9 @@ import org.jetbrains.annotations.NotNull;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -81,8 +87,10 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
     private final Map<String, Function<YamlElement, ViewAction<Player>>> actions;
     private final Map<String, ViewAction<Player>> callbacks;
     private Map<String, ViewTemplate<Player, ItemStack>> views;
-    private final Map<UUID, Session> sessions = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<UUID, Session> sessions = new ConcurrentHashMap<>();
+    private final PaperContainer.Events containerEvents = new PaperContainer.Events(this);
     private final PlayerScheduler scheduler;
+    private final Map<String, AnimationTemplate.Easing> easings;
     private volatile boolean closed;
 
     private PaperViewel(Builder builder) {
@@ -99,9 +107,11 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
         actions = Map.copyOf(builder.actions);
         callbacks = Map.copyOf(builder.callbacks);
         rendererProviders = Map.copyOf(builder.renderers);
+        easings = Map.copyOf(builder.easings);
         compiler = compiler(canvas);
         views = Map.copyOf(builder.views);
         Bukkit.getPluginManager().registerEvents(this, plugin);
+        Bukkit.getPluginManager().registerEvents(containerEvents, plugin);
     }
 
 
@@ -140,6 +150,19 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
         }
 
 
+        private final Map<String, AnimationTemplate.Easing> easings = new HashMap<>();
+
+        /**
+         * Registers a namespaced pure easing function for Java and YAML declarations.
+         * @param id unique namespaced ID
+         * @param easing unit-interval curve
+         * @return this builder
+         */
+        public Builder easing(String id, AnimationTemplate.Easing easing) {
+            register(easings, id, easing);
+            return this;
+        }
+
         private PaperCanvas canvas;
         private final Map<String, RendererProvider<Player, ItemStack>> renderers = new HashMap<>();
 
@@ -153,7 +176,7 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
          * @since 1.0.0
          */
         public Builder renderer(String id, RendererProvider<Player, ItemStack> provider) {
-            if (id.equals("native") || id.equals("canvas")) throw new IllegalArgumentException("Reserved renderer: " + id);
+            if (id.equals("native") || id.equals("canvas") || id.equals("container")) throw new IllegalArgumentException("Reserved renderer: " + id);
             register(renderers, id, provider);
             return this;
         }
@@ -372,13 +395,14 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
     private ViewCompiler<Player, ItemStack> compiler;
 
     private ViewCompiler<Player, ItemStack> compiler(PaperCanvas style) {
-        return new ViewCompiler<>(lexel, texts, actions, items, ItemStack::clone, rendererRegistry(style), callbacks, player -> player);
+        return new ViewCompiler<>(lexel, texts, actions, items, ItemStack::clone, rendererRegistry(style), callbacks, player -> player, easings, computed.animationDependentKeys());
     }
 
     private Map<String, RendererProvider<Player, ItemStack>> rendererRegistry(PaperCanvas style) {
         var providers = new HashMap<>(rendererProviders);
         providers.put("native", _ -> PaperDialogRenderers.NATIVE);
         providers.put("canvas", settings -> new PaperDialogRenderers.Canvas((Presentation.Canvas<Player>) settings, style));
+        providers.put("container", settings -> PaperContainer.compile(this, scheduler, style, (Presentation.Extension<Player>) settings));
         providers.put("anvil", settings -> PaperAnvil.compile(plugin, scheduler, style, (Presentation.Extension<Player>) settings,
             request -> !closed && session(request.player()).filter(s -> s.id().equals(request.sessionId()) && s.revision() == request.revision()).isPresent()));
         return Map.copyOf(providers);
@@ -442,7 +466,7 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
         mutationAllowed();
         if (closed) throw new IllegalStateException("Closed engine");
         var session = newSession(player, context);
-        var frame = new Frame(view, new ViewState(Context.empty(), session::invalidate), session.ticks, session.providers);
+        var frame = new Frame(view, new ViewState(Context.empty(), session::invalidate), session.ticks, session.providers, session.sessionTracks);
         return install(player, session, frame);
     }
 
@@ -564,6 +588,7 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
             }
         }
         HandlerList.unregisterAll(this);
+        HandlerList.unregisterAll(containerEvents);
     }
 
     private void mutationAllowed() {
@@ -573,16 +598,15 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
     private static final class Frame {
         final ViewTemplate<Player, ItemStack> template;
         final Renderer<Player, ItemStack> renderer;
+        final FrameAnimations<Player> animations;
         final ViewState locals;
         final Map<String, Object> draft = new HashMap<>();
-        long elapsed;
-        long resumed;
 
         Frame(ViewTemplate<Player, ItemStack> template, ViewState locals, long ticks,
-              Map<String, RendererProvider<Player, ItemStack>> providers) {
+              Map<String, RendererProvider<Player, ItemStack>> providers, FrameAnimations.SessionTracks<Player> sessionTracks) {
             this.template = template;
+            animations = new FrameAnimations<>(template.animations(), ticks, sessionTracks);
             this.locals = locals;
-            resumed = ticks;
             renderer = template.renderer().orElseGet(() -> {
                 var settings = template.presentation();
                 var provider = providers.get(settings.renderer());
@@ -616,10 +640,14 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
         }
 
         long lastEvaluation;
+        final FrameAnimations.SessionTracks<Player> sessionTracks = new FrameAnimations.SessionTracks<>();
+        long animationChanges;
+        boolean evaluating;
         long invalidations;
         long renders;
         long sends;
         long shownRevision;
+        Renderer.PackCapability shownPack;
         Renderer<Player, ItemStack> shownRenderer;
         Renderer.Handle presentation = Renderer.Handle.NONE;
         boolean presenting;
@@ -652,19 +680,26 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
                     plugin.getLogger().warning("View load failed for " + id);
                 }
             }
-            if (!isActive() || suspended || !(dirty || interval)) return;
-            if (ticks - lastEvaluation < stack.element().template.refreshPolicy().intervalTicks()) return;
+            if (!isActive() || suspended) return;
+            var owned = presentation instanceof Renderer.OwnedHandle handle ? handle : null;
+            if (owned != null && (!owned.owns() || owned.busy() || owned.editing())) return;
+            boolean packChanged = owned != null && !pack(entity).equals(shownPack);
+            var frame = stack.element();
+            if (!(dirty || interval || packChanged || frame.animations.advancing())) return;
+            if (!packChanged && ticks - lastEvaluation < frame.template.refreshPolicy().intervalTicks()) return;
             dirty = false;
             try {
-                evaluate(stack.element());
+                var snapshot = evaluate(frame);
+                if (owned != null && (packChanged || shownRevision != revision || !logical.equals(shown) || !sameDisplayContext(snapshot, displayed))) {
+                    send(frame, snapshot);
+                }
             } catch (RuntimeException failure) {
                 lastError = failure.getClass().getName();
             }
         }
 
         long loadGeneration;
-        final java.util.concurrent.atomic.AtomicReference<CompletableFuture<Runnable>> pending =
-            new java.util.concurrent.atomic.AtomicReference<>();
+        final AtomicReference<CompletableFuture<Runnable>> pending = new AtomicReference<>();
         ViewContent<Player, ItemStack> logical;
         ViewContent<Player, ItemStack> shown;
         Context displayed;
@@ -679,7 +714,8 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
 
         void invalidate() {
             invalidations++;
-            if (isActive() && stack.element().template.refreshPolicy().mode() == RefreshPolicy.Mode.ON_CHANGE) {
+            if (isActive() && (stack.element().template.refreshPolicy().mode() == RefreshPolicy.Mode.ON_CHANGE
+                || stack.element().animations.followsTargets())) {
                 dirty = true;
             }
         }
@@ -729,7 +765,7 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
         Frame frame(String target, Context arguments) {
             var template = registry.get(target);
             if (template == null) throw new IllegalArgumentException("Unknown view: " + target);
-            return new Frame(template, new ViewState(arguments, this::invalidate), ticks, providers);
+            return new Frame(template, new ViewState(arguments, this::invalidate), ticks, providers, sessionTracks);
         }
 
         private void active() {
@@ -750,6 +786,7 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
             Objects.requireNonNull(receive);
             var ownerPlayer = player();
             revision++;
+            stack.element().animations.suspend(ticks);
             suspended = true;
             disposePresentation();
             notifyHook(ViewLifecycle.Event.SUSPEND, ViewLifecycle.Reason.INPUT);
@@ -760,6 +797,7 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
                 if (!isActive() || generation != loadGeneration) return;
                 track(operation.handle((result, error) -> (Runnable) () -> {
                     if (!isActive() || generation != loadGeneration) return;
+                    stack.element().animations.resume(ticks);
                     suspended = false;
                     notifyHook(ViewLifecycle.Event.RESUME, ViewLifecycle.Reason.INPUT);
                     if (error != null) {
@@ -772,6 +810,7 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
                 }).toCompletableFuture());
             } catch (RuntimeException error) {
                 if (!isActive() || generation != loadGeneration) return;
+                stack.element().animations.resume(ticks);
                 suspended = false;
                 notifyHook(ViewLifecycle.Event.RESUME, ViewLifecycle.Reason.INPUT);
                 receive.accept(new InputProvider.Result.Failure<>(error));
@@ -795,10 +834,32 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
         }
 
         @Override
+        public Optional<AnimationPlayback.Sample<?>> animation(String id) {
+            long tick = frameTicks();
+            var frame = stack.element();
+            enterEvaluation();
+            try {
+                return frame.animations.sample(id, entity, inputContext(frame, tick), ticks);
+            } finally {
+                evaluating = false;
+            }
+        }
+
+        @Override
+        public void animation(String id, AnimationPlayback.Operation operation, long target) {
+            active();
+            if (evaluating) throw new IllegalStateException("Playback control during render");
+            if (stack.element().animations.control(id, operation, ticks, target)) {
+                dirty = true;
+                animationChanges++;
+            }
+        }
+
+        @Override
         public long frameTicks() {
             active();
             var frame = stack.element();
-            return frame.elapsed + ticks - frame.resumed;
+            return frame.animations.frameTicks(ticks);
         }
 
         @Override
@@ -830,7 +891,7 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
             var next = frame(id, arguments);
             present(next);
             retireLoad();
-            stack.element().elapsed += ticks - stack.element().resumed;
+            stack.element().animations.suspend(ticks);
             stack.push(next);
             notifyHook(ViewLifecycle.Event.SUSPEND, ViewLifecycle.Reason.PUSH);
             notifyHook(ViewLifecycle.Event.OPEN, ViewLifecycle.Reason.PUSH);
@@ -855,8 +916,8 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
             frames.next();
             if (frames.hasNext()) {
                 var parent = frames.next();
-                parent.resumed = ticks;
                 present(parent);
+                parent.animations.resume(ticks);
                 retireLoad();
                 stack.pop();
                 notifyHook(ViewLifecycle.Event.CLOSE, ViewLifecycle.Reason.BACK);
@@ -868,10 +929,22 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
         public void refresh() {
             active();
             var frame = stack.element();
+            var owned = presentation instanceof Renderer.OwnedHandle handle ? handle : null;
+            if (owned != null) {
+                if (!owned.owns()) return;
+                if (owned.busy()) {
+                    dirty = true;
+                    return;
+                }
+            }
+            dirty = false;
             var snapshot = evaluate(frame);
             if (presentation.editing()) return;
-            if (shownRenderer == renderer(frame, player(), logical) && shownRevision == revision && (ticks - sentAt < frame.template.refreshPolicy().intervalTicks()
-                || logical.equals(shown) && sameDisplayContext(snapshot, displayed))) {
+            if (frame.renderer instanceof PaperDialogRenderers.Canvas && shownRevision == revision && !shown.inputs().isEmpty()) return;
+            boolean changedHeader = owned != null && (!pack(entity).equals(shownPack) || !logical.title().equals(shown.title()));
+            if (!changedHeader && shownRenderer == renderer(frame, player(), logical) && shownRevision == revision
+                && (ticks - sentAt < frame.template.refreshPolicy().intervalTicks()
+                    || logical.equals(shown) && sameDisplayContext(snapshot, displayed))) {
                 return;
             }
             send(frame, snapshot);
@@ -901,22 +974,55 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
             interval = false;
             dirty = false;
             stack.clear();
+            sessionTracks.clear();
             shown = null;
             displayed = null;
             logical = null;
             notifyHook(ViewLifecycle.Event.CLOSE, reason);
         }
 
-        private Context evaluate(Frame frame) {
-            var player = entity;
+        private Context inputContext(Frame frame, long tick) {
             var builder = state.snapshot().toBuilder();
             frame.locals.snapshot().values().forEach(builder::put);
-            builder.put("animation.elapsed", frame.elapsed + (ticks - frame.resumed));
-            var snapshot = computed.evaluate(renderContext.apply(player, builder.build()));
-            logical = frame.template.render(player, snapshot);
-            renders++;
-            lastEvaluation = ticks;
-            return snapshot;
+            var host = renderContext.apply(entity, builder.put("animation.elapsed", tick).build());
+            for (var key : host.values().keySet()) {
+                if (key.startsWith("animation.") && !key.equals("animation.elapsed") || computed.animationDependentKeys().contains(key)) {
+                    throw new IllegalArgumentException("Reserved render context key: " + key);
+                }
+            }
+            return computed.beforeAnimations(host);
+        }
+
+        private void enterEvaluation() {
+            if (evaluating) throw new IllegalStateException("Recursive animation or render dependency");
+            evaluating = true;
+        }
+
+        private Context evaluate(Frame frame) {
+            enterEvaluation();
+            try {
+                var snapshot = sampleContext(frame);
+                logical = frame.template.renderSampled(entity, snapshot);
+                renders++;
+                lastEvaluation = ticks;
+                return snapshot;
+            } finally {
+                evaluating = false;
+            }
+        }
+
+        private Context sampleContext(Frame frame) {
+            long tick = frame.animations.frameTicks(ticks);
+            return computed.afterAnimations(frame.animations.evaluate(entity, inputContext(frame, tick), ticks));
+        }
+
+        private boolean enabled(Frame frame, Predicate<Context> guard) {
+            enterEvaluation();
+            try {
+                return guard.test(sampleContext(frame));
+            } finally {
+                evaluating = false;
+            }
         }
 
         private void present(Frame frame) {
@@ -932,11 +1038,21 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
             var request = new Renderer.Request<>(player, id, next, snapshot, content, frame.draft, pack(player),
                 (actor, index, fields, guard) -> dispatch(frame, next, index, actor, fields, guard, renderer));
             presenting = true;
-            disposePresentation();
+            boolean replacing = false;
             try {
-                presentation = Objects.requireNonNull(renderer.present(request), "Missing renderer handle");
+                boolean updated = false;
+                if (stack.peek() == frame && renderer == shownRenderer && presentation instanceof Renderer.OwnedHandle owned) {
+                    if (!owned.owns() || owned.busy()) return;
+                    updated = renderer.update(owned, request);
+                    if (!owned.owns()) return;
+                }
+                if (!updated) {
+                    replacing = true;
+                    disposePresentation();
+                    presentation = Objects.requireNonNull(renderer.present(request), "Missing renderer handle");
+                }
             } catch (RuntimeException failure) {
-                end(ViewLifecycle.Reason.EXPLICIT);
+                if (replacing) end(ViewLifecycle.Reason.EXPLICIT);
                 throw failure;
             } finally {
                 presenting = false;
@@ -944,6 +1060,7 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
             revision = next;
             shownRevision = next;
             shownRenderer = renderer;
+            shownPack = request.pack();
             sentAt = ticks;
             sends++;
             interval = frame.template.refreshPolicy().mode() == RefreshPolicy.Mode.INTERVAL;
@@ -972,17 +1089,24 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
             }
         }
 
-
         private void dispatch(@NotNull Frame frame, long next, int index, Player sender, Map<String, ?> fields, Predicate<Context> guard,
                               Renderer<Player, ItemStack> renderer) {
             if (sender == null || !scheduler.owns(sender) || presenting || !sender.getUniqueId().equals(owner) || !isActive() || suspended || revision != next
                 || stack.peek() != frame || index < 0 || index >= shown.buttons().size()) {
                 return;
             }
+            if (presentation instanceof Renderer.OwnedHandle owned) {
+                if (!owned.owns()) return;
+                if (!pack(sender).equals(shownPack)) {
+                    refresh();
+                    return;
+                }
+            }
             if (renderer != null && !renderer.available(sender, shown)) return;
-            if (guard != null && !guard.test(evaluate(frame))) return;
-            revision++;
+            if (guard != null && !enabled(frame, guard)) return;
             var button = shown.buttons().get(index);
+            boolean playbackControl = !button.readsInputs() && button.action() instanceof AnimationAction<?>;
+            if (!playbackControl) revision++;
             var submission = new HashMap<String, Object>();
             if (button.readsInputs()) {
                 for (var input : shown.inputs()) {
@@ -996,16 +1120,30 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
                 }
             }
             frame.draft.putAll(submission);
+            long beforeAnimation = animationChanges;
             try {
                 button.action().execute(new ActionContext<>(sender, this, displayed, new InputValues(submission),
                     new YamlMapping()));
+                if (playbackControl) {
+                    // Paper dismisses a dialog before the accepted click reaches its action.
+                    if (beforeAnimation != animationChanges || renderer == PaperDialogRenderers.NATIVE
+                        || renderer instanceof PaperDialogRenderers.Canvas) {
+                        revision++;
+                        refresh();
+                    }
+                    return;
+                }
             } catch (RuntimeException failure) {
                 lastError = failure.getClass().getName();
                 plugin.getLogger().warning("Dialog action failed in session " + id);
                 sender.sendPlainMessage("Dialog action failed.");
                 close();
+                return;
             }
-            if (isActive() && revision == next + 1 && frame.template.refreshPolicy().mode() == RefreshPolicy.Mode.ON_ACTION) {
+            if (isActive() && !suspended && revision == next + 1
+                && (beforeAnimation != animationChanges
+                    || presentation instanceof Renderer.OwnedHandle owned && owned.refreshAfterAction()
+                || frame.template.refreshPolicy().mode() == RefreshPolicy.Mode.ON_ACTION)) {
                 refresh();
             }
         }
