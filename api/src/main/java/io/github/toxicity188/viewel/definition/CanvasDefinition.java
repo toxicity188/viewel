@@ -27,8 +27,23 @@ public record CanvasDefinition(
     @YamlNullable Map<String, ViewDefinition.Provider> captions,
     @SerializedName("show-title") @YamlNullable @Nullable Boolean showTitle
 ) {
-    /** Creates a scene with its native title visible. */
-    public CanvasDefinition(Integer width, Integer height, Integer columns, List<Node> elements, Map<String, ViewDefinition.Provider> captions) {
+    /**
+     * Creates a source scene with the native title visible.
+     *
+     * @param width width in logical pixels
+     * @param height height in logical pixels
+     * @param columns action column count, or null for one
+     * @param elements ordered source nodes, or null for an empty scene
+     * @param captions caption providers keyed by ID, or null for none
+     * @since 1.0.0
+     */
+    public CanvasDefinition(
+        Integer width,
+        Integer height,
+        Integer columns,
+        List<Node> elements,
+        Map<String, ViewDefinition.Provider> captions
+    ) {
         this(width, height, columns, elements, captions, null);
     }
 
@@ -40,6 +55,7 @@ public record CanvasDefinition(
      * @param columns  action column count, or null for one
      * @param captions caption provider references keyed by ID, or null for none
      * @param elements ordered source nodes, or null for an empty scene
+     * @param showTitle whether to show the native header text, or null for true
      * @since 1.0.0
      */
     public CanvasDefinition {

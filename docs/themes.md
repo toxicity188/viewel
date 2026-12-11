@@ -1,5 +1,7 @@
-# RPG journal theme
+# Canvas themes
 
-The bundled scene theme is `rpg`. Its panels, button skins, slots, icons and progress segments come from [the journal catalog](../test-plugin/src/main/resources/journal/assets.yml). A nine-slice tile supplies the dark panel and brass border. Font glyphs draw the reusable skins; localized labels, attributes, equipment, progress and actions come from the live view.
+A theme maps semantic sprites, signed spaces, and item icons to assets in the applied pack. The reference plugin registers the `rpg` theme. Its [asset manifest](../test-plugin/src/main/resources/journal/assets.yml) includes the panel, button skins, slot frames, icons, and progress segments.
 
-Define a host `PaperCanvas` with a revision, player readiness check, sprite resolver, signed-space resolver, item icon resolver and icon advance function. Supply actual advances from the compiled font. Pass the style to the Paper builder. A custom skin must provide the glyph names and metrics the renderer consumes. Unknown theme IDs fail compilation. The implementation currently provides one layout/skin vocabulary.
+Build a `PaperCanvas` with your revision, player readiness check, and glyph resolvers. Supply advances from the compiled font. Pass the style to `PaperViewel.Builder.canvas`. A custom theme supplies assets for the same widget vocabulary. Unknown theme IDs fail compilation.
+
+See [JournalPack](../test-plugin/src/main/java/io/github/toxicity188/viewel/demo/JournalPack.java) for a complete example of building a style and offering its pack.

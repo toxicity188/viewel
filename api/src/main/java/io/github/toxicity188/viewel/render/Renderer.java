@@ -29,7 +29,7 @@ public interface Renderer<P, I> {
     }
 
     /**
-     * Sends one presentation and prepares its callbacks. Submit only after this method returns.
+     * Sends one presentation and prepares its callbacks. Submit on the owner thread after this method returns.
      *
      * @param request owner-bound presentation request
      * @return handle for resources owned by this presentation
@@ -123,7 +123,7 @@ public interface Renderer<P, I> {
     }
 
     /**
-     * Snapshot valid for one presentation revision.
+     * Snapshot for one presentation revision. The session controller rejects submissions after the revision is retired.
      *
      * @param player    owner of this presentation
      * @param sessionId logical session ID

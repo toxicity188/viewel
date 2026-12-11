@@ -2,8 +2,12 @@
  * Paper engine bootstrap, native dialogs, Canvas forms, read-only chest presentation,
  * Anvil text input and resource-pack integration.
  *
- * <p>Session operations and owned inventory updates run on the player's entity owner thread.
- * Canvas uses the confirmed pack revision for measured images and item icons.</p>
+ * <p>Create and close a {@link PaperViewel} engine with the host plugin's lifecycle.
+ * Open and operate sessions on the Paper primary thread or the Folia player's owning region.
+ * Native Dialogs and Canvas require full presentations. Owned chest menus can update slots in place.</p>
+ *
+ * <p>A {@link PaperCanvas} mapping describes glyphs and metrics for the resource-pack revision
+ * that the host confirms the player has applied.</p>
  *
  * @since 1.0.0
  */

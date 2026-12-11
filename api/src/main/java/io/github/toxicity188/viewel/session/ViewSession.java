@@ -122,7 +122,8 @@ public interface ViewSession<P> extends AutoCloseable {
     Map<String, Object> inputs();
 
     /**
-     * Observes a caller-owned operation. Navigation or a newer request discards its result.
+     * Observes a caller-owned operation. Delivers loading during this call and a current result
+     * on the owner thread. Navigation or a newer load discards stale results.
      *
      * @param operation caller-owned asynchronous operation
      * @param receive   owner-thread handler for loading, success and failure

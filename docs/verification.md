@@ -1,5 +1,21 @@
 # Verification levels
 
+## 1.0.0 documentation verification
+
+The release documentation was checked against master at `3631f68` with Temurin 25.0.4.1 and Gradle 9.9.4. The existing client results below describe earlier recorded runs.
+
+| Check | Result |
+| --- | --- |
+| `./gradlew clean test check build javadoc` | Passed. The API, Paper, resource-pack, and demo modules ran 46 tests with no failures. Javadoc generated for all four modules. |
+| Local verification publication | Published `viewel-api`, `viewel-resource-pack`, and `viewel-paper` version 1.0.0 to `build/verification-repo`. Binary, source, and Javadoc archives contain the license and third-party notice. Library archives contain no plugin descriptor. The demo archive contains its descriptor and bundled views. |
+| Independent consumers | `./gradlew -p verification/consumer run` passed with Gradle module metadata and again with `-PpomOnly --rerun-tasks`. |
+| Installation examples | The starter plugin compiled in separate Gradle and Maven 3.9.6 projects using the README dependency declarations and local artifacts. |
+| Guide examples | Extracted Java examples compiled. Seven YAML bundles bound through gaml and loaded through the Paper engine with platform boundaries mocked. The plugin descriptor, bitmap manifest, font metrics, raster, pack merge, and focus overlay metadata were checked separately. |
+
+No new Minecraft client run was performed for this documentation change. See [client testing](client-testing.md) and the [Anvil verification record](history/anvil-verification.md) for recorded runtime evidence.
+
+## Runtime acceptance checks
+
 The automated tests exercise state ownership and YAML compilation. Compiling the Paper module verifies linkage at compile time. The following checks require a Paper server and a real client.
 
 | Interaction | Expected observation |

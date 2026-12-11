@@ -26,7 +26,17 @@ public record CanvasLayout(
     List<Element> elements,
     boolean showTitle
 ) {
-    /** Creates a scene with its native title visible. */
+    /**
+     * Creates a resolved scene with the native title visible.
+     *
+     * @param width scene width in logical GUI pixels
+     * @param height scene height in logical GUI pixels
+     * @param columns action column count for a scene without explicit elements
+     * @param theme renderer-owned theme identifier
+     * @param elements ordered scene elements, snapshotted on construction
+     * @throws IllegalArgumentException if the layout violates Canvas bounds or projection constraints
+     * @since 1.0.0
+     */
     public CanvasLayout(int width, int height, int columns, String theme, List<Element> elements) {
         this(width, height, columns, theme, elements, true);
     }

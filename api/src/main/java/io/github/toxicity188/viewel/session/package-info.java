@@ -1,6 +1,8 @@
 /**
  * Owner-thread session navigation, lifecycle and logical refresh.
- * A {@link ViewSession} shares state across frames and gives each frame its own local state.
+ *
+ * <p>A {@link ViewSession} shares state across frames and gives each frame its own local state.
+ * Logical activity and refresh are independent of client screen ownership and visibility.</p>
  *
  * @since 1.0.0
  */

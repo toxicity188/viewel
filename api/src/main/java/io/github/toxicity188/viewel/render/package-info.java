@@ -1,6 +1,9 @@
 /**
  * Presentation settings and the owner-thread renderer extension contracts.
- * A {@link Renderer} presents the engine's rendered content and submits input through the current request's guarded callback.
+ *
+ * <p>A {@link Renderer.Request} carries the rendered content, accepted drafts, pack capability,
+ * and a guarded submission callback for one revision. A {@link Renderer.OwnedHandle} enables
+ * in-place updates while the renderer can verify ownership of the platform screen.</p>
  *
  * @since 1.0.0
  */

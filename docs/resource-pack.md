@@ -1,121 +1,100 @@
-# Resource-pack compilation
+# Resource pack generation
 
-`viewel-resource-pack` is a Java 21 library with no Paper dependency. Compile at plugin startup or reload. `AssetCatalog.register(builder)` installs the gaml adapters. Load a manifest, read its PNG regions and call `BitmapFont.compile`. Use `BitmapFont.plates` for independently sized cells. `NineSlice.tile` preserves corners and repeats the interior.
+Add `io.github.toxicity188.viewel:viewel-resource-pack:1.0.0` to a Java 21 or newer pack tool. This module generates assets without Paper. Compile once at startup or reload. In a server plugin, keep file and image processing outside the render path.
 
-```java
-var font = BitmapFont.compile("rpg", catalog.load(assetDirectory), 7);
-byte[] archive = font.pack().zip(ResourcePack.Target.MC_26_4);
-String revision = ResourcePack.sha1(archive);
+## Build a bitmap font
+
+Keep `assets.yml` and its source PNGs together in a trusted directory. Give each sprite a stable private-use code point. This manifest uses `button.png` from the reference plugin's [journal assets](../test-plugin/src/main/resources/journal/).
+
+```yaml
+button: {png: button.png, codepoint: 57601}
 ```
 
-The standalone ZIP has sorted entries, fixed timestamps and target-specific metadata. The default description is `Viewel`. Use `zip(target, description)` to customize it. Changing it changes the hash. Use `ResourcePack.Target.find(version)` for an exact release lookup. An unknown release returns an empty Optional. Asset-only exports omit pack.mcmeta. A generated target is not evidence of client compatibility. The example host builds in memory, writes a temporary ZIP and atomically replaces the content-addressed file. Its HTTP server binds to loopback. Normal Gradle builds never start it.
+This method loads the manifest and generates a standalone pack. Import `GamlBuilder`, `AssetCatalog`, `BitmapFont`, `ResourcePack`, `Files`, `Path`, `Objects`, and `IOException`.
 
-The host owns delivery. Offer the SHA-1 and a revision-specific UUID using Paper's resource-pack API. Admit Canvas only on `SUCCESSFULLY_LOADED` for that UUID; clear readiness on any other status or disconnect. A new session pins its registry and style. Old sessions lose Canvas eligibility when the old host closes. The demo command `/vieweltest pack-reload` builds a candidate before replacing the registry. Open the UI explicitly after accepting the pack.
+```java
+static String writePack(Path assets, Path destination) throws IOException {
+    var gaml = AssetCatalog.register(new GamlBuilder()).create();
+    try (var reader = Files.newBufferedReader(assets.resolve("assets.yml"))) {
+        var catalog = Objects.requireNonNull(gaml.fromYaml(reader, AssetCatalog.class));
+        var font = BitmapFont.compile("example", catalog.load(assets), 7);
+        byte[] archive = font.pack().zip(ResourcePack.Target.MC_26_4, "Example journal");
+        Files.write(destination, archive);
+        return ResourcePack.sha1(archive);
+    }
+}
+```
 
-See [asset limits](assets.md), [external pack integration](pack-integration.md) and [client verification](client-testing.md).
+The final argument to `BitmapFont.compile` is ascent. Source cells, displayed height, and horizontal advance are separate measurements. See [bitmap assets](assets.md) for atlas regions, limits, and sizing.
 
-### Single-release targets
+Export uses sorted paths, fixed timestamps, and target-specific metadata. Serve the resulting archive and track its final SHA-1 and revision-specific pack identity. Mark a player ready only after a matching successful load. Clear or replace readiness when that pack is no longer applied or the player disconnects. Existing sessions pin their registry and style snapshot. A mismatched pack makes Canvas fall back to Native on the next presentation. Follow [JournalPack](../test-plugin/src/main/java/io/github/toxicity188/viewel/demo/JournalPack.java) for the complete compilation, hosting, and style setup.
 
-| Minecraft release | Resource format | Standalone pack metadata |
+Use [asset exports](pack-integration.md) to merge the generated files into a pack you already own.
+
+## Single-release targets
+
+| Minecraft release | Resource format | Standalone metadata |
 | --- | --- | --- |
 | 1.21.6 | 63 | `pack_format: 63` |
 | 1.21.7, 1.21.8 | 64 | `pack_format: 64` |
-| 1.21.9, 1.21.10 | 69.0 | exact minimum and maximum |
-| 1.21.11 | 75.0 | exact minimum and maximum |
-| 26.1, 26.1.1, 26.1.2 | 84.0 | exact minimum and maximum |
-| 26.2 | 88.0 | exact minimum and maximum |
-| 26.3 | 97.1 | exact minimum and maximum |
-| 26.4 | 104.0 | exact minimum and maximum |
+| 1.21.9, 1.21.10 | 69.0 | Exact minimum and maximum |
+| 1.21.11 | 75.0 | Exact minimum and maximum |
+| 26.1, 26.1.1, 26.1.2 | 84.0 | Exact minimum and maximum |
+| 26.2 | 88.0 | Exact minimum and maximum |
+| 26.3 | 97.1 | Exact minimum and maximum |
+| 26.4 | 104.0 | Exact minimum and maximum |
 
-Each release has its own enum value. Modern metadata writes both `min_format` and `max_format` as integer pairs, including a zero minor version. The table was checked against the `version.json` in each official client JAR. Selecting a target changes metadata only. Consumers must supply textures, fonts and components compatible with their clients. Minecraft 1.21.6 introduced dialogs. Paper's public dialog API starts in 1.21.7. The reference plugin declares API version 26.3.
+`ResourcePack.Target.find(version)` accepts an exact release string and returns an empty Optional for unknown releases. Modern metadata sets both `min_format` and `max_format` to the same integer pair. The table describes pack output. See [server compatibility](compatibility.md) for runtime and client evidence.
 
-To reproduce the mapping, select the exact release in [Mojang's version manifest](https://piston-meta.mojang.com/mc/game/version_manifest_v2.json), follow its client download, and read the root `version.json`. The legacy resource field is `pack_version.resource`. Newer JARs report `resource_major` and `resource_minor` there.
+## Measure text
 
-## Dynamic rasters
-
-Compile a named font when building the host pack. Contribute its entries once alongside
-the static sprite catalogs. Widths share the same font. Select the maximum required
-row count for each pixel scale. Each font contains one atlas, one bitmap provider,
-one signed-space provider and one private-use glyph per row. Fonts in the same
-namespace with equal row capacity reference the same atlas across pixel scales.
-Combine their pack maps with `merged(existing, ResourcePack.Collision.IDENTICAL)`
-to keep one copy and reject conflicting content.
+`FontMetrics.vanilla26_4()` uses the Minecraft 26.4 default font with uniform and Japanese variants disabled. Add bitmap metrics with `withBitmap`. For an existing pack, load the font JSON and its assets with `FontReader` before presenting the view. Compile reference fonts before fonts that use them and supply the providers for the client's actual font options. Earlier providers take precedence.
 
 ```java
-var font = RasterFont.compile(Key.key("example", "map"), 32, 2, 0xe100);
-font.catalog().pack().writeTo(sink);
-var terrain = Raster.rgb(32, 16, terrainRgb);
-var frame = terrain.overlay(Raster.image(markerImage), playerX, playerY);
-var icon = font.render(frame);
-Component contents = icon.component();
+static float labelWidth(Path packRoot, Reader json) throws IOException {
+    var key = Key.key("example", "labels");
+    var metrics = FontReader.compile(FontMetrics.vanilla26_4(), key, json,
+        path -> Files.newInputStream(packRoot.resolve(path)));
+    return metrics.advance(Component.text("한日中").font(key));
+}
 ```
 
-The top-left cell is (0, 0). Both axes accept 1–64 cells, scale accepts 1–15 logical
-pixels, and the supplied row range must fit U+E100–U+F8FF. Arrays and images are
-snapshotted. Overlay uses source-over blending and requires the foreground to fit.
-Zero alpha leaves a gap. Other alpha values paint opaque RGB. Composite onto a
-known background to preserve partial coverage. Each same-color horizontal run
-shares one styled text component. Rendering visits at most 4096 cells and emits at
-most one child per visible run plus one final cursor correction. The final advance
-equals the full logical width, including empty columns. Configure the host layout
-to reserve the reported height, since font ink can extend below a dialog text line.
+Use a trusted pack root, the reader for `assets/example/font/labels.json`, and imports from `java.io`, `java.nio.file`, Adventure, and Viewel's `pack` package. Supply the same metric snapshot through `PaperCanvas.SpriteCatalog.fontMetrics()`. Metrics report horizontal cursor advance. Italic ink can overhang it, unknown glyphs use missing-glyph advance, and native TTF uses a Java2D estimate. Resolve translatable text and provide explicit measurements for objects before aligning them.
 
-In the test plugin, open `/vieweltest raster` and click **Move player**. The four
-tiles share compiled fonts. Each click moves the marker and changes the land color.
+## Draw dynamic rasters
 
-`MeasuredComponent` is the Paper-independent contract for styled content with
-a logical rectangle and final advance. Both `RasterFont.Rendered` and the Paper
-item icon implement it. Raster runs set their own font and pixel colors, disable
-text decorations and suppress inherited shadows to keep transparent cells and
-cursor positions intact. Parent interaction events may still apply.
+Build the row font once and add its pack entries to the host pack. Render changing cell data as a component using the same applied font. The example prepares a map font and overlays a marker at cell (1, 0).
+
+```java
+var mapFont = RasterFont.compile(Key.key("example", "map"), 8, 2, 0xe100);
+var terrain = Raster.rgb(2, 2, new int[] {0x336633, 0x336633, 0x225588, 0x225588});
+var marker = Raster.argb(1, 1, new int[] {0xffffcc00});
+var icon = mapFont.render(terrain.overlay(marker, 1, 0));
+var layer = mapFont.catalog().pack();
+```
+
+`Raster` snapshots its source pixels. Both axes support 1–64 cells. `RasterFont` supports scales of 1–15 GUI pixels per cell, and its row glyphs must fit U+E100–U+F8FF. An overlay must fit its background. Transparent cells leave gaps. To preserve partial coverage, composite pixels onto a known background before drawing.
+
+The `MeasuredComponent` result carries a component, its logical dimensions, and final cursor advance. A Canvas host can return it from `SpriteCatalog.measured` or `PaperCanvas.SizedIcons`. Reserve room for its full height. Fonts with the same namespace and row capacity can share atlas bytes. Use `Collision.IDENTICAL` to keep exact duplicates while rejecting conflicting content.
+
+Try `/vieweltest raster`. Move the marker to update the view without generating another pack. [Actual raster captures](raster-verification/README.md)
+
 ## Optional focus border shader
 
-For Minecraft 1.21.6 through 26.4, a consumer can opt into a GUI shader overlay when building a pack.
+By default, the client draws its focus indicator. To opt in to the overlay, compile and export for the same exact target:
 
 ```java
 var target = ResourcePack.Target.MC_26_4;
-var themed = pack.withHiddenFocusBorder(target);
+var themed = layer.withHiddenFocusBorder(target);
 byte[] archive = themed.zip(target);
 ```
 
-Select the same target for compilation and ZIP export. Each ZIP includes one overlay,
-named `viewel_focus_<major>`. The source interfaces were compared against the
-versioned [MCAssets GUI shaders](https://mcasset.cloud/26.4/assets/minecraft/shaders/core/gui.fsh).
-
-| Client | Format | GUI shader interface |
-| --- | --- | --- |
-| 1.21.6 | 63 | GLSL 150, inline transforms with LineWidth |
-| 1.21.7–1.21.8 | 64 | Same source as 1.21.6 |
-| 1.21.9–1.21.10 | 69 | GLSL 330, same transforms |
-| 1.21.11–26.2 | 75, 84, 88 | GLSL 330, no LineWidth |
-| 26.3 | 97.1 | Separate shader objects, TextureMat second |
-| 26.4 | 104.0 | Separate shader objects, dynamictransforms include |
-
-For legacy overlay metadata use e.g. `{"directory":"viewel_focus_63","formats":63}`.
-For modern metadata set min and max to the exact target pair. The comparison
-covers shader sources; historical versions have not been client-tested here.
-For example, the 26.4 archive declares `viewel_focus_104` for exactly `[104,0]`. Its only
-override is `assets/minecraft/shaders/core/gui.fsh` inside that directory. With
-`toMap()`, `entries()`, `directory()` or `writeTo(sink)`, the host owns the metadata.
-Append the following entry to the host's `overlays.entries` array and preserve existing entries.
+The ZIP declares a format-matched overlay at `viewel_focus_<major>`. For asset-only exports, add its entry to the host's `overlays.entries` and preserve existing entries. For 26.4, use:
 
 ```json
 {"directory":"viewel_focus_104","min_format":[104,0],"max_format":[104,0]}
 ```
 
-Use `themed.merged(existing, ResourcePack.Collision.FAIL)` to check host paths before
-export. An existing base or other overlay GUI vertex/fragment shader can change the
-interface or take precedence. Resolve such conflicts in the host pack or omit the
-feature. A streaming sink cannot inspect another pack installed on the client.
+The overlay replaces Minecraft's global untextured GUI fragment shader. It discards fully opaque white fragments whose modulated color remains fully opaque white. The shader has no screen or widget identity, so it can also remove focus feedback or matching decorations outside Viewel. Review the host's base and overlay shader paths and any separately installed packs. Leave the option off when keyboard focus needs to stay visible or another pack owns that shader.
 
-The 26.4 fragment stage receives interpolated vertex color and a color modulator.
-It has no widget, focus or screen identifier. This variant discards only exactly
-opaque white vertex colors that remain opaque white after modulation, in addition
-to vanilla's zero-alpha discard. This removes focus feedback in other dialog text
-bodies and can hide matching untextured GUI decorations elsewhere. Keyboard users
-may need that focus indicator. Keep the option disabled when visible focus matters.
-The test plugin reads `hide-canvas-focus-border` from its config on pack reload.
-
-The optional-overlay design was informed by Chubbyduck1's MIT-licensed Canvas
-implementation. Viewel implements the 26.4 shader against the installed client
-interface. [Canvas reference implementation](https://github.com/Chubbyduck1/Canvas/tree/2fd2f0eeaf36d4103dea260d0bcf014b0e8c3d59/canvas-pack/src/main/java/me/chubbyduck/canvas/pack)
+The demo reads `hide-canvas-focus-border` on pack reload. Shader interfaces were checked for the listed formats. The [26.4 comparison](client-testing.md#optional-focus-shader-comparison) records observed effects. The optional overlay was informed by the [MIT-licensed Canvas implementation](https://github.com/Chubbyduck1/Canvas/tree/2fd2f0eeaf36d4103dea260d0bcf014b0e8c3d59/canvas-pack/src/main/java/me/chubbyduck/canvas/pack).

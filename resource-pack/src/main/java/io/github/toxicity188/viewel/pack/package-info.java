@@ -1,10 +1,13 @@
 /**
  * Standalone resource-pack compiler, glyph metrics and portable asset output.
- * {@link io.github.toxicity188.viewel.pack.FontMetrics} measures literal component runs
- * with immutable font tables. {@link io.github.toxicity188.viewel.pack.FontReader}
- * resolves trusted pack assets during compilation.
- * Raster and RasterFont convert immutable ARGB snapshots into measured Adventure components.
- * A host contributes the generated font assets once and can reuse them across raster updates.
+ *
+ * <p>{@link ResourcePack} exports assets for a host pack or writes a standalone archive
+ * for a specific pack format. The output target describes metadata and optional shader
+ * assets. Server runtime compatibility depends on the host integration.</p>
+ *
+ * <p>{@link FontReader} compiles trusted font data into a {@link FontMetrics} snapshot.
+ * {@link RasterFont} turns immutable {@link Raster} pixels into measured components
+ * using a row font that the host can reuse across updates.</p>
  *
  * @since 1.0.0
  */

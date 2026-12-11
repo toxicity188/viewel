@@ -1,25 +1,31 @@
-# Viewel reference plugin
+# Try the Viewel reference plugin
 
-Run `./gradlew :test-plugin:runServer` for the primary 26.4 target. The separate 26.3 client fixture uses `-Pmctest26_3`. Use `/vieweltest` with the permission `vieweltest.use`. The profile bundle lives in [profile.yml](src/main/resources/profile.yml).
+The reference plugin is a runnable RPG journal and a set of examples for plugin authors. Start an isolated Paper 26.4 server with JDK 25 and `./gradlew :test-plugin:runServer`. Review and accept Minecraft's EULA for that local server. Join with a matching client and the `vieweltest.use` permission.
 
-Profile shows the player head, account and session display names, live health, maximum health and level. Stats reads real attack damage, armor, attack speed, movement speed and maximum health. Equipment reads all six slots through an item provider. An empty slot displays a labeled pane. The toggle equips a marked diamond sword and chestplate only if both slots are empty; toggling again removes the player's marked pair. These are real inventory changes in the disposable world.
+![The RPG journal in a Korean Minecraft client](../docs/screenshots/profile-ko.jpg)
 
-The editor updates a session-local display name. Save validates up to 16 UTF-16 units; Cancel discards the draft. The animation page combines eight Itemel templates, a text frame index and eased progress. The async page demonstrates delayed success, failure and retry. Use Refresh to present current results. The library coalesces logical invalidations and avoids unsolicited native dialog replacement.
+## Explore the journal
 
-Use `/vieweltest debug` for session identity, frame locals, counters and authoritative attribute comparisons. The permission-gated subcommands `invalidate`, `refresh` and `burst` exercise coalescing and bounded explicit presentation. See the [client testing guide](../docs/client-testing.md) for setup, multiplayer results and remaining coverage.
+| Try | What to observe |
+| --- | --- |
+| `/vieweltest` or `/vt` | Open Profile. Accept the optional pack to see Canvas. Decline to use Native. |
+| **Stats** and **Equipment** | Read live attributes and six equipment slots. The demo toggles marked items in empty slots on the disposable player. |
+| **Edit name** | Validate a native text input, then return to Profile with the saved name. Cancel preserves the previous value. |
+| **Animation**, **Async**, and **List** | Sample item tracks and progress, retry an asynchronous load, and page through a list. |
+| `/vieweltest container` | Open a read-only chest with live item updates. Choose **Edit name** for the Anvil renderer. |
+| `/vieweltest raster` | Move a marker across four map tiles. The new sample uses the same applied pack. |
 
-## Canvas fixture
+Use **Refresh** when you want to show updated logical state in a Dialog. The chest can update its owned slots in place.
 
-Use `/vt` or `/vieweltest` to open Profile. Use `/vieweltest pack`, accept the optional pack and run `/vt` again for the journal. With no pack the native profile remains available. Profile links to Stats, Equipment, Editor, Animation, Async and List. Editor always opens a native input. Use Save or Cancel to return to the parent frame. Stats and Equipment share current attributes and equipment changes. The equipment button installs/removes the marked demo set on the disposable test player.
+## Reuse the examples
 
-Use `/vieweltest debug` to compare logical session identity, frame state, render/send counters and live attributes. `/vieweltest probe` opens two independent glyph callbacks. `/vieweltest pack-reload` compiles a pack candidate, replaces the definition/style pair and offers the candidate pack. To test a different mapping, copy the bundled journal assets to the plugin data folder's `journal/` directory and change explicit codepoints in its `assets.yml`. A failed candidate leaves the previous host running.
+- [profile.yml](src/main/resources/profile.yml) contains the localized bundle, renderer settings, actions, forms, and layouts.
+- [ViewelTest.java](src/main/java/io/github/toxicity188/viewel/demo/ViewelTest.java) registers Lexel and Itemel, custom providers, computed values, equipment invalidation, and asynchronous callbacks.
+- [JournalPack.java](src/main/java/io/github/toxicity188/viewel/demo/JournalPack.java) builds and offers the pack and supplies glyph metrics and raster icons. The demo serves only its content-addressed ZIP on loopback.
+- [ContainerProbe.java](src/main/java/io/github/toxicity188/viewel/demo/ContainerProbe.java) wraps a renderer through the public SPI and tests owned updates. Open it with `/vieweltest container-probe`.
 
-The journal host serves only its content-addressed ZIP on a random loopback port. The game client, server, temporary captures and logs live in ignored development directories. No client mod is required by the plugin.
+See the [user guide](../docs/README.md) to adapt these examples to your own plugin.
 
-## Comparison data
+## Development fixtures
 
-Run `/vieweltest fixture` after accepting the pack for Steve at level 28 with full health and 68% XP. This session overlays sample values. Run `/vieweltest` for live attributes. Equipment still changes the disposable player’s real equipment. Use `/vieweltest sample-frame` in fixture Animation to present the running clock at the third frame of its second cycle. See the [capture matrix](../docs/design-comparison/README.md).
-
-Use `/vieweltest raster` to compare 8×8, 16×16, 32×32 and 24×12 maps.
-The 16×16 grid uses two logical pixels per cell. Click **Move player** to
-update the current frame through its Canvas action. The tile images and the marker label share this state and the same applied pack.
+Use `-Pmctest26_3` for the separate 26.3 fixture. `/vieweltest fixture` opens comparison data, and `/vieweltest sample-frame` captures a predictable point in Showcase playback. `debug`, `probe`, `invalidate`, `refresh`, `burst`, `pack-fail`, and `pack-reload` exercise diagnostics and refresh or pack lifecycle behavior. See the [client test record](../docs/client-testing.md) and [visual comparison captures](../docs/design-comparison/README.md).
