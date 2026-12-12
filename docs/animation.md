@@ -51,4 +51,22 @@ Use `new Timeline<>(values, ticksPerFrame, repetitions)` inside an `AnimationTem
 
 Start resumes a paused animation or restarts an ended one. Restart always returns to tick zero. Stop holds the final value. Seek accepts a nonnegative elapsed tick and clamps finite playback. Set `auto-start: false` to begin paused. A standalone `AnimationTemplate.playback()` also supports explicit tick sampling and control.
 
-The reference plugin's Showcase combines Itemel frames with computed playback labels and a progress strip. A chest can patch owned slots during playback. Native and Canvas Dialogs show server-sampled changes on an explicit presentation. The demo's animated GUI atlas sprites follow the client clock and can animate without a Dialog resend. Their phase is independent of server playback.
+The reference plugin's `/vieweltest playback` fixture combines Itemel frames with computed playback labels and a progress strip. A chest can patch owned slots during playback. Native and Canvas Dialogs show server-sampled changes on an explicit presentation. The demo's animated GUI atlas sprites follow the client clock and can animate without a Dialog resend. Their phase is independent of server playback.
+
+## Equipment enhancement
+
+In the [journal bundle](../test-plugin/src/main/resources/profile.yml), the profile opens the existing `animation` route. The Itemel sword and Lexel captions use session state. The following declarations belong to the same view.
+
+```yaml
+body:
+  - {type: tween, id: forge, from: 0, to: 1, duration: 60, easing: smoothstep, auto-start: false}
+buttons:
+  - label: '[context:forgeAction]'
+    action: {type: callback, id: 'demo:enhance'}
+```
+
+An accepted attempt spends two of eight demo materials and records the server's result in one immutable session value. Normal attempts have equal odds. Success adds one level and two demo attack points. Failure preserves the level. The demo never writes the sword or materials into the player's inventory. Stats shows the committed demo values separately from live attributes.
+
+The owner thread starts the tween after committing. **Check progress** only refreshes the sampled display, even if playback finished since the last presentation. The atlas sparkles run on the client. Back discards the frame's tween and keeps the committed balance. Closing the session discards the demo. To reproduce both results, open `/vieweltest fixture`, choose Enhance, then check progress after 60 server ticks. Repeat once for failure.
+
+See the [English and Korean client captures](client-testing.md#equipment-enhancement-and-alignment).

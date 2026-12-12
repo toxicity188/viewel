@@ -109,7 +109,7 @@ Bind this file with `ViewelGaml.registerDefinitions(new GamlBuilder()).create()`
 
 - [User guide](docs/README.md) for views, providers, state, forms, animation, renderers, and resource packs.
 - [Compatibility and limits](docs/compatibility.md) for observed server and client coverage, pack targets, and presentation constraints.
-- [Reference plugin](test-plugin/README.md) for the RPG journal, equipment chest, Anvil editor, and raster map.
+- [Reference plugin](test-plugin/README.md) for the RPG journal, equipment enhancement, read-only chest, Anvil editor, and raster map.
 - [Development verification](docs/verification.md) for source builds and independent artifact consumers.
 
 ## License

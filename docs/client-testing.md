@@ -251,3 +251,22 @@ with the overlay. The native text body's focused edge changed from 200 of 200 to
 0 of 200. Both packs rendered the inventory slots and chat input. A 280×100 physical
 pixel crop of the ordinary inventory grid matched byte for byte. This comparison
 covers that grid and those screens; other GUI decorations can still lose white pixels.
+
+## Equipment enhancement and alignment
+
+The loopback fixture ran Paper 26.4 build 61, Minecraft 26.4, MCTest Fabric 26.4.0.1 and bridge 0.4.0 at 1280×720, GUI scale 2. These are actual client screenshots of the 352×224 journal.
+
+| State | English | Korean | Server observation |
+| --- | --- | --- | --- |
+| Ready | [EN](screenshots/enhancement/enhance-ready-en.jpg) | [KO](screenshots/enhancement/enhance-ready-ko.jpg) | Level 3 and eight materials |
+| Forging | [EN](screenshots/enhancement/enhance-forging-en.jpg) | [KO](screenshots/enhancement/enhance-forging-ko.jpg) | Two clicks left six materials and one committed upgrade |
+| Success | [EN](screenshots/enhancement/enhance-success-en.jpg) | [KO](screenshots/enhancement/enhance-success-ko.jpg) | Level 4 and 14 demo attack points |
+| Failure | [EN](screenshots/enhancement/enhance-failure-en.jpg) | [KO](screenshots/enhancement/enhance-failure-ko.jpg) | Level 4 and four materials |
+| Stats | [EN](screenshots/enhancement/enhance-stats-en.jpg) | [KO](screenshots/enhancement/enhance-stats-ko.jpg) | Shared demo result shown separately from player attributes |
+| Equipment | [EN](screenshots/enhancement/equipment-slots-en.jpg) | [KO](screenshots/enhancement/equipment-slots-ko.jpg) | Two equipped items and four empty slots |
+
+Run `node verification/mctest/canvas-scenario.mjs --trace` with the local fixture described above. Add `--korean` for the Korean client. The scenario checks server state, sampled progress, a click after the timer finishes, retry, Back during playback and submission after session retirement. The final retry reached level 5 with two materials. Remaining idle did not resend the Canvas. The English run also measured 48 GUI pixels for the mixed default-font line and 53 for the bold caption line, matching both advance tables. The raster probe preserved all four map origins. Container and Anvil checks covered deferred clicks, slot protection, draft input, replacement and disconnect. Transition traces showed a direct dialog replacement without mouse grab. MCTest injects coordinates, so this does not establish physical cursor position on all clients.
+
+The delivered ZIP with the optional focus overlay is 108,009 bytes, SHA-1 `e3f315fcfe74382a8fff4a69fe46bb04323c164e`. Its 242 entries include five fonts with 184 bitmap providers, 493 non-padding bitmap characters (194 journal, 243 caption and 56 raster), 80 signed spacing entries across four fonts and 51 animated GUI tiles. Counts exclude the referenced vanilla font.
+
+For Korean caption changes use Noto Sans KR and the Sharp installation used by `build-rename-skin.mjs`. Run `node verification/mctest/build-caption.mjs`, then run `generate-font-metrics.py` with the 26.4 client JAR, assets directory, asset index, output `journal/caption.metrics` and the source `journal` directory. Include dynamic button text in the caption script. Missing glyphs fall back to the default baseline.

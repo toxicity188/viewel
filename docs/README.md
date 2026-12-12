@@ -10,6 +10,8 @@
 
 The [reference plugin](../test-plugin/README.md) ties these APIs together in a playable RPG journal. Its [YAML bundle](../test-plugin/src/main/resources/profile.yml) defines the screens and its [plugin class](../test-plugin/src/main/java/io/github/toxicity188/viewel/demo/ViewelTest.java) registers the providers and callbacks.
 
+See [Java declaration shortcuts](api-migration.md#java-declaration-shortcuts) for typed keys, fixed items and presentation edits.
+
 ## Development records
 
 [Build and artifact verification](verification.md), [client test results](client-testing.md), [Anvil verification](history/anvil-verification.md), [visual comparisons](design-comparison/README.md), [animation measurements](animation-verification/README.md), [raster measurements](raster-verification/README.md), and [pre-release API migration](history/api-migration.md).
