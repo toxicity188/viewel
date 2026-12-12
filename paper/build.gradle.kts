@@ -25,6 +25,7 @@ dependencies {
     testRuntimeOnly(libs.folialib) { isTransitive = false }
     testRuntimeOnly(libs.anvilgui) { isTransitive = false }
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+    implementation(libs.lexel.gaml)
     api(project(":api"))
     api(project(":resource-pack"))
     compileOnly(if (providers.gradleProperty("mctest26_3").isPresent) libs.clientTestPaper else libs.paper)

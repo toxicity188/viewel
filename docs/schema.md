@@ -4,9 +4,58 @@ A view defines a title, body, inputs, and actions. A Java `ViewBuilder<P, I>` bu
 
 ## Bind and load a bundle
 
-Use `ViewelGaml.registerDefinitions(new GamlBuilder()).create()` as in [Getting started](getting-started.md). The binding recognizes `config-version: 1` and rejects unknown declaration fields. Register providers and callbacks before creating the engine, then call `engine.reload(bundle)`. If a candidate fails to compile, the previous registry stays available. Open sessions keep their original registry, including navigation targets.
+Use `builder.gaml()` as in [Getting started](getting-started.md). The standard binder recognizes `config-version: 1` and rejects unknown declaration fields. Reading a `ViewBundle` or `ViewDefinition` produces source data without running providers. Keep source data for serialization. Formatting and comments can change.
 
-For a single declaration, bind `ViewDefinition` and call `engine.parse(definition)`. To deserialize directly to a compiled template, use `ViewelGaml.registerTemplates` with `engine::parse` and the exact `TypeToken<ViewTemplate<Player, ItemStack>>`. Keep opaque provider configuration in the provider's own schema. YAML serialization preserves declaration data, while formatting and comments can change.
+`builder.create(bundle)` compiles declarations and resolves navigation against the bundle and any Java templates registered with `view`. Duplicate IDs fail. Paper registers listeners only after compilation succeeds and removes its own listeners if registration fails. The original `create()` starts with just the registered templates. Call `engine.close()` at shutdown or if later application initialization fails. The host retains ownership of injected objects.
+
+## Inject providers and templates
+
+Create the declaration binder, Lexel, Itemel and extension objects first. Use the same Lexel instance to create Itemel. `ViewelGaml.builder()` installs strict Viewel, Lexel and Itemel source adapters. If you assemble your own Gaml builder, call each library's `registerDefinitions` before adding custom overrides. An injected Gaml is used as supplied.
+
+```java
+record Greeting(String prefix) {}
+
+var gaml = ViewelGaml.builder().create();
+var bundle = Objects.requireNonNull(gaml.fromYaml(reader, ViewBundle.class));
+var builder = PaperViewel.builder(plugin, gaml, lexel, itemel);
+ViewelBuilder<Player, ItemStack> registrations = builder;
+registrations.textProviders(textProviders)
+    .itemProviders(itemProviders)
+    .actionProviders(actionProviders)
+    .renderers(renderers)
+    .callbacks(callbacks)
+    .textProvider("app:greeting", Greeting.class, greeting ->
+        (player, context) -> Component.text(greeting.prefix() + player.getName()));
+var engine = builder.create(bundle);
+```
+
+Each map uses namespaced IDs and existing instances of `TextProvider`, `ItemProvider`, `ActionProvider`, `RendererProvider` or `ViewAction`. Registration copies entries and retains the objects. The common builder also accepts `views` for compiled Java templates. Keep the Paper builder for `canvas` and Paper-specific return types.
+
+For example, `title: {type: 'app:greeting', prefix: 'Welcome '}` binds a `Greeting` once per compilation. The typed overloads of `textProvider`, `itemProvider`, `actionProvider` and `renderer` take a class or an exact Gaml `TypeToken<T>` for generic options. Renderer options come from `renderer-options`. The other providers receive the payload after dispatch removes `type`. The compiler returns a reusable template, action or renderer. Read player data only during execution. Callbacks receive the current session through their action context.
+
+After creation, inject the engine or a template into application services. A nested configuration can contain inline views, Lexel components and Itemel items.
+
+```java
+record Menu(List<ViewTemplate<Player, ItemStack>> pages, ComponentTemplate<Player> caption) {}
+
+var runtime = engine.templateGaml();
+var menu = Objects.requireNonNull(runtime.fromYaml("""
+    pages:
+      - title: {type: app:greeting, prefix: 'Hi '}
+    caption: Profile
+    """, Menu.class));
+var fixed = menu.pages().getFirst();
+var latest = engine.reference("profile");
+```
+
+Reuse this runtime binder for the engine's lifetime. It derives from the supplied Gaml settings and registers the exact Paper template types. To install only the Viewel adapter, use `ViewelGaml.registerTemplates(gaml.newBuilder(), engine, new TypeToken<ViewTemplate<Player, ItemStack>>() {}).create()`. The original `engine::parse` overload remains available. Inline views use `engine.parse` and must be self-contained. Use a bundle for fragments, custom presets and cross-view validation.
+
+- `engine.open(player, fixed)` keeps the supplied template. Named navigation uses the registry pinned when that session opens.
+- `latest.get()` reads the current immutable registry each time and throws `IllegalArgumentException` if the ID is absent. A previously returned template stays fixed.
+- `engine.open(player, "profile")` resolves the name and pins navigation to the same registry, even during a concurrent reload.
+- `engine.reload(bundle)` replaces the entire registry, including initial Java entries. A failed reload keeps the previous registry. Active sessions retain their original views and navigation targets.
+
+See the [independent consumer](../verification/consumer/src/test/java/InjectionConsumerTest.java) for a runnable example.
 
 ## Display localized text and items
 

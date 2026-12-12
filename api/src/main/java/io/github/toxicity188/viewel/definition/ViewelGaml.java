@@ -5,12 +5,17 @@ import io.github.toxicity188.gaml.GamlBuilder;
 import io.github.toxicity188.gaml.adapter.DeserializationContext;
 import io.github.toxicity188.gaml.adapter.SerializationContext;
 import io.github.toxicity188.gaml.adapter.TypeAdapter;
+import io.github.toxicity188.gaml.adapter.TypeAdapterFactory;
+import io.github.toxicity188.gaml.adapter.YamlDeserializer;
 import io.github.toxicity188.gaml.annotation.YamlNullable;
 import io.github.toxicity188.gaml.reflect.TypeToken;
 import io.github.toxicity188.gaml.tree.YamlElement;
 import io.github.toxicity188.gaml.tree.YamlMapping;
 import io.github.toxicity188.gaml.tree.YamlNull;
 import io.github.toxicity188.gaml.tree.YamlScalar;
+import io.github.toxicity188.itemel.ItemelGaml;
+import io.github.toxicity188.lexel.gaml.LexelGaml;
+import io.github.toxicity188.viewel.Viewel;
 import io.github.toxicity188.viewel.internal.CanvasCompiler;
 import io.github.toxicity188.viewel.layout.CanvasLayout;
 import io.github.toxicity188.viewel.view.ViewTemplate;
@@ -22,6 +27,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 
 import static io.github.toxicity188.viewel.definition.ViewDefinition.*;
@@ -35,8 +41,16 @@ public final class ViewelGaml {
     private ViewelGaml() {
     }
 
-    // Gaml tracks the active object across adapter calls, even when the requested type changes.
-    private static final Gaml VARIANTS = registerDefinitions(new GamlBuilder()).create();
+    /**
+     * Starts a strict declaration binder with Viewel, Lexel and Itemel source adapters.
+     * Add application adapters before creating the shared binder. No engine is required.
+     *
+     * @return a new builder for declaration data
+     * @since 1.0.0
+     */
+    public static GamlBuilder builder() {
+        return registerDefinitions(ItemelGaml.registerDefinitions(LexelGaml.registerDefinitions(new GamlBuilder())));
+    }
 
     /**
      * Registers declaration adapters and enables strict record binding.
@@ -54,9 +68,9 @@ public final class ViewelGaml {
             "set-state", SetState.class, "remove-state", RemoveState.class, "push", Push.class, "replace", Replace.class,
             "callback", Callback.class, "message", Message.class, "sound", Sound.class, "animation", Playback.class);
         return builder.failOnUnknownProperties()
-            .registerTypeAdapter(Body.class, tagged(bodies))
-            .registerTypeAdapter(Input.class, tagged(inputs))
-            .registerDeserializer(Action.class, (node, type, context) -> {
+            .registerTypeAdapterFactory(tagged(Body.class, bodies))
+            .registerTypeAdapterFactory(tagged(Input.class, inputs))
+            .registerTypeAdapterFactory(variant(Action.class, (node, type, context) -> {
                 var fields = node.asMapping();
                 var tag = tag(fields);
                 if (actions.containsKey(tag)) return readTagged(fields, actions.get(tag), context);
@@ -64,24 +78,20 @@ public final class ViewelGaml {
                 if (simple == null) return new Extension(readProvider(node, false));
                 if (fields.size() != 1) throw new IllegalArgumentException("Unexpected fields for " + tag);
                 return simple;
-            })
-            .registerSerializer(Action.class, (value, type, context) -> switch (value) {
-                case null -> new YamlNull();
+            }, (gaml, value) -> switch (value) {
                 case Simple simple -> withTag(new YamlMapping(), wire(simple));
                 case Extension extension -> writeProvider(extension.provider());
-                default -> writeTagged(value, actions);
-            })
-            .registerDeserializer(Button.class, (node, type, context) -> node.asMapping().contains("preset")
-                ? context.deserialize(node, PresetButton.class) : context.deserialize(node, ActionButton.class))
-            .registerSerializer(Button.class, (value, type, context) ->
-                value == null ? new YamlNull() : VARIANTS.toYamlTree(value, value.getClass()))
-            .registerDeserializer(TextValue.class, (node, type, context) -> node instanceof YamlScalar
-                ? new Literal(context.deserialize(node, String.class)) : context.deserialize(node, Reference.class))
-            .registerSerializer(TextValue.class, (value, type, context) -> switch (value) {
-                case null -> new YamlNull();
-                case Literal literal -> new YamlScalar(literal.value());
-                case Reference reference -> VARIANTS.toYamlTree(reference, Reference.class);
-            })
+                default -> writeTagged(gaml, value, actions);
+            }))
+            .registerTypeAdapterFactory(variant(Button.class, (node, type, context) -> node.asMapping().contains("preset")
+                ? context.deserialize(node, PresetButton.class) : context.deserialize(node, ActionButton.class),
+                (gaml, value) -> gaml.toYamlTree(value, value.getClass())))
+            .registerTypeAdapterFactory(variant(TextValue.class, (node, type, context) -> node instanceof YamlScalar
+                ? new Literal(context.deserialize(node, String.class)) : context.deserialize(node, Reference.class),
+                (gaml, value) -> switch (value) {
+                    case Literal literal -> new YamlScalar(literal.value());
+                    case Reference reference -> gaml.toYamlTree(reference, Reference.class);
+                }))
             .registerDeserializer(Provider.class, (node, type, context) -> readProvider(node, true))
             .registerSerializer(Provider.class, (value, type, context) ->
                 value == null ? new YamlNull() : writeProvider(value))
@@ -94,13 +104,13 @@ public final class ViewelGaml {
             .registerDeserializer(Scalar.class, (node, type, context) -> new Scalar(node.asScalar().value()))
             .registerSerializer(Scalar.class, (value, type, context) ->
                 value == null ? new YamlNull() : context.serialize(value.value(), value.value().getClass()))
-            .registerDeserializer(CanvasDefinition.Node.class, (node, type, context) -> node.asMapping().contains("children")
-                ? context.deserialize(node, CanvasDefinition.Group.class) : readWidget(node.asMapping(), context))
-            .registerSerializer(CanvasDefinition.Node.class, (value, type, context) -> switch (value) {
-                case null -> new YamlNull();
-                case CanvasDefinition.Widget widget -> writeWidget(widget);
-                case CanvasDefinition.Group group -> VARIANTS.toYamlTree(group, CanvasDefinition.Group.class);
-            })
+            .registerTypeAdapterFactory(variant(CanvasDefinition.Node.class, (node, type, context) ->
+                node.asMapping().contains("children") ? context.deserialize(node, CanvasDefinition.Group.class)
+                    : readWidget(node.asMapping(), context),
+                (gaml, value) -> switch (value) {
+                    case CanvasDefinition.Widget widget -> writeWidget(gaml, widget);
+                    case CanvasDefinition.Group group -> gaml.toYamlTree(group, CanvasDefinition.Group.class);
+                }))
             .registerSerializer(CanvasLayout.class, (value, type, context) ->
                 value == null ? new YamlNull() : CanvasCodec.encode(value))
             .registerDeserializer(CanvasLayout.class, (node, type, context) -> {
@@ -131,20 +141,59 @@ public final class ViewelGaml {
             compiler.apply(context.deserialize(node, ViewDefinition.class)));
     }
 
-    private static <T> TypeAdapter<T> tagged(Map<String, Class<? extends T>> types) {
-        return new TypeAdapter<>() {
-            @Override
-            public @Nullable T read(@NotNull YamlElement node, @NotNull DeserializationContext context) {
-                var fields = node.asMapping();
-                var tag = tag(fields);
-                var type = types.get(tag);
-                if (type == null) throw new IllegalArgumentException("Unknown type: " + tag);
-                return readTagged(fields, type, context);
-            }
+    /**
+     * Binds inline templates in application records and collections using an existing engine.
+     * Configure declaration adapters first. Each decoded template is fixed across reloads.
+     *
+     * @param builder builder with declaration adapters
+     * @param engine configured engine retained by the deserializer
+     * @param token exact generic template type
+     * @param <P> player type
+     * @param <I> item type
+     * @return the supplied builder
+     * @since 1.0.0
+     */
+    public static <P, I> GamlBuilder registerTemplates(
+        GamlBuilder builder,
+        Viewel<P, I> engine,
+        TypeToken<ViewTemplate<P, I>> token
+    ) {
+        return registerTemplates(builder, engine::parse, token);
+    }
 
+    private static <T> TypeAdapterFactory tagged(Class<T> base, Map<String, Class<? extends T>> types) {
+        return variant(base, (node, token, context) -> {
+            var fields = node.asMapping();
+            var tag = tag(fields);
+            var type = types.get(tag);
+            if (type == null) throw new IllegalArgumentException("Unknown type: " + tag);
+            return readTagged(fields, type, context);
+        }, (gaml, value) -> writeTagged(gaml, value, types));
+    }
+
+    // A separate write on the same binder preserves host adapters without revisiting the active
+    // object through SerializationContext, which Gaml treats as a cycle.
+    private static <T> TypeAdapterFactory variant(
+        Class<T> base,
+        YamlDeserializer<T> reader,
+        BiFunction<Gaml, T, YamlElement> writer
+    ) {
+        return new TypeAdapterFactory() {
             @Override
-            public @NotNull YamlElement write(@Nullable T value, @NotNull SerializationContext context) {
-                return value == null ? new YamlNull() : writeTagged(value, types);
+            @SuppressWarnings("unchecked") // Only the exact base type uses this adapter.
+            public <R> @Nullable TypeAdapter<R> create(@NotNull Gaml gaml, @NotNull TypeToken<R> type) {
+                if (type.getType() != base) return null;
+                return (TypeAdapter<R>) new TypeAdapter<T>() {
+                    @Override
+                    public @Nullable T read(@NotNull YamlElement node, @NotNull DeserializationContext context) {
+                        return reader.deserialize(node, base, context);
+                    }
+
+                    @Override
+                    public @NotNull YamlElement write(@Nullable T value, @NotNull SerializationContext context) {
+                        return value == null ? new YamlNull() : writer.apply(gaml, value);
+                    }
+                };
             }
         };
     }
@@ -155,10 +204,10 @@ public final class ViewelGaml {
         return context.deserialize(payload, type);
     }
 
-    private static <T> YamlElement writeTagged(T value, Map<String, Class<? extends T>> types) {
+    private static <T> YamlElement writeTagged(Gaml gaml, T value, Map<String, Class<? extends T>> types) {
         var tag = types.entrySet().stream().filter(entry -> entry.getValue() == value.getClass())
             .findFirst().orElseThrow().getKey();
-        return withTag(VARIANTS.toYamlTree(value, value.getClass()).asMapping(), tag);
+        return withTag(gaml.toYamlTree(value, value.getClass()).asMapping(), tag);
     }
 
     private static final Set<String> PLACEMENT = Set.of(
@@ -224,12 +273,12 @@ public final class ViewelGaml {
     ) {
     }
 
-    private static YamlMapping writeWidget(CanvasDefinition.Widget widget) {
+    private static YamlMapping writeWidget(Gaml gaml, CanvasDefinition.Widget widget) {
         var placement = new WidgetPlacement(widget.id(), widget.x(), widget.y(), widget.width(), widget.height(),
             widget.margin(), widget.anchor(), widget.visible(), widget.align());
-        var mapping = VARIANTS.toYamlTree(placement, WidgetPlacement.class).asMapping();
+        var mapping = gaml.toYamlTree(placement, WidgetPlacement.class).asMapping();
         var projection = widget.projection();
-        VARIANTS.toYamlTree(projection, projection.getClass()).asMapping().forEach(entry ->
+        gaml.toYamlTree(projection, projection.getClass()).asMapping().forEach(entry ->
             mapping.put(entry.getKey(), entry.getValue().deepCopy()));
         var type = switch (projection) {
             case CanvasDefinition.Action action -> action.type();

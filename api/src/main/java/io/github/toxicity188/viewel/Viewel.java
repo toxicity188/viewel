@@ -1,5 +1,6 @@
 package io.github.toxicity188.viewel;
 
+import io.github.toxicity188.gaml.Gaml;
 import io.github.toxicity188.itemel.Itemel;
 import io.github.toxicity188.lexel.Lexel;
 import io.github.toxicity188.lexel.context.Context;
@@ -10,7 +11,9 @@ import io.github.toxicity188.viewel.view.ViewTemplate;
 import org.jetbrains.annotations.Unmodifiable;
 
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 /**
  * Owner-thread engine with one active logical session per player.
@@ -38,6 +41,24 @@ public interface Viewel<P, I> extends AutoCloseable {
      */
     @Unmodifiable
     Map<String, ViewTemplate<P, I>> registry();
+
+    /**
+     * Creates a lazy lookup. Each call to the supplier reads the current registry and throws
+     * {@link IllegalArgumentException} for a missing ID. A returned template remains fixed.
+     * Use {@link #open(Object, String)} to pin lookup and navigation to one registry.
+     *
+     * @param id view ID to resolve on demand
+     * @return a lookup that follows successful reloads
+     * @since 1.0.0
+     */
+    default Supplier<ViewTemplate<P, I>> reference(String id) {
+        Objects.requireNonNull(id);
+        return () -> {
+            var template = registry().get(id);
+            if (template == null) throw new IllegalArgumentException("Unknown view: " + id);
+            return template;
+        };
+    }
 
     /**
      * Compiles and publishes a complete registry. A failure retains the old registry.
@@ -139,6 +160,14 @@ public interface Viewel<P, I> extends AutoCloseable {
      * @since 1.0.0
      */
     Lexel<P> lexel();
+
+    /**
+     * Returns the declaration binder used for compilation.
+     *
+     * @return the shared binder without engine-bound template adapters
+     * @since 1.0.0
+     */
+    Gaml gaml();
 
     /**
      * Exposes the item engine supplied by the host.

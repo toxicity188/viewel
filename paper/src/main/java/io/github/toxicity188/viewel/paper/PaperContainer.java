@@ -1,6 +1,5 @@
 package io.github.toxicity188.viewel.paper;
 
-import io.github.toxicity188.gaml.GamlBuilder;
 import io.github.toxicity188.gaml.annotation.YamlNullable;
 import io.github.toxicity188.viewel.render.Presentation;
 import io.github.toxicity188.viewel.render.Renderer;
@@ -73,7 +72,7 @@ record PaperContainer(
     }
 
     static PaperContainer compile(PaperViewel engine, PlayerScheduler scheduler, PaperCanvas pack, Presentation.Extension<Player> settings) {
-        var options = new GamlBuilder().create().fromYamlTree(Objects.requireNonNull(settings.payload()), Options.class);
+        var options = engine.gaml().fromYamlTree(Objects.requireNonNull(settings.payload()), Options.class);
         return new PaperContainer(engine, scheduler, pack, Objects.requireNonNull(options));
     }
 

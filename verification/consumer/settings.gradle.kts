@@ -1,6 +1,11 @@
 rootProject.name = "viewel-consumer"
 
 dependencyResolutionManagement {
+    versionCatalogs {
+        create("libs") {
+            from(files("../../gradle/libs.versions.toml"))
+        }
+    }
     repositories {
         maven("../../build/verification-repo") {
             if (providers.gradleProperty("pomOnly").isPresent) {

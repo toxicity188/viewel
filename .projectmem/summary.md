@@ -10,6 +10,8 @@ Viewel compiles reusable text-and-button views and presents them as native Paper
   - Partial attempt: Root IDE lint excludes both independent Gradle projects. UI interaction was stopped. Gradle consumer runs with metadata and POM-only and MCTest Gradle check passed.
 - [OPEN] #0004 Isolated Windows client exited in nvoglv64.dll after successful 26.4 E2E and resource-pack reload checks [verification/mctest] (open)
   - Partial attempt: Relaunched the isolated client. Korean seven-route E2E and real failed-download recovery passed. Underlying native driver crash remains undiagnosed.
+- [DONE] #0028 The demo JournalPack starts its HTTP server before registering its listener. A registration failure leaks the server because the host never receives the pack. [test-plugin/src/main/java/io/github/toxicity188/viewel/demo/JournalPack.java:152] (fixed)
+- [DONE] #0027 Viewel compilation and Paper startup use private Gaml instances and register listeners before the first bundle reload. Investigate shared binding and safe startup. [paper/src/main/java/io/github/toxicity188/viewel/paper/PaperViewel.java] (fixed)
 - [DONE] #0026 Equipment wells are 39 pixels high. Loaded gear sits low and empty_28 scales to 56 pixels wide, forcing an undersized fallback. Inspect book and stat icon offsets too. [test-plugin/src/main/resources/journal/assets.yml] (fixed)
 - [DONE] #0025 Korean MCTest screenshots show mixed baselines for 강화 and 추가 강화. New syllables are missing from the caption font. [test-plugin/src/main/resources/journal/caption.json] (fixed)
 - [DONE] #0024 26.4 framebuffer shows uneven stats row spacing, a top-aligned heart and crowded materials and policy labels in the forge. [test-plugin/src/main/resources/profile.yml] (fixed)
@@ -18,9 +20,7 @@ Viewel compiles reusable text-and-button views and presents them as native Paper
 - [DONE] #0021 IntelliJ flagged qualified Adventure keys and intentional integer division while inspecting the new font metrics code. [resource-pack/src/main/java/io/github/toxicity188/viewel/pack/FontReader.java] (fixed)
 - [DONE] #0020 Font metrics introduced in 39350ac2 lack complete public Javadoc, JetBrains contracts, and consistent source formatting. [resource-pack/src/main/java/io/github/toxicity188/viewel/pack/FontMetrics.java] (fixed)
 - [DONE] #0019 Canvas notice added an OK footer and dismissed the current dialog before navigation. Keeping the dialog exposed a logical-only Close button. [paper/src/main/java/io/github/toxicity188/viewel/paper/PaperDialogRenderers.java] (fixed)
-- [DONE] #0018 Public Java declarations lack version and contract Javadoc, and ViewAction.java is missing its final newline [api/src/main/java/io/github/toxicity188/viewel] (fixed)
-- [DONE] #0017 IntelliJ batch lint reports nullable YAML decode paths, renderer contracts and redundant code across Viewel modules [api, paper, resource-pack, test-plugin, settings.gradle.kts] (fixed)
-- ...and 14 older fixed issues not shown (`pjm search`, or `get_issue(issue_id)` via MCP)
+- ...and 16 older fixed issues not shown (`pjm search`, or `get_issue(issue_id)` via MCP)
 
 ## Decisions
 - Stage 1 compiles typed declarations through the engine registry and routes Native, Canvas, and extension callbacks through the existing owner-thread session. [paper/src/main/java/io/github/toxicity188/viewel/paper/PaperViewel.java]
@@ -28,6 +28,7 @@ Viewel compiles reusable text-and-button views and presents them as native Paper
 - Refactor: refactor: code style [api/src/main/java/io/github/toxicity188/viewel/animation/AnimationPlayback.java]
 - Refactor: refactor: code formatting [api/src/main/java/io/github/toxicity188/viewel/Viewel.java]
 - The demo commits an immutable session-only enhancement result and material balance on an accepted action. The tween controls disclosure on explicit refresh, with no automatic native dialog reopen.
+- Use one host-owned declaration Gaml for compilation. Create a derived runtime binder only after engine creation for exact nested template types. Initial bundles and Java views share the first registry, while reload still replaces the entire registry.
 
 ## Notes
 - gotcha: gaml 1.0.0 requires @YamlNullable on optional record components and rejects serializing the active adapter value under a second type as a cycle. [api/src/main/java/io/github/toxicity188/viewel/ViewelGaml.java]

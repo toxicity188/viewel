@@ -1,7 +1,6 @@
 package io.github.toxicity188.viewel.internal;
 
 import io.github.toxicity188.gaml.Gaml;
-import io.github.toxicity188.gaml.GamlBuilder;
 import io.github.toxicity188.gaml.tree.YamlElement;
 import io.github.toxicity188.gaml.tree.YamlScalar;
 import io.github.toxicity188.itemel.ItemTemplate;
@@ -9,7 +8,6 @@ import io.github.toxicity188.lexel.ComponentTemplate;
 import io.github.toxicity188.lexel.Lexel;
 import io.github.toxicity188.lexel.config.ComponentDefinition;
 import io.github.toxicity188.lexel.context.Context;
-import io.github.toxicity188.lexel.gaml.LexelGaml;
 import io.github.toxicity188.viewel.action.ActionContext;
 import io.github.toxicity188.viewel.action.ActionIntent;
 import io.github.toxicity188.viewel.action.AnimationAction;
@@ -21,6 +19,7 @@ import io.github.toxicity188.viewel.animation.AnimationTrack;
 import io.github.toxicity188.viewel.animation.Timeline;
 import io.github.toxicity188.viewel.definition.ViewBundle;
 import io.github.toxicity188.viewel.definition.ViewDefinition;
+import io.github.toxicity188.viewel.definition.ViewelGaml;
 import io.github.toxicity188.viewel.layout.CanvasLayout;
 import io.github.toxicity188.viewel.render.Presentation;
 import io.github.toxicity188.viewel.render.RendererProvider;
@@ -53,7 +52,7 @@ import static io.github.toxicity188.viewel.definition.ViewDefinition.*;
  */
 @ApiStatus.Internal
 public final class ViewCompiler<P, I> {
-    private static final Gaml TEXT = LexelGaml.registerDefinitions(new GamlBuilder()).create();
+    private final Gaml gaml;
 
     private final Set<String> downstreamKeys;
     private final Map<String, AnimationTemplate.Easing> easings;
@@ -137,12 +136,14 @@ public final class ViewCompiler<P, I> {
         Function<P, Audience> audience,
         Map<String, AnimationTemplate.Easing> curves
     ) {
-        this(lexel, texts, actions, items, copy, renderers, callbacks, audience, curves, Set.of());
+        this(ViewelGaml.builder().create(), lexel, texts, actions, items, copy, renderers, callbacks, audience,
+            curves, Set.of());
     }
 
     /**
      * Creates a compiler with fixed provider and renderer registries.
      *
+     * @param gaml shared declaration binder
      * @param lexel     host text engine
      * @param texts     text providers keyed by ID
      * @param actions   action providers keyed by ID
@@ -156,6 +157,7 @@ public final class ViewCompiler<P, I> {
      * @since 1.0.0
      */
     public ViewCompiler(
+        Gaml gaml,
         Lexel<P> lexel,
         Map<String, Function<YamlElement, ComponentTemplate<P>>> texts,
         Map<String, Function<YamlElement, ViewAction<P>>> actions,
@@ -167,6 +169,7 @@ public final class ViewCompiler<P, I> {
         Map<String, AnimationTemplate.Easing> curves,
         Set<String> downstreamKeys
     ) {
+        this.gaml = Objects.requireNonNull(gaml);
         this.downstreamKeys = Set.copyOf(downstreamKeys);
         var registry = new HashMap<>(Map.of("linear", AnimationTemplate.Easing.LINEAR, "smoothstep", AnimationTemplate.Easing.SMOOTHSTEP));
         curves.forEach((id, easing) -> {
@@ -202,14 +205,31 @@ public final class ViewCompiler<P, I> {
      * @since 1.0.0
      */
     public Map<String, ViewTemplate<P, I>> compile(ViewBundle bundle) {
+        return compile(bundle, Map.of());
+    }
+
+    /**
+     * Resolves navigation against the union of initial templates and declarations.
+     *
+     * @param bundle source bundle
+     * @param initial compiled templates in the initial registry
+     * @return an immutable registry
+     * @throws IllegalArgumentException if an ID is duplicated or a declaration is invalid
+     * @since 1.0.0
+     */
+    public Map<String, ViewTemplate<P, I>> compile(ViewBundle bundle, Map<String, ViewTemplate<P, I>> initial) {
+        var targets = new HashSet<>(initial.keySet());
+        for (var id : bundle.views().keySet()) {
+            if (!targets.add(id)) throw new IllegalArgumentException("Duplicate view: " + id);
+        }
         bundle.fragments().keySet().forEach(id -> expand(List.of(new Include(id)), bundle.fragments()));
         bundle.buttonPresets().keySet().forEach(id -> resolve(new PresetButton(id, null), bundle.buttonPresets(), new HashSet<>()));
-        var result = new LinkedHashMap<String, ViewTemplate<P, I>>();
+        var result = new LinkedHashMap<>(initial);
         bundle.views().forEach((id, definition) -> {
             try {
                 var body = expand(definition.body(), bundle.fragments());
                 var buttons = definition.buttons().stream().map(button -> resolve(button, bundle.buttonPresets(), new HashSet<>())).toList();
-                result.put(id, compile(definition, body, buttons, bundle.views().keySet()));
+                result.put(id, compile(definition, body, buttons, targets));
             } catch (RuntimeException failure) {
                 throw new IllegalArgumentException("Invalid view " + id + ": " + failure.getMessage(), failure);
             }
@@ -629,7 +649,7 @@ public final class ViewCompiler<P, I> {
             return (p, c) -> component;
         }
         if (!type.equals("lexel")) throw new IllegalArgumentException("Unknown text provider: " + type);
-        return lexel.parse(Objects.requireNonNull(TEXT.fromYamlTree(payload, ComponentDefinition.class)));
+        return lexel.parse(Objects.requireNonNull(gaml.fromYamlTree(payload, ComponentDefinition.class)));
     }
 
     private static <E extends Enum<E>> E enumValue(Class<E> type, String value) {

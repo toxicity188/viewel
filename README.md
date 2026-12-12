@@ -103,7 +103,15 @@ views:
       - {preset: close}
 ```
 
-Bind this file with `ViewelGaml.registerDefinitions(new GamlBuilder()).create()` and load the resulting `ViewBundle` with `engine.reload(bundle)` instead of registering the Java profile. See [Getting started](docs/getting-started.md) for imports, plugin lifecycle, a command, and the YAML loader.
+Use the builder's declaration binder to load the initial bundle before Paper registers listeners.
+
+```java
+var builder = PaperViewel.builder(this, lexel, itemel);
+var bundle = builder.gaml().fromYaml(reader, ViewBundle.class);
+engine = builder.create(Objects.requireNonNull(bundle));
+```
+
+If your application already owns a configured binder, use `PaperViewel.builder(this, gaml, lexel, itemel)`. See [Getting started](docs/getting-started.md) for the plugin lifecycle and [provider and template injection](docs/schema.md#inject-providers-and-templates) for application configuration and reloads.
 
 ## Guides
 

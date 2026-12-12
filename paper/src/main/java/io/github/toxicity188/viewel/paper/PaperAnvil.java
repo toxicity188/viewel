@@ -1,6 +1,6 @@
 package io.github.toxicity188.viewel.paper;
 
-import io.github.toxicity188.gaml.GamlBuilder;
+import io.github.toxicity188.gaml.Gaml;
 import io.github.toxicity188.gaml.annotation.YamlNullable;
 import io.github.toxicity188.viewel.action.ActionIntent;
 import io.github.toxicity188.viewel.render.Presentation;
@@ -63,6 +63,7 @@ final class PaperAnvil implements Renderer<Player, ItemStack> {
     }
 
     static PaperAnvil compile(
+        Gaml gaml,
         Plugin plugin,
         PlayerScheduler scheduler,
         @Nullable PaperCanvas pack,
@@ -71,7 +72,7 @@ final class PaperAnvil implements Renderer<Player, ItemStack> {
     ) {
         var payload = settings.payload();
         var options = payload == null ? new Options(null, null)
-            : Objects.requireNonNull(new GamlBuilder().create().fromYamlTree(payload, Options.class));
+            : Objects.requireNonNull(gaml.fromYamlTree(payload, Options.class));
         if ((options.theme() == null) != (options.background() == null)) {
             throw new IllegalArgumentException("Anvil theme and background must be supplied together");
         }

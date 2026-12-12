@@ -18,12 +18,11 @@ Save the bundled [README profile](../README.md#open-your-first-view) as `src/mai
 ```java
 package example.journal;
 
-import io.github.toxicity188.gaml.GamlBuilder;
+import io.github.toxicity188.gaml.Gaml;
 import io.github.toxicity188.itemel.paper.PaperItemel;
 import io.github.toxicity188.lexel.Lexel;
 import io.github.toxicity188.viewel.action.ActionIntent;
 import io.github.toxicity188.viewel.definition.ViewBundle;
-import io.github.toxicity188.viewel.definition.ViewelGaml;
 import io.github.toxicity188.viewel.paper.PaperViewel;
 import io.github.toxicity188.viewel.view.ViewBuilder;
 import net.kyori.adventure.text.Component;
@@ -50,9 +49,7 @@ public final class JournalPlugin extends JavaPlugin {
         var itemel = PaperItemel.builder(lexel).create();
         var builder = PaperViewel.builder(this, lexel, itemel);
         if (USE_YAML) {
-            var bundle = readBundle();
-            engine = builder.create();
-            engine.reload(bundle);
+            engine = builder.create(readBundle(builder.gaml()));
         } else {
             var profile = new ViewBuilder<Player, ItemStack>(lexel.parse("Profile"))
                 .text((player, context) -> Component.text(player.getName()))
@@ -77,8 +74,7 @@ public final class JournalPlugin extends JavaPlugin {
         }
     }
 
-    private ViewBundle readBundle() {
-        var gaml = ViewelGaml.registerDefinitions(new GamlBuilder()).create();
+    private ViewBundle readBundle(Gaml gaml) {
         var resource = Objects.requireNonNull(getResource("profile.yml"), "Missing profile.yml");
         try (var reader = new InputStreamReader(resource, StandardCharsets.UTF_8)) {
             return Objects.requireNonNull(gaml.fromYaml(reader, ViewBundle.class), "Empty profile.yml");

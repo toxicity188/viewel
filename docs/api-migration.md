@@ -2,6 +2,17 @@
 
 The [historical migration notes](history/api-migration.md) describe changes between development versions. For Viewel 1.0.0, start with the [user guide](README.md).
 
+## Engine composition
+
+The original three-argument Paper builder, individual provider methods, `create()` and `reload(bundle)` remain available. For a host that owns its declaration binder, use the [injection example](schema.md#inject-providers-and-templates). The standard binder applies strict unknown-field checks to renderer option records as well.
+
+| Previous usage | Migration |
+| --- | --- |
+| `builder.create()` followed by the first `engine.reload(bundle)` | Use `builder.create(bundle)` to compile before listener registration. This includes Java views from the builder and rejects duplicate IDs. |
+| `engine.registry().get(id)` captured during startup | Keep the captured template for fixed content or inject `engine.reference(id)` for a fresh lookup on each `get()`. |
+| Custom implementation of `Viewel<P, I>` | Implement `gaml()` to expose the declaration binder. |
+| Three-component record pattern for `ViewCompileContext` | Match `(gaml, lexel, itemel, providerId)`. The original three-argument constructor still works. |
+
 ## Java declaration shortcuts
 
 The following additions preserve the original constructors, renderer SPI and version 1 YAML.

@@ -1,6 +1,5 @@
 package io.github.toxicity188.viewel.demo;
 
-import io.github.toxicity188.gaml.GamlBuilder;
 import io.github.toxicity188.itemel.paper.PaperItemel;
 import io.github.toxicity188.lexel.Lexel;
 import io.github.toxicity188.lexel.context.Context;
@@ -10,6 +9,7 @@ import io.github.toxicity188.viewel.animation.AnimationKey;
 import io.github.toxicity188.viewel.animation.AnimationPlayback;
 import io.github.toxicity188.viewel.definition.ViewBundle;
 import io.github.toxicity188.viewel.definition.ViewelGaml;
+import io.github.toxicity188.viewel.pack.AssetCatalog;
 import io.github.toxicity188.viewel.paper.PaperViewel;
 import io.github.toxicity188.viewel.session.ViewSession;
 import io.github.toxicity188.viewel.state.ComputedState;
@@ -64,18 +64,36 @@ public final class ViewelTest extends JavaPlugin implements Listener {
 
     @Override
     public void onEnable() {
-        saveDefaultConfig();
         try {
-            pack = new JournalPack(this);
+            initialize();
+        } catch (RuntimeException failure) {
+            releaseResources();
+            throw failure;
+        }
+    }
+
+    private record AttributeOptions(String key) {}
+
+    private record EquipmentOptions(EquipmentSlot slot) {}
+
+    private void initialize() {
+        saveDefaultConfig();
+        var gaml = AssetCatalog.register(ViewelGaml.builder()).create();
+        try (var reader = new InputStreamReader(Objects.requireNonNull(getResource("profile.yml")), StandardCharsets.UTF_8)) {
+            definitions = Objects.requireNonNull(gaml.fromYaml(reader, ViewBundle.class));
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException("Cannot load profile.yml", e);
+        }
+        try {
+            pack = new JournalPack(this, gaml);
         } catch (java.io.IOException error) {
             throw new IllegalStateException(error);
         }
         var lexel = Lexel.<Player>builder().localeProvider(Player::locale).create();
         var itemel = PaperItemel.builder(lexel).create();
         var emptySlot = itemel.itemBuilder().material("minecraft:gray_stained_glass_pane").name("<gray>Empty slot").lore("<dark_gray>Equipment").build();
-        var builder = PaperViewel.builder(this, lexel, itemel)
-            .canvas(pack.style())
-            .renderContext(ViewelTest::journalContext)
+        var builder = PaperViewel.builder(this, gaml, lexel, itemel).canvas(pack.style());
+        builder.renderContext(ViewelTest::journalContext)
             .computed(ComputedState.of(
                 StateKey.flag("hasPrevious"),
                 c -> Objects.requireNonNullElse(c.get("page", Integer.class), 0) > 0,
@@ -106,8 +124,8 @@ public final class ViewelTest extends JavaPlugin implements Listener {
             .textProvider("demo:vitals", _ -> (p, _) -> Component.text(String.format(Locale.ROOT,
                 local(p, "Health %.1f / %.1f   •   Level %d   •   XP %.0f%%", "체력 %.1f / %.1f   •   레벨 %d   •   경험치 %.0f%%"),
                 p.getHealth(), attribute(p, Attribute.MAX_HEALTH), p.getLevel(), 100.0 * p.getExp())))
-            .textProvider("demo:attribute", node -> {
-                var stat = Stat.valueOf(Objects.requireNonNull(node.asMapping().get("key")).asScalar().asString().toUpperCase(Locale.ROOT));
+            .textProvider("demo:attribute", AttributeOptions.class, options -> {
+                var stat = Stat.valueOf(options.key().toUpperCase(Locale.ROOT));
                 return (p, c) -> Component.text(local(p, stat.english, stat.korean) + "   " +
                     String.format(Locale.ROOT, "%.3f", c.get(stat.key().name(), Double.class)));
             })
@@ -136,15 +154,12 @@ public final class ViewelTest extends JavaPlugin implements Listener {
                 head.setData(DataComponentTypes.PROFILE, ResolvableProfile.resolvableProfile(p.getPlayerProfile()));
                 return head;
             })
-            .itemProvider("demo:equipment", node -> {
-                var slot = EquipmentSlot.valueOf(Objects.requireNonNull(node.asMapping().get("slot")).asScalar().asString());
-                return (p, c) -> {
-                    var item = p.getInventory().getItem(slot);
-                    if (!item.isEmpty()) return item;
-                    var empty = emptySlot.build(p, c);
-                    empty.editMeta(meta -> meta.displayName(Component.text(local(p, "Empty slot", "빈 슬롯"))));
-                    return empty;
-                };
+            .itemProvider("demo:equipment", EquipmentOptions.class, options -> (p, c) -> {
+                var item = p.getInventory().getItem(options.slot());
+                if (!item.isEmpty()) return item;
+                var empty = emptySlot.build(p, c);
+                empty.editMeta(meta -> meta.displayName(Component.text(local(p, "Empty slot", "빈 슬롯"))));
+                return empty;
             })
             .computed(ComputedState.of(
                 StateKey.flag("forging"),
@@ -246,16 +261,9 @@ public final class ViewelTest extends JavaPlugin implements Listener {
                 GEAR.name()
             ));
         }
-        engine = builder.create();
+        engine = builder.create(definitions);
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getPluginManager().registerEvents(new ContainerProbe(engine), this);
-        try (var reader = new InputStreamReader(Objects.requireNonNull(getResource("profile.yml")), StandardCharsets.UTF_8)) {
-            var gaml = ViewelGaml.registerDefinitions(new GamlBuilder()).create();
-            definitions = Objects.requireNonNull(gaml.fromYaml(reader, ViewBundle.class));
-            engine.reload(definitions);
-        } catch (java.io.IOException e) {
-            throw new IllegalStateException("Cannot load profile.yml", e);
-        }
         registerCommand("vieweltest", (source, args) -> {
             if (!(source.getSender() instanceof Player p) || !p.hasPermission("vieweltest.use")) return;
             if (args.length == 1 && args[0].equals("container-probe")) {
@@ -282,7 +290,7 @@ public final class ViewelTest extends JavaPlugin implements Listener {
                 JournalPack candidate = null;
                 try {
                     reloadConfig();
-                    candidate = new JournalPack(this);
+                    candidate = new JournalPack(this, gaml);
                     synchronized (this) {
                         engine.reload(definitions, candidate.style());
                         var old = pack;
@@ -586,11 +594,17 @@ public final class ViewelTest extends JavaPlugin implements Listener {
 
     @Override
     public synchronized void onDisable() {
+        releaseResources();
+    }
+
+    private void releaseResources() {
         if (engine != null) {
             engine.close();
+            engine = null;
         }
         if (pack != null) {
             pack.close();
+            pack = null;
         }
     }
 }

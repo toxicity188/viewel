@@ -1,6 +1,7 @@
 package io.github.toxicity188.viewel.demo;
 
 import com.sun.net.httpserver.HttpServer;
+import io.github.toxicity188.gaml.Gaml;
 import io.github.toxicity188.lexel.context.Context;
 import io.github.toxicity188.viewel.layout.CanvasLayout;
 import io.github.toxicity188.viewel.pack.*;
@@ -51,7 +52,7 @@ final class JournalPack implements Listener, AutoCloseable {
     private final Map<Integer, RasterFont> rasterFonts = new TreeMap<>();
     private final Map<UUID, java.util.concurrent.CompletableFuture<Optional<RasterFont.Rendered>>> faces = new java.util.concurrent.ConcurrentHashMap<>();
 
-    JournalPack(JavaPlugin plugin) throws IOException {
+    JournalPack(JavaPlugin plugin, Gaml gaml) throws IOException {
         this.plugin = plugin;
         portraitSize = plugin.getConfig().getInt("portrait-size", 48);
         if (portraitSize < 8 || portraitSize > 48 || portraitSize % 8 != 0) {
@@ -59,7 +60,6 @@ final class JournalPack implements Listener, AutoCloseable {
         }
         Map<String, BitmapFont.Sprite> sprites;
         var root = plugin.getDataFolder().toPath().resolve("journal");
-        var gaml = AssetCatalog.register(new io.github.toxicity188.gaml.GamlBuilder()).create();
         if (Files.isDirectory(root)) {
             try (var in = Files.newBufferedReader(root.resolve("assets.yml"))) {
                 sprites = Objects.requireNonNull(gaml.fromYaml(in, AssetCatalog.class)).load(root);
@@ -149,10 +149,15 @@ final class JournalPack implements Listener, AutoCloseable {
                 exchange.getResponseBody().write(bytes);
             }
         });
-        server.start();
         url = "http://127.0.0.1:" + server.getAddress().getPort() + path;
-        Bukkit.getPluginManager().registerEvents(this, plugin);
-        plugin.getLogger().info("Journal pack " + hash + " (" + bytes.length + " bytes), " + url);
+        try {
+            server.start();
+            Bukkit.getPluginManager().registerEvents(this, plugin);
+            plugin.getLogger().info("Journal pack " + hash + " (" + bytes.length + " bytes), " + url);
+        } catch (RuntimeException failure) {
+            close();
+            throw failure;
+        }
     }
 
     void openWhenReady(Player p, Runnable open, boolean plainFallback) {

@@ -1,7 +1,6 @@
 package io.github.toxicity188.viewel.paper;
 
 import io.github.toxicity188.gaml.Gaml;
-import io.github.toxicity188.gaml.GamlBuilder;
 import io.github.toxicity188.gaml.reflect.TypeToken;
 import io.github.toxicity188.gaml.tree.YamlElement;
 import io.github.toxicity188.gaml.tree.YamlMapping;
@@ -12,7 +11,9 @@ import io.github.toxicity188.itemel.ItemelGaml;
 import io.github.toxicity188.lexel.ComponentTemplate;
 import io.github.toxicity188.lexel.Lexel;
 import io.github.toxicity188.lexel.context.Context;
+import io.github.toxicity188.lexel.gaml.LexelGaml;
 import io.github.toxicity188.viewel.Viewel;
+import io.github.toxicity188.viewel.ViewelBuilder;
 import io.github.toxicity188.viewel.action.ActionContext;
 import io.github.toxicity188.viewel.action.ActionIntent;
 import io.github.toxicity188.viewel.action.AnimationAction;
@@ -23,6 +24,7 @@ import io.github.toxicity188.viewel.animation.AnimationTemplate;
 import io.github.toxicity188.viewel.animation.FrameAnimations;
 import io.github.toxicity188.viewel.definition.ViewBundle;
 import io.github.toxicity188.viewel.definition.ViewDefinition;
+import io.github.toxicity188.viewel.definition.ViewelGaml;
 import io.github.toxicity188.viewel.input.InputProvider;
 import io.github.toxicity188.viewel.input.InputValues;
 import io.github.toxicity188.viewel.internal.ViewCompiler;
@@ -54,6 +56,7 @@ import org.bukkit.event.server.PluginDisableEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.NotNullByDefault;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.Unmodifiable;
 
@@ -75,6 +78,7 @@ import java.util.function.Predicate;
  */
 public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
     private final Plugin plugin;
+    private final Gaml gaml;
     private final Lexel<Player> lexel;
     private final Itemel<Player, ItemStack> itemel;
     private final ComputedState computed;
@@ -96,8 +100,9 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
     private final Map<String, AnimationTemplate.Easing> easings;
     private volatile boolean closed;
 
-    private PaperViewel(Builder builder) {
+    private PaperViewel(Builder builder, @Nullable ViewBundle initial) {
         plugin = builder.plugin;
+        gaml = builder.gaml;
         scheduler = new PlayerScheduler(plugin);
         lexel = builder.lexel;
         itemel = builder.itemel;
@@ -112,9 +117,21 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
         rendererProviders = Map.copyOf(builder.renderers);
         easings = Map.copyOf(builder.easings);
         compiler = compiler(canvas);
-        views = Map.copyOf(builder.views);
-        Bukkit.getPluginManager().registerEvents(this, plugin);
-        Bukkit.getPluginManager().registerEvents(containerEvents, plugin);
+        views = initial == null ? Map.copyOf(builder.views) : compiler.compile(initial, builder.views);
+    }
+
+    private static PaperViewel start(Builder builder, @Nullable ViewBundle initial) {
+        var engine = new PaperViewel(builder, initial);
+        var manager = Bukkit.getPluginManager();
+        boolean started = false;
+        try {
+            manager.registerEvents(engine, engine.plugin);
+            manager.registerEvents(engine.containerEvents, engine.plugin);
+            started = true;
+            return engine;
+        } finally {
+            if (!started) engine.close();
+        }
     }
 
 
@@ -129,7 +146,23 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
      * @since 1.0.0
      */
     public static Builder builder(Plugin plugin, Lexel<Player> lexel, Itemel<Player, ItemStack> itemel) {
-        return new Builder(plugin, lexel, itemel);
+        return builder(plugin, ViewelGaml.builder().create(), lexel, itemel);
+    }
+
+    /**
+     * Uses the supplied declaration binder and engines without copying or closing them.
+     * Use {@link ViewelGaml#builder()} for the standard Viewel, Lexel and Itemel adapters.
+     *
+     * @param plugin owner of the engine's events and tasks
+     * @param gaml binder configured with declaration adapters
+     * @param lexel text engine
+     * @param itemel item engine sharing the same Lexel instance
+     * @return a new builder
+     * @throws IllegalArgumentException if Itemel uses another Lexel instance
+     * @since 1.0.0
+     */
+    public static Builder builder(Plugin plugin, Gaml gaml, Lexel<Player> lexel, Itemel<Player, ItemStack> itemel) {
+        return new Builder(plugin, gaml, lexel, itemel);
     }
 
     /**
@@ -137,77 +170,46 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
      *
      * @since 1.0.0
      */
-    public static final class Builder {
+    @NotNullByDefault
+    public static final class Builder implements ViewelBuilder<Player, ItemStack> {
         private BiFunction<Player, Context, Context> renderContext = (_, state) -> state;
 
-        /**
-         * Samples host-owned values once per logical render on the Paper thread, before computed values.
-         *
-         * @param provider sampler that adds or replaces render-context values
-         * @return this builder
-         * @since 1.0.0
-         */
+        @Override
         public Builder renderContext(BiFunction<Player, Context, Context> provider) {
             renderContext = Objects.requireNonNull(provider);
             return this;
         }
 
-
         private final Map<String, AnimationTemplate.Easing> easings = new HashMap<>();
 
-        /**
-         * Registers a namespaced pure easing function for Java and YAML declarations.
-         *
-         * @param id unique namespaced ID
-         * @param easing unit-interval curve
-         * @return this builder
-         * @since 1.0.0
-         */
+        @Override
         public Builder easing(String id, AnimationTemplate.Easing easing) {
             register(easings, id, easing);
             return this;
         }
 
-        private PaperCanvas canvas;
+        private @Nullable PaperCanvas canvas;
         private final Map<String, RendererProvider<Player, ItemStack>> renderers = new HashMap<>();
 
-        /**
-         * Registers a renderer provider under a unique extension ID.
-         *
-         * @param id       stable namespaced renderer ID
-         * @param provider compiler of renderer configuration
-         * @return this builder
-         * @throws IllegalArgumentException if the renderer ID is reserved, invalid or already registered
-         * @since 1.0.0
-         */
+        @Override
         public Builder renderer(String id, RendererProvider<Player, ItemStack> provider) {
-            if (id.equals("native") || id.equals("canvas") || id.equals("container")) throw new IllegalArgumentException("Reserved renderer: " + id);
             register(renderers, id, provider);
             return this;
         }
 
-        /**
-         * Registers a renderer that compiles a typed configuration.
-         *
-         * @param id       stable namespaced renderer ID
-         * @param gaml     binder for the extension's configuration
-         * @param type     expected configuration type
-         * @param provider compiles a reusable renderer from the configuration
-         * @param <T>      configuration type
-         * @return this builder
-         * @throws IllegalArgumentException if the renderer ID is reserved, invalid or already registered
-         * @since 1.0.0
-         */
+        @Override
         public <T> Builder renderer(
             String id,
             Gaml gaml,
             TypeToken<T> type,
             Function<T, Renderer<Player, ItemStack>> provider
         ) {
-            var context = new ViewCompileContext<>(lexel, itemel, id);
+            var context = new ViewCompileContext<>(gaml, lexel, itemel, id);
+            Objects.requireNonNull(provider);
+            Objects.requireNonNull(type);
             return renderer(id, settings -> {
                 var payload = ((Presentation.Extension<Player>) settings).payload();
-                return provider.apply(context.bind(gaml, payload, type));
+                return provider.apply(context.bind(payload, type));
             });
         }
 
@@ -224,6 +226,7 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
         }
 
         private final Plugin plugin;
+        private final Gaml gaml;
         private final Lexel<Player> lexel;
         private final Itemel<Player, ItemStack> itemel;
         private final Map<String, ViewTemplate<Player, ItemStack>> views = new HashMap<>();
@@ -231,13 +234,7 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
         private ViewLifecycle<Player> lifecycle = (_, _, _) -> {
         };
 
-        /**
-         * Sets the callback for logical session transitions.
-         *
-         * @param listener owner-thread listener
-         * @return this builder
-         * @since 1.0.0
-         */
+        @Override
         public Builder lifecycle(ViewLifecycle<Player> listener) {
             lifecycle = Objects.requireNonNull(listener);
             return this;
@@ -248,15 +245,7 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
         private final Map<String, Function<YamlElement, ViewAction<Player>>> actions = new HashMap<>();
         private final Map<String, ViewAction<Player>> callbacks = new HashMap<>();
 
-        /**
-         * Registers a named action used by YAML callback declarations.
-         *
-         * @param id       unique namespaced callback ID
-         * @param callback compiled owner-thread action
-         * @return this builder
-         * @throws IllegalArgumentException if the ID is invalid or already registered
-         * @since 1.0.0
-         */
+        @Override
         public Builder callback(String id, ViewAction<Player> callback) {
             register(callbacks, id, callback);
             return this;
@@ -268,121 +257,66 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
             }
         }
 
-        /**
-         * Registers a compiler for extension text declarations.
-         *
-         * @param id       unique namespaced text provider ID
-         * @param provider provider invoked on a detached payload during compilation
-         * @return this builder
-         * @throws IllegalArgumentException if the ID is invalid or already registered
-         * @since 1.0.0
-         */
+        @Override
         public Builder textProvider(String id, Function<YamlElement, ComponentTemplate<Player>> provider) {
             register(texts, id, provider);
             return this;
         }
 
-        /**
-         * Registers a compiler for extension text declarations.
-         *
-         * @param id       unique namespaced text provider ID
-         * @param provider provider invoked on a detached payload during compilation
-         * @return this builder
-         * @throws IllegalArgumentException if the ID is invalid or already registered
-         * @since 1.0.0
-         */
+        @Override
         public Builder textProvider(String id, TextProvider<Player, ItemStack> provider) {
-            var context = new ViewCompileContext<>(lexel, itemel, id);
+            var context = new ViewCompileContext<>(gaml, lexel, itemel, id);
+            Objects.requireNonNull(provider);
             return textProvider(id, node -> provider.compile(node, context));
         }
 
-        /**
-         * Registers a compiler for extension item declarations.
-         *
-         * @param id       unique namespaced item provider ID
-         * @param provider provider invoked on a detached payload during compilation
-         * @return this builder
-         * @throws IllegalArgumentException if the ID is invalid or already registered
-         * @since 1.0.0
-         */
+        @Override
         public Builder itemProvider(String id, ItemProvider<Player, ItemStack> provider) {
-            var context = new ViewCompileContext<>(lexel, itemel, id);
+            var context = new ViewCompileContext<>(gaml, lexel, itemel, id);
+            Objects.requireNonNull(provider);
             return itemProvider(id, node -> provider.compile(node, context));
         }
 
-        /**
-         * Registers a compiler for extension action declarations.
-         *
-         * @param id       unique namespaced action provider ID
-         * @param provider provider invoked on a detached payload during compilation
-         * @return this builder
-         * @throws IllegalArgumentException if the ID is invalid or already registered
-         * @since 1.0.0
-         */
+        @Override
         public Builder actionProvider(String id, ActionProvider<Player, ItemStack> provider) {
-            var context = new ViewCompileContext<>(lexel, itemel, id);
+            var context = new ViewCompileContext<>(gaml, lexel, itemel, id);
+            Objects.requireNonNull(provider);
             return actionProvider(id, node -> provider.compile(node, context));
         }
 
-        /**
-         * Registers a compiler for extension item declarations.
-         *
-         * @param id       unique namespaced item provider ID
-         * @param provider provider invoked on a detached payload during compilation
-         * @return this builder
-         * @throws IllegalArgumentException if the ID is invalid or already registered
-         * @since 1.0.0
-         */
+        @Override
         public Builder itemProvider(String id, Function<YamlElement, ItemTemplate<Player, ItemStack>> provider) {
             register(items, id, provider);
             return this;
         }
 
-        /**
-         * Registers a compiler for extension action declarations.
-         *
-         * @param id       unique namespaced action provider ID
-         * @param provider provider invoked on a detached payload during compilation
-         * @return this builder
-         * @throws IllegalArgumentException if the ID is invalid or already registered
-         * @since 1.0.0
-         */
+        @Override
         public Builder actionProvider(String id, Function<YamlElement, ViewAction<Player>> provider) {
             register(actions, id, provider);
             return this;
         }
 
-        /**
-         * Adds a computed render-context entry.
-         *
-         * @param value computation and declared dependencies
-         * @return this builder
-         * @since 1.0.0
-         */
+        @Override
         public Builder computed(ComputedState.Value<?> value) {
             computed.add(Objects.requireNonNull(value));
             return this;
         }
 
-        private Builder(Plugin plugin, Lexel<Player> lexel, Itemel<Player, ItemStack> itemel) {
+        private Builder(Plugin plugin, Gaml gaml, Lexel<Player> lexel, Itemel<Player, ItemStack> itemel) {
             this.plugin = Objects.requireNonNull(plugin);
+            this.gaml = Objects.requireNonNull(gaml);
             this.lexel = Objects.requireNonNull(lexel);
             this.itemel = Objects.requireNonNull(itemel);
             if (itemel.lexel() != lexel) throw new IllegalArgumentException("Itemel must share Lexel");
-            var binder = ItemelGaml.registerDefinitions(new GamlBuilder()).create();
-            items.put("itemel", payload -> itemel.parse(Objects.requireNonNull(binder.fromYamlTree(payload,
-                ItemDefinition.class))));
+            items.put("itemel", payload -> itemel.parse(Objects.requireNonNull(gaml.fromYamlTree(payload, ItemDefinition.class))));
         }
 
-        /**
-         * Registers a compiled template in the initial registry.
-         *
-         * @param id       view ID
-         * @param template reusable view template
-         * @return this builder
-         * @throws IllegalArgumentException if the ID is already registered
-         * @since 1.0.0
-         */
+        @Override
+        public Gaml gaml() {
+            return gaml;
+        }
+
+        @Override
         public Builder view(String id, ViewTemplate<Player, ItemStack> template) {
             if (views.putIfAbsent(id, Objects.requireNonNull(template)) != null) {
                 throw new IllegalArgumentException("Duplicate view: " + id);
@@ -390,21 +324,22 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
             return this;
         }
 
-        /**
-         * Creates the engine during host initialization. Each session schedules work on its player's owner thread.
-         *
-         * @return the engine owned by the caller
-         * @since 1.0.0
-         */
+        @Override
         public PaperViewel create() {
-            return new PaperViewel(this);
+            return start(this, null);
+        }
+
+        @Override
+        public PaperViewel create(ViewBundle bundle) {
+            return start(this, Objects.requireNonNull(bundle));
         }
     }
 
     private ViewCompiler<Player, ItemStack> compiler;
 
     private ViewCompiler<Player, ItemStack> compiler(PaperCanvas style) {
-        return new ViewCompiler<>(lexel, texts, actions, items, ItemStack::clone, rendererRegistry(style), callbacks, player -> player, easings, computed.animationDependentKeys());
+        return new ViewCompiler<>(gaml, lexel, texts, actions, items, ItemStack::clone, rendererRegistry(style),
+            callbacks, player -> player, easings, computed.animationDependentKeys());
     }
 
     private Map<String, RendererProvider<Player, ItemStack>> rendererRegistry(PaperCanvas style) {
@@ -412,9 +347,29 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
         providers.put("native", _ -> PaperDialogRenderers.NATIVE);
         providers.put("canvas", settings -> new PaperDialogRenderers.Canvas((Presentation.Canvas<Player>) settings, style));
         providers.put("container", settings -> PaperContainer.compile(this, scheduler, style, (Presentation.Extension<Player>) settings));
-        providers.put("anvil", settings -> PaperAnvil.compile(plugin, scheduler, style, (Presentation.Extension<Player>) settings,
+        providers.put("anvil", settings -> PaperAnvil.compile(gaml, plugin, scheduler, style, (Presentation.Extension<Player>) settings,
             request -> !closed && session(request.player()).filter(s -> s.id().equals(request.sessionId()) && s.revision() == request.revision()).isPresent()));
         return Map.copyOf(providers);
+    }
+
+    @Override
+    public @NotNull Gaml gaml() {
+        return gaml;
+    }
+
+    /**
+     * Creates an application binder for nested Paper view, component and item templates.
+     * It inherits declaration adapters, retains this engine and compiles inline views on read.
+     * Reuse the binder for the lifetime of this engine.
+     *
+     * @return a new binder with the exact Paper template types registered
+     * @since 1.0.0
+     */
+    public @NotNull Gaml templateGaml() {
+        var builder = gaml.newBuilder();
+        LexelGaml.registerTemplates(builder, lexel, new TypeToken<>() {});
+        ItemelGaml.registerTemplates(builder, itemel, new TypeToken<>() {});
+        return ViewelGaml.registerTemplates(builder, this, new TypeToken<>() {}).create();
     }
 
     @Override
