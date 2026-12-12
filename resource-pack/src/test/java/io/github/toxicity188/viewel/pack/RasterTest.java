@@ -44,9 +44,9 @@ class RasterTest {
                 assertEquals(TextDecoration.State.FALSE, child.decoration(d));
             }
             assertEquals(ShadowColor.none(), child.shadowColor());
-            assertEquals(3, child.children().size());
-            assertEquals(TextColor.color(0x123456), child.children().getFirst().color());
-            assertEquals(TextColor.color(0x654321), child.children().get(1).color());
+            assertEquals(1, child.children().size());
+            assertEquals(TextColor.color(0x123456), child.color());
+            assertEquals(TextColor.color(0x654321), child.children().getFirst().color());
         }
     }
 
@@ -89,17 +89,77 @@ class RasterTest {
             0, 0, 0, 0, 0,
             -1, 0, 0, 0, 0
         }));
-        var runs = rendered.component().children();
-        assertEquals(3, runs.size());
+        assertTrue(rendered.component().children().isEmpty());
         String first = font.catalog().glyphs().get("row_0").text();
-        assertEquals(BitmapFont.space(2) + first + BitmapFont.space(-1) + first, ((TextComponent) runs.get(0)).content());
-        assertEquals(BitmapFont.space(-7) + font.catalog().glyphs().get("row_2").text(), ((TextComponent) runs.get(1)).content());
-        assertEquals(BitmapFont.space(7), ((TextComponent) runs.get(2)).content());
+        assertEquals(
+            BitmapFont.space(2) + first + BitmapFont.space(-1) + first
+                + BitmapFont.space(-7) + font.catalog().glyphs().get("row_2").text() + BitmapFont.space(7),
+            ((TextComponent) rendered.component()).content()
+        );
         assertEquals(10, rendered.width());
         assertEquals(6, rendered.height());
         assertEquals(10, rendered.advance());
         var empty = font.render(Raster.argb(4, 1, new int[4]));
-        assertEquals(BitmapFont.space(8), ((TextComponent) empty.component().children().getFirst()).content());
+        assertEquals(BitmapFont.space(8), ((TextComponent) empty.component()).content());
         assertThrows(IllegalArgumentException.class, () -> font.render(Raster.rgb(1, 4, new int[4])));
+    }
+
+    @Test
+    void keepsScanOrderWhenMovingBetweenColorGroupsCostsMoreThanOneStyle() throws IOException {
+        var font = RasterFont.compile(Key.key("unit", "sparse"), 1, 15, 0xe100);
+        int[] pixels = new int[64];
+        pixels[30] = pixels[63] = 0xff123456;
+        pixels[31] = -1;
+        var rendered = font.render(Raster.argb(64, 1, pixels));
+        assertEquals(2, rendered.component().children().size());
+        checkPixels(rendered, pixels, 15);
+    }
+
+    @Test
+    void reconstructsEveryCellAndCursorForGroupedAndHighEntropyRasters() throws IOException {
+        for (int scale : new int[]{1, 2, 15}) {
+            var font = RasterFont.compile(Key.key("unit", "colors"), 64, scale, 0xe100);
+            int[] pixels = new int[64 * 64];
+            for (int i = 0; i < pixels.length; i++) {
+                pixels[i] = switch ((i + i / 64) % 4) {
+                    case 0 -> 0x00abcdef;
+                    case 1 -> 0x01123456;
+                    case 2 -> 0xff000000;
+                    default -> 0xff123456;
+                };
+            }
+            var grouped = font.render(Raster.argb(64, 64, pixels));
+            assertEquals(1, grouped.component().children().size());
+            checkPixels(grouped, pixels, scale);
+            for (int i = 0; i < pixels.length; i++) {
+                pixels[i] = 0xff000000 | i;
+            }
+            checkPixels(font.render(Raster.argb(64, 64, pixels)), pixels, scale);
+        }
+    }
+
+    private static void checkPixels(RasterFont.Rendered rendered, int[] pixels, int scale) {
+        int[] actual = new int[pixels.length];
+        int cursor = 0;
+        var root = rendered.component();
+        for (int i = -1; i < root.children().size(); i++) {
+            var run = (TextComponent) (i == -1 ? root : root.children().get(i));
+            for (char glyph : run.content().toCharArray()) {
+                if (glyph < 0xe100) {
+                    cursor += (glyph < 0xe010 ? 1 : -1) << (glyph & 15);
+                } else {
+                    assertEquals(0, cursor % scale);
+                    assertTrue(cursor >= 0 && cursor < rendered.width());
+                    int index = (glyph - 0xe100) * (rendered.width() / scale) + cursor / scale;
+                    assertEquals(0, actual[index]);
+                    actual[index] = 0xff000000 | run.color().value();
+                    cursor += scale + 1;
+                }
+            }
+        }
+        assertEquals(rendered.advance(), cursor);
+        for (int i = 0; i < pixels.length; i++) {
+            assertEquals((pixels[i] >>> 24) == 0 ? 0 : pixels[i] | 0xff000000, actual[i]);
+        }
     }
 }

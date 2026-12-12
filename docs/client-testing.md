@@ -172,9 +172,10 @@ fallback check. Keep the source skin outside the repository.
 
 Open `/vieweltest raster`, capture the client framebuffer, click **Move player**,
 and capture again. At GUI scale 3 the four marker centers move by 9, 18, 9 and 9
-physical pixels. The pack revision stays constant. `verification/mctest/RasterCosts.java`
-measures row glyphs, child count, serialized Adventure JSON bytes and separate render and serialization times
-using the resource-pack runtime classpath plus adventure-text-serializer-gson.
+physical pixels. The pack revision stays constant. The [raster cost comparison](raster-verification/README.md)
+measures the complete tree, glyphs, signed spaces, Adventure JSON bytes and separate
+render and serialization times. Run `pwsh -NoProfile -File verification/mctest/raster-costs.ps1`
+from the repository root after building the library and preparing the local Paper libraries.
 
 Run `python3 verification/mctest/raster-scenario.py path/to/fixture.png` with the
 loopback client connected and the pack applied. The profile check uses English

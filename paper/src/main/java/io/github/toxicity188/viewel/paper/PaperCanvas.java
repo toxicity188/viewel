@@ -362,8 +362,10 @@ public record PaperCanvas(
                         strip.append(space.apply(lead - r.width())).append(label.colorIfAbsent(TextColor.color(0xffe9bb)))
                             .append(space.apply(r.width() - lead - labelWidth));
                     }
-                    add(lines, r.y() + dy, new Run(r.x(), r.width(), strip.build().clickEvent(click)
-                        .hoverEvent(HoverEvent.showText(button.tooltip() == null ? button.label() : button.tooltip()))));
+                    // Compact the complete hit strip without walking unrelated raster and item trees.
+                    var tooltip = button.tooltip() == null ? button.label() : button.tooltip();
+                    var content = strip.clickEvent(click).hoverEvent(HoverEvent.showText(tooltip)).build().compact();
+                    add(lines, r.y() + dy, new Run(r.x(), r.width(), content));
                 }
                 continue;
             }
@@ -401,7 +403,8 @@ public record PaperCanvas(
                 case CanvasLayout.Progress progress -> {
                     var n = context.get(progress.progressKey(), Number.class);
                     int fill = n == null ? 0 : (int) Math.round(r.width() * Math.clamp(n.doubleValue(), 0, 1));
-                    face = Component.empty().append(tile(progress.sprite() == null ? "progress" : progress.sprite(), fill)).append(tile("track", r.width() - fill));
+                    face = Component.empty().append(tile(progress.sprite() == null ? "progress" : progress.sprite(), fill))
+                        .append(tile("track", r.width() - fill)).compact();
                     advance = r.width();
                 }
                 case CanvasLayout.ItemSlot(_, int index) -> {
