@@ -1,35 +1,55 @@
+import com.vanniktech.maven.publish.JavaLibrary
+import com.vanniktech.maven.publish.JavadocJar
+
 plugins {
     id("viewel.java")
     id("com.vanniktech.maven.publish")
 }
 
+val repositoryUrl = "https://github.com/toxicity188/viewel"
+
 mavenPublishing {
     coordinates(group.toString(), "viewel-${project.name}", version.toString())
-    configure(com.vanniktech.maven.publish.JavaLibrary(com.vanniktech.maven.publish.JavadocJar.Javadoc()))
+    configure(JavaLibrary(JavadocJar.Javadoc()))
     pom {
         name.set("Viewel ${project.name}")
-        description.set("Declarative native Minecraft Dialog templates and player sessions.")
-        url.set("https://github.com/toxicity188/viewel")
+        description.set("The ${project.name} module of Viewel, a declarative Minecraft UI framework.")
+        inceptionYear.set("2026")
+        url.set(repositoryUrl)
         licenses {
             license {
-                name.set("MIT")
+                name.set("MIT License")
                 url.set("https://opensource.org/license/mit")
+                distribution.set("repo")
             }
         }
         developers {
             developer {
                 id.set("toxicity188")
                 name.set("toxicity188")
+                url.set("https://github.com/toxicity188")
             }
         }
         scm {
-            url.set("https://github.com/toxicity188/viewel")
-            connection.set("scm:git:https://github.com/toxicity188/viewel.git")
+            url.set(repositoryUrl)
+            connection.set("scm:git:$repositoryUrl.git")
+            developerConnection.set("scm:git:ssh://git@github.com/toxicity188/viewel.git")
         }
     }
-    if (providers.gradleProperty("release").map(String::toBooleanStrict).getOrElse(false)) {
+}
+
+if (providers.gradleProperty("release").map(String::toBooleanStrict).getOrElse(false)) {
+    mavenPublishing {
         publishToMavenCentral()
         signAllPublications()
+    }
+    publishing.repositories.maven {
+        name = "GitHubPackages"
+        url = uri("https://maven.pkg.github.com/toxicity188/viewel")
+        credentials {
+            username = providers.environmentVariable("GITHUB_ACTOR").orNull
+            password = providers.environmentVariable("PACKAGES_API_TOKEN").orNull
+        }
     }
 }
 

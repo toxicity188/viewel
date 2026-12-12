@@ -1,3 +1,10 @@
+/*
+ * This source file is part of Viewel.
+ * Copyright (c) 2026 toxicity188
+ * SPDX-License-Identifier: MIT
+ * See LICENSE.md for the full license text.
+ */
+
 import io.github.toxicity188.gaml.GamlBuilder;
 import io.github.toxicity188.lexel.Lexel;
 import io.github.toxicity188.lexel.context.Context;

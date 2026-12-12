@@ -1,3 +1,10 @@
+/*
+ * This source file is part of Viewel.
+ * Copyright (c) 2026 toxicity188
+ * SPDX-License-Identifier: MIT
+ * See LICENSE.md for the full license text.
+ */
+
 /**
  * Reusable view templates, Java builders and rendered content.
  * {@link ViewTemplate} evaluates a player and context into {@link ViewContent} for presentation.

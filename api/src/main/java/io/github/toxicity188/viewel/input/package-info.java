@@ -1,3 +1,10 @@
+/*
+ * This source file is part of Viewel.
+ * Copyright (c) 2026 toxicity188
+ * SPDX-License-Identifier: MIT
+ * See LICENSE.md for the full license text.
+ */
+
 /**
  * Asynchronous input providers and validated form values.
  * An {@link InputProvider} returns one terminal result. The session delivers current results on its owner thread.

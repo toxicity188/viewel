@@ -4,8 +4,10 @@ plugins {
 
 repositories {
     gradlePluginPortal()
+    mavenCentral()
 }
 
 dependencies {
+    implementation(libs.licenser)
     implementation(libs.publisher)
 }

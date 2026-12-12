@@ -1,3 +1,10 @@
+/*
+ * This source file is part of Viewel.
+ * Copyright (c) 2026 toxicity188
+ * SPDX-License-Identifier: MIT
+ * See LICENSE.md for the full license text.
+ */
+
 /**
  * Typed keyframe and tween templates, extensible easing, frame- or session-owned playback,
  * and render bindings that publish one sample per track.

@@ -1,3 +1,10 @@
+/*
+ * This source file is part of Viewel.
+ * Copyright (c) 2026 toxicity188
+ * SPDX-License-Identifier: MIT
+ * See LICENSE.md for the full license text.
+ */
+
 /**
  * Paper engine bootstrap, native dialogs, Canvas forms, read-only chest presentation,
  * Anvil text input and resource-pack integration.

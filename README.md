@@ -122,6 +122,14 @@ If your application already owns a configured binder, use `PaperViewel.builder(t
 - [Reference plugin](test-plugin/README.md) for the RPG journal, equipment enhancement, read-only chest, Anvil editor, and raster map.
 - [Development verification](docs/verification.md) for source builds and independent artifact consumers.
 
+## Publishing
+
+The [release workflow](.github/workflows/release.yml) publishes signed `viewel-api`, `viewel-resource-pack`, and `viewel-paper` artifacts to Maven Central and [GitHub Packages](https://github.com/toxicity188/viewel/packages). The test plugin stays local.
+
+1. Configure `MAVEN_CENTRAL_USERNAME` and `MAVEN_CENTRAL_PASSWORD` with a Central Portal user token authorized for `io.github.toxicity188.viewel`. Set `SIGNING_KEY` to the ASCII-armored private PGP key and `SIGNING_PASSWORD` to its passphrase. Store these four secrets in the GitHub Actions `release` environment. GitHub Packages uses the workflow's `GITHUB_TOKEN`.
+2. Set `project_version` in `gradle.properties`. Run `./gradlew clean build javadoc`, then `./gradlew publishAllPublicationsToVerificationRepository`. Inspect the artifacts in `build/verification-repo`.
+3. Publish a stable GitHub Release with a tag that matches the version exactly, such as `1.0.0`. Prereleases are skipped. Manual runs also require a matching tag.
+
 ## License
 
-[MIT](LICENSE.md)
+[MIT](LICENSE.md). Run `./gradlew applyLicenses` to add the [source header](LICENSE_HEADER) to new Java files. The `check` task verifies headers.
