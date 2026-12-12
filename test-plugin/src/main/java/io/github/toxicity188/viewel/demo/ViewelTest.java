@@ -188,9 +188,9 @@ public final class ViewelTest extends JavaPlugin implements Listener {
             ))
             .computed(ComputedState.of(
                 StateKey.string("forgeAction"),
-                c -> Objects.requireNonNull(c.get(Boolean.TRUE.equals(c.get("forging")) ? "checkLabel" : "attemptLabel", String.class)),
+                c -> Objects.requireNonNull(c.get(Boolean.TRUE.equals(c.get("forging")) ? "forgingLabel" : "attemptLabel", String.class)),
                 "forging",
-                "checkLabel",
+                "forgingLabel",
                 "attemptLabel"
             ))
             .computed(ComputedState.of(
@@ -198,12 +198,6 @@ public final class ViewelTest extends JavaPlugin implements Listener {
                 c -> !Boolean.TRUE.equals(c.get("forging")) && gear(c).materials() >= Enhancement.COST,
                 "forging",
                 GEAR.name()
-            ))
-            .computed(ComputedState.of(
-                StateKey.flag("canCheck"),
-                c -> Boolean.TRUE.equals(c.get("forging")) || Boolean.TRUE.equals(c.get("canAttempt")),
-                "forging",
-                "canAttempt"
             ))
             .callback("demo:enhance", allowed(this::enhance))
             .callback("demo:equip", allowed(this::toggleGear))
@@ -378,10 +372,8 @@ public final class ViewelTest extends JavaPlugin implements Listener {
     private void enhance(ActionContext<Player> action) {
         var session = action.session();
         var displayed = action.displayed();
-        // A progress click remains read-only even if the clock has since finished.
-        if (Boolean.TRUE.equals(displayed.get("forging"))
+        if (!Boolean.TRUE.equals(displayed.get("canAttempt"))
             || session.animation(FORGE).orElseThrow().state() == AnimationPlayback.State.PLAYING) {
-            session.refresh();
             return;
         }
         var current = session.state().get(GEAR).orElseThrow();
@@ -390,10 +382,15 @@ public final class ViewelTest extends JavaPlugin implements Listener {
             : ThreadLocalRandom.current().nextBoolean();
         var next = current.submit(gear(displayed), success);
         if (next != current) {
+            var logger = getLogger();
+            session.onClose(
+                close -> logger.info("Undelivered forge result for " + close.sessionId() + " (" + close.reason() + "): " + next),
+                shown -> shown.get("animation.forge.state") != null && next.equals(gear(shown))
+                    && Boolean.TRUE.equals(shown.get("forge" + next.outcome().name()))
+            );
             session.state().set(GEAR, next);
             session.animation(FORGE, AnimationPlayback.Operation.RESTART, 0);
         }
-        session.refresh();
     }
 
     private Context profileContext(Player p, boolean fixture) {
@@ -583,7 +580,7 @@ public final class ViewelTest extends JavaPlugin implements Listener {
             .put("cost", Enhancement.COST + " / " + gear.materials())
             .put("demoAttack", gear.attack())
             .put("demoLevel", gear.level())
-            .put("checkLabel", local(player, "Check progress", "진행 확인"))
+            .put("forgingLabel", local(player, "Forging…", "강화 중…"))
             .put("attemptLabel", available ? attempt : local(player, "No materials", "재료 부족"));
         out.put("playingLabel", local(player, "Running", "재생 중"))
             .put("pausedLabel", local(player, "Paused", "일시 중단"))

@@ -279,6 +279,16 @@ covers that grid and those screens; other GUI decorations can still lose white p
 
 ## Equipment enhancement and alignment
 
+### Automatic forge updates
+
+Paper 26.4 build 64 and Minecraft 26.4 with MCTest Fabric 26.4.0.1 passed the English and Korean Canvas scenario at 1280×720, GUI scale 2. After one attempt, snapshots showed increasing progress and a 100% success result without another click. A second attempt rejected a duplicate click and showed failure with four materials left. The scenario also checked the editor draft, Back, Stats, retry and stale input after closure. Both interrupted attempts logged one fallback each. Completed attempts produced no fallback.
+
+The separate `/vieweltest preview` runs without an applied pack showed Native progress at 7%, 50% and failure at 100% in English, and 2%, 38% and success at 100% in Korean. Replacing an active Korean attempt left Profile visible past the deadline and logged one `REPLACE`. Quitting during another logged one `QUIT`. The applied Canvas pack was 108,300 bytes with SHA-1 `6a35c58c49d0bfcf4769203dd51ba68d0ed248b1`.
+
+Run `node verification/mctest/canvas-scenario.mjs` with the loopback fixture above, adding `--korean` for Korean. The inventory and Anvil scenarios also passed. These checks do not establish smooth playback, a reliable Dialog close signal or Folia runtime behavior. Death, timeout, send failure, shutdown and scheduler retirement were exercised with mocked platform boundaries in `SessionTerminationTest`.
+
+### Earlier manual sampling
+
 The loopback fixture ran Paper 26.4 build 61, Minecraft 26.4, MCTest Fabric 26.4.0.1 and bridge 0.4.0 at 1280×720, GUI scale 2. These are actual client screenshots of the 352×224 journal.
 
 | State | English | Korean | Server observation |
@@ -290,7 +300,7 @@ The loopback fixture ran Paper 26.4 build 61, Minecraft 26.4, MCTest Fabric 26.4
 | Stats | [EN](screenshots/enhancement/enhance-stats-en.jpg) | [KO](screenshots/enhancement/enhance-stats-ko.jpg) | Shared demo result shown separately from player attributes |
 | Equipment | [EN](screenshots/enhancement/equipment-slots-en.jpg) | [KO](screenshots/enhancement/equipment-slots-ko.jpg) | Two equipped items and four empty slots |
 
-Run `node verification/mctest/canvas-scenario.mjs --trace` with the local fixture described above. Add `--korean` for the Korean client. The scenario checks server state, sampled progress, a click after the timer finishes, retry, Back during playback and submission after session retirement. The final retry reached level 5 with two materials. Remaining idle did not resend the Canvas. The English run also measured 48 GUI pixels for the mixed default-font line and 53 for the bold caption line, matching both advance tables. The raster probe preserved all four map origins. Container and Anvil checks covered deferred clicks, slot protection, draft input, replacement and disconnect. Transition traces showed a direct dialog replacement without mouse grab. MCTest injects coordinates, so this does not establish physical cursor position on all clients.
+The earlier scenario checked server state, manually sampled progress, retry, Back during playback and submission after session retirement. The final retry reached level 5 with two materials. Remaining idle did not resend the Canvas. The English run also measured 48 GUI pixels for the mixed default-font line and 53 for the bold caption line, matching both advance tables. The raster probe preserved all four map origins. Container and Anvil checks covered deferred clicks, slot protection, draft input, replacement and disconnect. Transition traces showed a direct dialog replacement without mouse grab. MCTest injects coordinates, so this does not establish physical cursor position on all clients.
 
 The delivered ZIP with the optional focus overlay is 108,009 bytes, SHA-1 `e3f315fcfe74382a8fff4a69fe46bb04323c164e`. Its 242 entries include five fonts with 184 bitmap providers, 493 non-padding bitmap characters (194 journal, 243 caption and 56 raster), 80 signed spacing entries across four fonts and 51 animated GUI tiles. Counts exclude the referenced vanilla font.
 

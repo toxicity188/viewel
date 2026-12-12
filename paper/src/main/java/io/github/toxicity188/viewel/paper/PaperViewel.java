@@ -35,7 +35,10 @@ import io.github.toxicity188.viewel.provider.ViewCompileContext;
 import io.github.toxicity188.viewel.render.Presentation;
 import io.github.toxicity188.viewel.render.Renderer;
 import io.github.toxicity188.viewel.render.RendererProvider;
+import io.github.toxicity188.viewel.session.CloseContext;
+import io.github.toxicity188.viewel.session.CloseRegistration;
 import io.github.toxicity188.viewel.session.RefreshPolicy;
+import io.github.toxicity188.viewel.session.RefreshSafety;
 import io.github.toxicity188.viewel.session.SessionDiagnostics;
 import io.github.toxicity188.viewel.session.ViewLifecycle;
 import io.github.toxicity188.viewel.session.ViewSession;
@@ -48,8 +51,11 @@ import io.papermc.paper.event.entity.EntityEquipmentChangedEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.player.PlayerLocaleChangeEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.server.PluginDisableEvent;
@@ -65,6 +71,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
@@ -347,8 +354,7 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
         providers.put("native", _ -> PaperDialogRenderers.NATIVE);
         providers.put("canvas", settings -> new PaperDialogRenderers.Canvas((Presentation.Canvas<Player>) settings, style));
         providers.put("container", settings -> PaperContainer.compile(this, scheduler, style, (Presentation.Extension<Player>) settings));
-        providers.put("anvil", settings -> PaperAnvil.compile(gaml, plugin, scheduler, style, (Presentation.Extension<Player>) settings,
-            request -> !closed && session(request.player()).filter(s -> s.id().equals(request.sessionId()) && s.revision() == request.revision()).isPresent()));
+        providers.put("anvil", settings -> PaperAnvil.compile(gaml, plugin, scheduler, style, (Presentation.Extension<Player>) settings, this));
         return Map.copyOf(providers);
     }
 
@@ -422,7 +428,8 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
         mutationAllowed();
         var session = newSession(player, context);
         var frame = session.frame(id, Context.empty());
-        return install(player, session, frame);
+        install(player, session, frame);
+        return session;
     }
 
     @Override
@@ -435,7 +442,8 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
         if (closed) throw new IllegalStateException("Closed engine");
         var session = newSession(player, context);
         var frame = new Frame(view, new ViewState(Context.empty(), session::invalidate), session.ticks, session.providers, session.sessionTracks);
-        return install(player, session, frame);
+        install(player, session, frame);
+        return session;
     }
 
     private synchronized Session newSession(Player player, Context context) {
@@ -443,10 +451,10 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
         return new Session(player, context);
     }
 
-    private Session install(Player player, Session session, Frame frame) {
+    private void install(Player player, Session session, Frame frame) {
         var snapshot = session.evaluate(frame);
         var previous = sessions.get(player.getUniqueId());
-        if (previous != null && previous.presentation.editing()) {
+        if (previous != null && (previous.presentation.editing() || previous.presentation instanceof Renderer.OwnedHandle)) {
             previous.end(ViewLifecycle.Reason.REPLACE);
         }
         session.send(frame, snapshot);
@@ -457,14 +465,20 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
                 session.disposePresentation();
                 throw new IllegalStateException("Engine closed during presentation");
             }
-            session.cancelTask = scheduler.repeat(player, session::updateDirty, session::detach);
             old = sessions.put(player.getUniqueId(), session);
+            try {
+                session.cancelTask = scheduler.repeat(player, session::updateDirty, session::detach);
+            } catch (RuntimeException failure) {
+                session.end(ViewLifecycle.Reason.SCHEDULER_RETIRED);
+                if (old != null) old.end(ViewLifecycle.Reason.REPLACE);
+                throw failure;
+            }
         }
         if (old != null) {
             old.end(ViewLifecycle.Reason.REPLACE);
         }
+        if (!session.isActive()) throw new IllegalStateException("Session retired during opening");
         session.notifyHook(ViewLifecycle.Event.OPEN, ViewLifecycle.Reason.OPEN);
-        return session;
     }
 
     @Override
@@ -496,6 +510,39 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
         if (session != null) {
             session.end(ViewLifecycle.Reason.QUIT);
         }
+    }
+
+    /**
+     * Retires the player's session after an uncancelled death.
+     *
+     * @param event Paper death event
+     * @since 1.0.0
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onDeath(PlayerDeathEvent event) {
+        var session = sessions.get(event.getEntity().getUniqueId());
+        if (session != null) session.end(ViewLifecycle.Reason.DEATH);
+    }
+
+    boolean isStale(Renderer.Request<Player, ItemStack> request) {
+        var session = sessions.get(request.player().getUniqueId());
+        return session == null || !session.isActive() || !session.id.equals(request.sessionId())
+            || session.revision() != request.revision();
+    }
+
+    void screenClosed(Renderer.Request<Player, ItemStack> request, InventoryCloseEvent.Reason reason) {
+        var session = sessions.get(request.player().getUniqueId());
+        if (session == null || session.presenting || !session.id.equals(request.sessionId())
+            || session.shownRevision != request.revision()) {
+            return;
+        }
+        session.end(switch (reason) {
+            case PLAYER -> ViewLifecycle.Reason.SCREEN_CLOSED;
+            case OPEN_NEW -> ViewLifecycle.Reason.SCREEN_REPLACED;
+            case DEATH -> ViewLifecycle.Reason.DEATH;
+            case DISCONNECT -> ViewLifecycle.Reason.QUIT;
+            default -> ViewLifecycle.Reason.SCREEN_LOST;
+        });
     }
 
     /**
@@ -546,11 +593,10 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
             if (scheduler.owns(session.entity)) {
                 session.end(ViewLifecycle.Reason.ENGINE_CLOSE);
             } else {
-                session.cancelTask.run();
-                session.detach();
+                session.end(ViewLifecycle.Reason.ENGINE_CLOSE, false);
                 if (plugin.isEnabled()) {
                     try {
-                        scheduler.next(session.entity, () -> session.end(ViewLifecycle.Reason.ENGINE_CLOSE));
+                        scheduler.next(session.entity, () -> session.release(ViewLifecycle.Reason.ENGINE_CLOSE));
                     } catch (RejectedExecutionException retired) {
                         // Logical state is detached. A retired owner cannot dispose an inventory.
                         plugin.getLogger().fine("Session owner unavailable during shutdown: " + session.id);
@@ -600,9 +646,13 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
         final Map<String, ViewTemplate<Player, ItemStack>> registry = views;
         final Deque<Frame> stack = new ArrayDeque<>();
         final ViewState state;
-        long revision;
+        final AtomicLong revision = new AtomicLong();
         boolean suspended;
-        boolean ended;
+        volatile boolean ended;
+        volatile Context committed;
+        final Map<Object, Fallback> fallbacks = new LinkedHashMap<>();
+
+        private record Fallback(Consumer<CloseContext> callback, Predicate<Context> presented) {}
 
         void notifyHook(ViewLifecycle.Event event, ViewLifecycle.Reason reason) {
             notifying.set(true);
@@ -632,7 +682,7 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
 
         @Override
         public @NotNull SessionDiagnostics diagnostics() {
-            return new SessionDiagnostics(invalidations, renders, sends, revision, isActive(), isSuspended(), lastError);
+            return new SessionDiagnostics(invalidations, renders, sends, revision(), isActive(), isSuspended(), lastError);
         }
 
         Runnable cancelTask = () -> {
@@ -642,12 +692,13 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
         boolean interval;
 
         private void updateDirty() {
-            if (!isActive() || closed) return;
+            if (!isActive()) return;
             ticks += 5;
             if (ticks >= 6000) {
                 end(ViewLifecycle.Reason.TIMEOUT);
                 return;
             }
+            if (lostOwnership()) return;
             var done = pending.get();
             if (done != null && done.isDone() && pending.compareAndSet(done, null)) {
                 try {
@@ -658,20 +709,32 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
             }
             if (!isActive() || suspended) return;
             var owned = presentation instanceof Renderer.OwnedHandle handle ? handle : null;
-            if (owned != null && (!owned.owns() || owned.busy() || owned.editing())) return;
+            if (presentation.editing() || owned != null && owned.busy()) return;
             boolean packChanged = owned != null && !pack(entity).equals(shownPack);
             var frame = stack.element();
             if (!(dirty || interval || packChanged || frame.animations.advancing())) return;
-            if (!packChanged && ticks - lastEvaluation < frame.template.refreshPolicy().intervalTicks()) return;
+            var policy = frame.template.refreshPolicy();
+            if (!packChanged && ticks - lastEvaluation < policy.intervalTicks()) return;
             dirty = false;
             try {
                 var snapshot = evaluate(frame);
-                if (owned != null && (packChanged || shownRevision != revision || !logical.equals(shown) || !sameDisplayContext(snapshot, displayed))) {
+                if (!isActive() || suspended || stack.peek() != frame || !shown.inputs().isEmpty() || !logical.inputs().isEmpty()) return;
+                boolean reopen = policy.safety() == RefreshSafety.ALLOW_REOPEN
+                    && (frame.renderer == PaperDialogRenderers.NATIVE || frame.renderer instanceof PaperDialogRenderers.Canvas);
+                if ((owned != null || reopen)
+                    && (packChanged || shownRevision != revision() || !logical.equals(shown) || !sameDisplayContext(snapshot, displayed))) {
                     send(frame, snapshot);
                 }
             } catch (RuntimeException failure) {
                 lastError = failure.getClass().getName();
+                dirty = isActive();
             }
+        }
+
+        private boolean lostOwnership() {
+            if (!(presentation instanceof Renderer.OwnedHandle owned) || owned.owns()) return false;
+            end(ViewLifecycle.Reason.SCREEN_LOST);
+            return true;
         }
 
         long loadGeneration;
@@ -685,7 +748,14 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
         Session(Player player, Context initial) {
             entity = player;
             owner = player.getUniqueId();
-            state = new ViewState(initial, this::invalidate);
+            committed = initial;
+            state = new ViewState(initial, this::stateChanged);
+        }
+
+        private void stateChanged() {
+            // Retirement must never iterate the owner's mutable state map.
+            committed = state.snapshot();
+            invalidate();
         }
 
         void invalidate() {
@@ -709,8 +779,7 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
         }
 
         private void detach() {
-            sessions.remove(owner, this);
-            cancelPending();
+            end(closed ? ViewLifecycle.Reason.ENGINE_CLOSE : ViewLifecycle.Reason.SCHEDULER_RETIRED, false);
         }
 
         private void track(CompletableFuture<Runnable> operation) {
@@ -770,7 +839,7 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
             active();
             Objects.requireNonNull(receive);
             var ownerPlayer = player();
-            revision++;
+            revision.incrementAndGet();
             stack.element().animations.suspend(ticks);
             suspended = true;
             disposePresentation();
@@ -778,7 +847,7 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
             retireLoad();
             long generation = loadGeneration;
             try {
-                var operation = provider.open(ownerPlayer, request);
+                CompletionStage<InputProvider.@Nullable Result<T>> operation = provider.open(ownerPlayer, request);
                 if (!isActive() || generation != loadGeneration) return;
                 track(operation.handle((var result, @Nullable var error) -> (Runnable) () -> {
                     if (!isActive() || generation != loadGeneration) return;
@@ -815,7 +884,7 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
 
         @Override
         public long revision() {
-            return revision;
+            return revision.get();
         }
 
         @Override
@@ -849,7 +918,7 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
 
         @Override
         public boolean isActive() {
-            return !closed && sessions.get(owner) == this;
+            return !ended && !closed && sessions.get(owner) == this;
         }
 
         @Override
@@ -916,7 +985,7 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
             var frame = stack.element();
             var owned = presentation instanceof Renderer.OwnedHandle handle ? handle : null;
             if (owned != null) {
-                if (!owned.owns()) return;
+                if (lostOwnership()) return;
                 if (owned.busy()) {
                     dirty = true;
                     return;
@@ -925,12 +994,14 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
             dirty = false;
             var snapshot = evaluate(frame);
             if (presentation.editing()) return;
-            if (frame.renderer instanceof PaperDialogRenderers.Canvas && shownRevision == revision && !shown.inputs().isEmpty()) return;
+            if (frame.renderer instanceof PaperDialogRenderers.Canvas && shownRevision == revision() && !shown.inputs().isEmpty()) return;
             boolean changedHeader = owned != null && (!pack(entity).equals(shownPack) || !logical.title().equals(shown.title()));
-            if (!changedHeader && shownRenderer == renderer(frame, player(), logical) && shownRevision == revision
-                && (ticks - sentAt < frame.template.refreshPolicy().intervalTicks()
-                    || logical.equals(shown) && sameDisplayContext(snapshot, displayed))) {
-                return;
+            if (!changedHeader && shownRenderer == renderer(frame, player(), logical) && shownRevision == revision()) {
+                if (logical.equals(shown) && sameDisplayContext(snapshot, displayed)) return;
+                if (ticks - sentAt < frame.template.refreshPolicy().intervalTicks()) {
+                    dirty = owned != null || frame.template.refreshPolicy().safety() == RefreshSafety.ALLOW_REOPEN;
+                    return;
+                }
             }
             send(frame, snapshot);
         }
@@ -942,20 +1013,94 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
         }
 
         @Override
+        public @NotNull CloseRegistration onClose(@NotNull Consumer<CloseContext> callback, @NotNull Predicate<Context> presented) {
+            active();
+            var key = new Object();
+            var registrations = fallbacks;
+            synchronized (registrations) {
+                if (ended) throw new IllegalStateException("Session ended");
+                registrations.put(key, new Fallback(Objects.requireNonNull(callback), Objects.requireNonNull(presented)));
+            }
+            return () -> {
+                synchronized (registrations) {
+                    registrations.remove(key);
+                }
+            };
+        }
+
+        private void acknowledge(Context snapshot) {
+            Map<Object, Fallback> pending;
+            synchronized (fallbacks) {
+                if (fallbacks.isEmpty()) return;
+                pending = Map.copyOf(fallbacks);
+            }
+            notifying.set(true);
+            try {
+                pending.forEach((key, fallback) -> {
+                    try {
+                        if (fallback.presented.test(snapshot)) {
+                            synchronized (fallbacks) {
+                                fallbacks.remove(key);
+                            }
+                        }
+                    } catch (RuntimeException failure) {
+                        plugin.getLogger().warning("Presentation predicate failed for " + id);
+                    }
+                });
+            } finally {
+                notifying.remove();
+            }
+        }
+
+        @Override
         public void close() {
+            if (ended) return;
             mutationAllowed();
             if (!scheduler.owns(entity)) throw new IllegalStateException("Expected player owner thread");
             end(ViewLifecycle.Reason.EXPLICIT);
         }
 
         void end(ViewLifecycle.Reason reason) {
-            if (ended) return;
-            ended = true;
-            revision++;
+            end(reason, true);
+        }
+
+        private void end(ViewLifecycle.Reason reason, boolean ownerThread) {
+            List<Fallback> callbacks;
+            CloseContext context;
+            synchronized (fallbacks) {
+                if (ended) return;
+                ended = true;
+                revision.incrementAndGet();
+                sessions.remove(owner, this);
+                context = new CloseContext(id, reason, committed);
+                callbacks = List.copyOf(fallbacks.values());
+                fallbacks.clear();
+            }
+            if (reason != ViewLifecycle.Reason.SCHEDULER_RETIRED) {
+                try {
+                    cancelTask.run();
+                } catch (RuntimeException failure) {
+                    plugin.getLogger().warning("Task cancellation failed for " + id);
+                }
+            }
+            cancelPending();
+            notifying.set(true);
+            try {
+                for (var fallback : callbacks) {
+                    try {
+                        fallback.callback.accept(context);
+                    } catch (RuntimeException failure) {
+                        plugin.getLogger().warning("Close callback failed for " + id + ": " + failure);
+                    }
+                }
+            } finally {
+                notifying.remove();
+                if (ownerThread) release(reason);
+            }
+        }
+
+        private void release(ViewLifecycle.Reason reason) {
             disposePresentation();
-            cancelTask.run();
-            retireLoad();
-            sessions.remove(owner, this);
             interval = false;
             dirty = false;
             stack.clear();
@@ -1003,23 +1148,29 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
 
         private boolean enabled(Frame frame, Predicate<Context> guard) {
             enterEvaluation();
+            boolean advancing = frame.animations.advancing();
             try {
                 return guard.test(sampleContext(frame));
             } finally {
+                if (advancing && !frame.animations.advancing()) dirty = true;
                 evaluating = false;
             }
         }
 
         private void present(Frame frame) {
+            if (lostOwnership()) throw new IllegalStateException("Screen ownership lost");
             var snapshot = evaluate(frame);
             send(frame, snapshot);
+            if (!isActive()) throw new IllegalStateException("Session ended during navigation");
         }
 
         private void send(Frame frame, Context snapshot) {
+            if (ended || closed || !stack.isEmpty() && !isActive()) return;
             var player = entity;
             var content = logical;
             var renderer = renderer(frame, player, content);
-            long next = revision + 1;
+            long previous = revision();
+            long next = previous + 1;
             var request = new Renderer.Request<>(player, id, next, snapshot, content, frame.draft, pack(player),
                 (actor, index, fields, guard) -> dispatch(frame, next, index, actor, fields, guard, renderer));
             presenting = true;
@@ -1027,24 +1178,29 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
             try {
                 boolean updated = false;
                 if (stack.peek() == frame && renderer == shownRenderer && presentation instanceof Renderer.OwnedHandle owned) {
-                    if (!owned.owns() || owned.busy()) return;
+                    if (lostOwnership() || owned.busy()) return;
                     updated = renderer.update(owned, request);
-                    if (!owned.owns()) return;
+                    if (lostOwnership()) return;
                 }
                 if (!updated) {
                     replacing = true;
                     disposePresentation();
+                    if (ended || closed) return;
                     presentation = Objects.requireNonNull(renderer.present(request), "Missing renderer handle");
+                    if (ended || closed) {
+                        disposePresentation();
+                        return;
+                    }
                 }
             } catch (RuntimeException failure) {
                 if (replacing) {
-                    end(ViewLifecycle.Reason.EXPLICIT);
+                    end(ViewLifecycle.Reason.SEND_FAILURE);
                 }
                 throw failure;
             } finally {
                 presenting = false;
             }
-            revision = next;
+            if (!revision.compareAndSet(previous, next)) return;
             shownRevision = next;
             shownRenderer = renderer;
             shownPack = request.pack();
@@ -1054,6 +1210,7 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
             shown = content;
             displayed = snapshot;
             dirty = false;
+            acknowledge(snapshot);
         }
 
         private Renderer<Player, ItemStack> renderer(Frame frame, Player player, ViewContent<Player, ItemStack> content) {
@@ -1085,24 +1242,23 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
             Predicate<Context> guard,
             Renderer<Player, ItemStack> renderer
         ) {
-            if (sender == null || !scheduler.owns(sender) || presenting || !sender.getUniqueId().equals(owner) || !isActive() || suspended || revision != next
+            if (sender == null || !scheduler.owns(sender) || presenting || !sender.getUniqueId().equals(owner) || !isActive() || suspended || revision() != next
                 || stack.peek() != frame || index < 0 || index >= shown.buttons().size()) {
                 return;
             }
-            if (presentation instanceof Renderer.OwnedHandle owned) {
-                if (!owned.owns()) return;
+            if (presentation instanceof Renderer.OwnedHandle) {
+                if (lostOwnership()) return;
                 if (!pack(sender).equals(shownPack)) {
                     refresh();
                     return;
                 }
             }
-            if (renderer != null && !renderer.available(sender, shown)) return;
-            if (guard != null && !enabled(frame, guard)) return;
             var button = shown.buttons().get(index);
+            if (!renderer.available(sender, shown)) return;
+            if (guard != null && !enabled(frame, guard)) return;
             boolean playbackControl = !button.readsInputs() && button.action() instanceof AnimationAction<?>;
-            if (!playbackControl) {
-                revision++;
-            }
+            boolean accepted = playbackControl ? revision() == next : revision.compareAndSet(next, next + 1);
+            if (!accepted) return;
             var submission = new HashMap<String, Object>();
             if (button.readsInputs()) {
                 for (var input : shown.inputs()) {
@@ -1128,8 +1284,7 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
                     // A no-op playback command can leave an input-free Canvas and its other buttons active.
                     if (beforeAnimation != animationChanges || renderer == PaperDialogRenderers.NATIVE
                         || renderer instanceof PaperDialogRenderers.Canvas && !retainedCanvas) {
-                        revision++;
-                        refresh();
+                        if (revision.compareAndSet(next, next + 1)) refresh();
                     }
                     return;
                 }
@@ -1140,7 +1295,7 @@ public final class PaperViewel implements Viewel<Player, ItemStack>, Listener {
                 close();
                 return;
             }
-            if (isActive() && !suspended && revision == next + 1
+            if (isActive() && !suspended && revision() == next + 1
                 && (beforeAnimation != animationChanges
                     || presentation instanceof Renderer.OwnedHandle owned && owned.refreshAfterAction()
                 || frame.template.refreshPolicy().mode() == RefreshPolicy.Mode.ON_ACTION)) {

@@ -10,7 +10,7 @@ Use `canvas.show-title: false` when the scene draws its own title. The option hi
 
 An input-free Canvas that allows Escape uses an empty dialog list, which leaves the glyph actions in the body. A scene that disables Escape uses a notice dismissal button. Glyph actions are checked against the session, displayed revision, matching applied pack, and current action guard.
 
-On Paper, visible changes require a full Dialog send. A refresh can leave an identical presentation in place. Consuming a callback can require a new revision even if the picture is unchanged. State updates and clock samples alone cannot safely reopen a Dialog.
+On Paper, visible changes require a full Dialog send. A refresh can leave an identical presentation in place. Consuming a callback can require a new revision even if the picture is unchanged. Input-free views can opt into [automatic sends](sessions.md#automatic-presentation) with the risk of reopening a dismissed Dialog.
 
 ## Captions and forms
 

@@ -11,6 +11,8 @@ The RPG journal running in Minecraft 26.4. Try it with the [reference plugin](te
 - Choose a native Dialog, a pack-backed Canvas, a read-only chest container, or an Anvil text editor. Register your own presentation through the renderer SPI.
 - Generate a standalone resource pack or export assets into your existing pack pipeline.
 
+**Dialog safety.** Native and Canvas require full Dialog sends. The default `owned-only` policy prevents unsolicited Dialog sends. Opting into [`allow-reopen`](docs/sessions.md#automatic-presentation) can reopen a dismissed Dialog or cover another UI. Use [session close callbacks](docs/sessions.md#session-close-callbacks) for work pending at termination.
+
 ## Install
 
 Use JDK 25 for the Paper integration. Gradle Kotlin DSL:

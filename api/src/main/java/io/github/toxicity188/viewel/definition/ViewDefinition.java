@@ -817,19 +817,34 @@ public record ViewDefinition(
      * @param policy           policy used by this operation
      * @param watch            invalidation keys, with an empty list matching all keys
      * @param minIntervalTicks minimum interval between evaluations, or null for the default
+     * @param safety           automatic presentation policy, or null for owned-only
      * @since 1.0.0
      */
     public record Refresh(
         String policy,
         @YamlNullable List<String> watch,
-        @SerializedName("min-interval-ticks") @YamlNullable @Nullable Integer minIntervalTicks
+        @SerializedName("min-interval-ticks") @YamlNullable @Nullable Integer minIntervalTicks,
+        @YamlNullable @Nullable String safety
     ) {
+        /**
+         * Creates a refresh declaration with default ownership checks.
+         *
+         * @param policy           logical refresh policy
+         * @param watch            keys to watch, or null to match all
+         * @param minIntervalTicks minimum evaluation interval, or null for the default
+         * @since 1.0.0
+         */
+        public Refresh(String policy, @Nullable List<String> watch, @Nullable Integer minIntervalTicks) {
+            this(policy, watch, minIntervalTicks, null);
+        }
+
         /**
          * Creates a refresh declaration with a snapshot of its watched keys.
          *
          * @param policy           policy used by this operation
          * @param watch            invalidation keys, with an empty list matching all keys
          * @param minIntervalTicks minimum interval between evaluations, or null for the default
+         * @param safety           automatic presentation policy, or null for owned-only
          * @since 1.0.0
          */
         public Refresh {

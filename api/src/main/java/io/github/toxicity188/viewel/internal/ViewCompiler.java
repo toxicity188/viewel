@@ -24,6 +24,7 @@ import io.github.toxicity188.viewel.layout.CanvasLayout;
 import io.github.toxicity188.viewel.render.Presentation;
 import io.github.toxicity188.viewel.render.RendererProvider;
 import io.github.toxicity188.viewel.session.RefreshPolicy;
+import io.github.toxicity188.viewel.session.RefreshSafety;
 import io.github.toxicity188.viewel.state.StateKey;
 import io.github.toxicity188.viewel.state.ViewState;
 import io.github.toxicity188.viewel.view.ViewBuilder;
@@ -355,7 +356,8 @@ public final class ViewCompiler<P, I> {
         var refresh = definition.refresh();
         return refresh == null ? template : template.withRefreshPolicy(new RefreshPolicy(
             enumValue(RefreshPolicy.Mode.class, refresh.policy()), Set.copyOf(refresh.watch()),
-            Objects.requireNonNullElse(refresh.minIntervalTicks(), 5)));
+            Objects.requireNonNullElse(refresh.minIntervalTicks(), 5),
+            enumValue(RefreshSafety.class, Objects.requireNonNullElse(refresh.safety(), "owned-only"))));
     }
 
     private void compileInput(ViewBuilder<P, I> view, Input input) {

@@ -105,7 +105,37 @@ public interface ViewLifecycle<P> {
          *
          * @since 1.0.0
          */
-        SEND_FAILURE
+        SEND_FAILURE,
+        /**
+         * The player died.
+         *
+         * @since 1.0.0
+         */
+        DEATH,
+        /**
+         * The player closed a verified screen.
+         *
+         * @since 1.0.0
+         */
+        SCREEN_CLOSED,
+        /**
+         * Another screen replaced a verified screen.
+         *
+         * @since 1.0.0
+         */
+        SCREEN_REPLACED,
+        /**
+         * A renderer lost ownership without a more precise cause.
+         *
+         * @since 1.0.0
+         */
+        SCREEN_LOST,
+        /**
+         * The entity scheduler retired before ordinary cleanup.
+         *
+         * @since 1.0.0
+         */
+        SCHEDULER_RETIRED
     }
 
     /**

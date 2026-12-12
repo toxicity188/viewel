@@ -26,8 +26,8 @@ final class PlayerScheduler {
 
     Runnable repeat(Player player, Runnable action, Runnable retired) {
         var task = library.getScheduler().runAtEntityTimer(player, action, retired, 5, 5);
-        return task == null ? () -> {
-        } : task::cancel;
+        if (task == null) throw new RejectedExecutionException("Player scheduler has retired");
+        return task::cancel;
     }
 
     Executor executor(Player player) {

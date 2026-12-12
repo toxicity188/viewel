@@ -7,7 +7,7 @@ const path = new URL("journal/caption.json", root);
 const font = JSON.parse(await readFile(path, "utf8"));
 const korean = font.providers.find(provider => provider.file === "viewel:font/caption_ko.png");
 const profile = await readFile(new URL("profile.yml", root), "utf8");
-const actions = "강화 추가 강화 재시도 진행 확인 재료 부족";
+const actions = "강화 추가 강화 재시도 강화 중 재료 부족";
 const chars = [...new Set((profile + actions).match(/[가-힣]/g))].sort();
 const rows = Math.ceil(chars.length / 16);
 korean.chars = Array.from({length: rows}, (_, row) =>

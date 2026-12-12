@@ -11,12 +11,12 @@ The reference plugin is a runnable RPG journal and a set of examples for plugin 
 | `/vieweltest` or `/vt` | Open Profile. Accept the optional pack to see Canvas. Decline to use Native. |
 | **Stats** and **Equipment** | Read live attributes and six equipment slots. The demo toggles marked items in empty slots on the disposable player. |
 | **Edit name** | Validate a native text input, then return to Profile with the saved name. Cancel preserves the previous value. |
-| **Enhance** | Spend two session-only demo materials. Use **Check progress** to sample the forge, then open **Stats** to see the result. |
+| **Enhance** | Spend two session-only materials. Watch progress and the result appear automatically over 60 ticks. Open **Stats** to see the committed values. |
 | **Async data** and **List** | Retry a load and page through the list. |
 | `/vieweltest container` | Open a read-only chest with live item updates. Choose **Edit name** for the Anvil renderer. |
 | `/vieweltest raster` | Move a marker across four map tiles. The new sample uses the same applied pack. |
 
-Use **Refresh** when you want to show updated logical state in a Dialog. The chest can update its owned slots in place.
+Only the forge uses [automatic Dialog sends](../docs/sessions.md#automatic-presentation). Escape may reopen it during playback. Run `/vieweltest end` during forging to see the committed result logged once. A successful result send removes that fallback. Other Dialogs use explicit actions. The chest can update its owned slots in place.
 
 See the [client captures](../docs/client-testing.md#equipment-enhancement-and-alignment) for the four enhancement states and equipment alignment.
 

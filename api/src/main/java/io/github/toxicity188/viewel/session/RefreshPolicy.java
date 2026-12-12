@@ -4,17 +4,19 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Controls logical evaluation. Native transmission always requires a host or player request.
+ * Controls logical evaluation and automatic presentation.
  *
  * @param mode          refresh mode
  * @param watch         immutable set of watched keys, with an empty set matching all keys
  * @param intervalTicks minimum logical evaluation interval in ticks
+ * @param safety        permission for automatic presentation
  * @since 1.0.0
  */
 public record RefreshPolicy(
     Mode mode,
     Set<String> watch,
-    int intervalTicks
+    int intervalTicks,
+    RefreshSafety safety
 ) {
     /**
      * When the engine evaluates invalidations or presents an action result.
@@ -56,7 +58,7 @@ public record RefreshPolicy(
     public static final RefreshPolicy DEFAULT = new RefreshPolicy(Mode.ON_CHANGE, Set.of(), 5);
 
     /**
-     * Creates a logical refresh policy with an immutable set of watched keys.
+     * Preserves the default ownership requirement.
      *
      * @param mode          refresh mode
      * @param watch         immutable set of watched keys, with an empty set matching all keys
@@ -64,8 +66,23 @@ public record RefreshPolicy(
      * @throws IllegalArgumentException if the interval is less than five ticks
      * @since 1.0.0
      */
+    public RefreshPolicy(Mode mode, Set<String> watch, int intervalTicks) {
+        this(mode, watch, intervalTicks, RefreshSafety.OWNED_ONLY);
+    }
+
+    /**
+     * Copies the watched keys and validates the evaluation interval.
+     *
+     * @param mode          refresh mode
+     * @param watch         keys to watch, with an empty set matching all keys
+     * @param intervalTicks minimum logical evaluation interval in ticks
+     * @param safety        permission for automatic presentation
+     * @throws IllegalArgumentException if the interval is less than five ticks
+     * @since 1.0.0
+     */
     public RefreshPolicy {
         Objects.requireNonNull(mode);
+        Objects.requireNonNull(safety);
         watch = Set.copyOf(watch);
         if (intervalTicks < 5) throw new IllegalArgumentException("Minimum refresh interval is five ticks");
     }

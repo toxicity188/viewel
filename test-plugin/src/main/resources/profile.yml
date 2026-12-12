@@ -262,6 +262,7 @@ views:
       - {"preset":"back","label":{"value":"Cancel","lang":{"ko":{"value":"취소"}}}}
   animation:
     renderer: canvas
+    refresh: {policy: on-change, safety: allow-reopen}
     theme: rpg
     canvas:
       show-title: false
@@ -329,7 +330,7 @@ views:
         - {"type":"image","x":104,"y":90,"width":8,"height":8,"sprite":"failure","visible":"forgeFAILURE"}
         - {"type":"text","x":282,"y":162,"width":56,"height":9,"value":"percent","align":"end"}
         - {"type":"progress","x":14,"y":180,"width":324,"height":8,"value":"forgeProgress"}
-        - {"type":"button","x":14,"y":198,"width":154,"height":18,"index":0,"enabled":"canCheck","value":"canAttempt"}
+        - {"type":"button","x":14,"y":198,"width":154,"height":18,"index":0,"enabled":"canAttempt","value":"canAttempt"}
         - {"type":"button","x":174,"y":198,"width":79,"height":18,"index":1}
         - {"type":"button","x":259,"y":198,"width":79,"height":18,"index":2}
     layout: {type: multi-action, columns: 3}

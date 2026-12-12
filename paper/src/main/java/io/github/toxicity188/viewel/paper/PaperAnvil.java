@@ -25,7 +25,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
-import java.util.function.Predicate;
 
 final class PaperAnvil implements Renderer<Player, ItemStack> {
     /**
@@ -46,20 +45,20 @@ final class PaperAnvil implements Renderer<Player, ItemStack> {
     private final PlayerScheduler scheduler;
     private final @Nullable PaperCanvas pack;
     private final Component decoration;
-    private final Predicate<Request<Player, ItemStack>> current;
+    private final PaperViewel engine;
 
     private PaperAnvil(
         Plugin plugin,
         PlayerScheduler scheduler,
         @Nullable PaperCanvas pack,
         Component decoration,
-        Predicate<Request<Player, ItemStack>> current
+        PaperViewel engine
     ) {
         this.plugin = plugin;
         this.scheduler = scheduler;
         this.pack = pack;
         this.decoration = decoration;
-        this.current = current;
+        this.engine = engine;
     }
 
     static PaperAnvil compile(
@@ -68,7 +67,7 @@ final class PaperAnvil implements Renderer<Player, ItemStack> {
         PlayerScheduler scheduler,
         @Nullable PaperCanvas pack,
         Presentation.Extension<Player> settings,
-        Predicate<Request<Player, ItemStack>> current
+        PaperViewel engine
     ) {
         var payload = settings.payload();
         var options = payload == null ? new Options(null, null)
@@ -78,7 +77,7 @@ final class PaperAnvil implements Renderer<Player, ItemStack> {
         }
         var decoration = pack != null && pack.theme().equals(options.theme())
             ? pack.sprite().apply(options.background()) : Component.empty();
-        return new PaperAnvil(plugin, scheduler, pack, decoration, current);
+        return new PaperAnvil(plugin, scheduler, pack, decoration, engine);
     }
 
     @Override
@@ -132,7 +131,7 @@ final class PaperAnvil implements Renderer<Player, ItemStack> {
                     // Finish the inventory click transaction before closing the owned menu.
                     return scheduler.next(request.player(), () -> {
                     }).thenApply(ignored -> List.of((anvil, _) -> {
-                        if (!ownsInventory() || !current.test(request)) return;
+                        if (!ownsInventory() || engine.isStale(request)) return;
                         submitting = true;
                         anvil.closeInventory();
                         schedule(ActionIntent.SUBMIT, Map.of(input.id(), value));
@@ -143,16 +142,21 @@ final class PaperAnvil implements Renderer<Player, ItemStack> {
         @EventHandler
         public void closed(InventoryCloseEvent event) {
             if (event.getPlayer() != request.player() || disposed || gui == null || !event.getInventory().equals(gui.getInventory())) return;
-            if (!submitting && event.getReason() == InventoryCloseEvent.Reason.PLAYER) {
-                schedule(ActionIntent.CANCEL, Map.of());
-            }
             HandlerList.unregisterAll(this);
+            if (submitting) return;
+            if (event.getReason() == InventoryCloseEvent.Reason.PLAYER) {
+                schedule(ActionIntent.CANCEL, Map.of());
+            } else {
+                disposed = true;
+                engine.screenClosed(request, event.getReason());
+            }
         }
 
         private void schedule(ActionIntent intent, Map<String, ?> fields) {
             scheduler.next(request.player(), () -> {
-                if (disposed || !request.player().isOnline()
-                    || request.player().getOpenInventory().getTopInventory().getType() != InventoryType.CRAFTING) {
+                if (disposed || !request.player().isOnline() || engine.isStale(request)) return;
+                if (request.player().getOpenInventory().getTopInventory().getType() != InventoryType.CRAFTING) {
+                    engine.screenClosed(request, InventoryCloseEvent.Reason.OPEN_NEW);
                     return;
                 }
                 request.submit().accept(request.player(), PaperViewel.buttonWithIntent(request.content(), intent), fields, null);

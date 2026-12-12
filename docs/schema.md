@@ -98,6 +98,10 @@ views:
 
 In Java, you can pass component and item templates directly to `ViewBuilder`. The reference plugin's [provider registrations](../test-plugin/src/main/java/io/github/toxicity188/viewel/demo/ViewelTest.java) include live attributes, six equipment slots, and localized labels. Its [bundle](../test-plugin/src/main/resources/profile.yml) contains their payloads.
 
+## Refresh a view
+
+Set `refresh.policy` to `manual`, `on-change` (default), `on-action`, or `interval`. An empty `watch` matches every key. The minimum `min-interval-ticks` is five. Set `refresh.safety` to `owned-only` (default) or `allow-reopen`. Read the [Dialog safety limits](sessions.md#automatic-presentation) before enabling automatic sends.
+
 ## Reuse and filter content
 
 - Define body fragments under `fragments` and insert them with an `include` body. Cycles, depth above 32, and expansion beyond 1,024 body elements fail.

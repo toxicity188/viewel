@@ -13,6 +13,7 @@ import io.github.toxicity188.viewel.definition.ViewBundle;
 import io.github.toxicity188.viewel.definition.ViewelGaml;
 import io.github.toxicity188.viewel.internal.ViewCompiler;
 import io.github.toxicity188.viewel.render.Renderer;
+import io.github.toxicity188.viewel.session.RefreshSafety;
 import io.github.toxicity188.viewel.view.ViewContent;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
@@ -65,6 +66,8 @@ class ProfileBundleTest {
                 callbacks, ignored -> Audience.empty()).compile(bundle);
             for (var entry : views.entrySet()) {
                 var template = entry.getValue();
+                assertEquals(entry.getKey().equals("animation") ? RefreshSafety.ALLOW_REOPEN : RefreshSafety.OWNED_ONLY,
+                    template.refreshPolicy().safety(), entry.getKey());
                 var en = template.render(Locale.US, context);
                 var ko = template.render(Locale.KOREA, context);
                 assertNotEquals(en.title(), ko.title(), entry.getKey());

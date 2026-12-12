@@ -25,7 +25,39 @@ builder.callback("example:save", action -> {
 
 The snippet uses `java.util.List`, `java.util.Objects`, and Viewel's `state.StateKey` and `state.ComputedState`. The test plugin computes page boundaries and animation controls with the same API.
 
-For plugin data outside Viewel state, tell the engine when a watched value changes. For example, declare `refresh: {policy: on-change, watch: [equipment]}` and call `engine.invalidate(player, "equipment")` from your equipment integration. Viewel coalesces invalidations. Owned presenters can refresh visible content under their policy. Native and Canvas require an explicit presentation to show the new state.
+For plugin data outside Viewel state, tell the engine when a watched value changes. For example, declare `refresh: {policy: on-change, watch: [equipment]}` and call `engine.invalidate(player, "equipment")` from your equipment integration. Viewel coalesces invalidations.
+
+## Automatic presentation
+
+The default `owned-only` allows automatic updates on verified screens such as the read-only chest. Native and Canvas evaluate changes but wait for an action or host refresh. To allow full Dialog sends on one input-free view, add this setting to its declaration.
+
+```yaml
+refresh:
+  policy: on-change
+  safety: allow-reopen
+  min-interval-ticks: 5
+```
+
+In Java, use `new RefreshPolicy(RefreshPolicy.Mode.ON_CHANGE, Set.of(), 5, RefreshSafety.ALLOW_REOPEN)`. Both Viewel types live in the `session` package. The three-argument constructor and version 1 YAML without `safety` retain `OWNED_ONLY`.
+
+The existing five-tick owner task checks the configured interval, watches, animation playback and displayed revision. Unchanged content and context keep their callbacks. A completed tween can send its final sample. Automatic sends skip forms, active editors, external input and busy handles. Extension renderers still need verified ownership.
+
+**Dialogs have no reliable close or current-screen signal.** Escape and foreign replacement can go unnoticed. Until the logical session ends, another send can reopen the Dialog, cover another UI, or reset scroll and focus. Use the default if this is unacceptable. End the session when the host knows the interaction has ended.
+
+## Session close callbacks
+
+Register on the active owner thread. Keep the returned `CloseRegistration` and call `close()` to cancel it after delivery. Cancellation is idempotent and thread-safe. Each registration still pending when termination starts runs once, after the session and its submissions are invalidated. One callback failure does not prevent the others from running.
+
+```java
+var fallback = session.onClose(close ->
+    logger.info("Pending result for " + close.sessionId() + " ended with " + close.reason()));
+```
+
+`CloseContext.state()` is a shallow snapshot of the last committed shared state. It excludes locals, drafts and render-only values. Keep values immutable. The callback can run synchronously on the entity owner, a scheduler retirement thread or the thread closing the engine. Do not block, access Bukkit objects, capture the player or navigate. Queue immutable data for further processing. Owner-only renderer disposal and `ViewLifecycle` hooks can be unavailable after retirement.
+
+Explicit close, death, disconnect, session replacement, timeout, failed presentation replacement, verified screen loss, scheduler retirement and shutdown end a session. Push, Back, frame replacement and internal redraws do not. Inventory events distinguish `SCREEN_CLOSED` from `SCREEN_REPLACED` when possible. An ownership check alone yields `SCREEN_LOST`. Closing an Anvil to submit or return to its parent is an internal transition.
+
+For results shown through Viewel, `session.onClose(callback, presented)` unregisters automatically when a successful send matches the pure displayed-context predicate. Rendering alone cannot disarm the fallback. A successful server send does not confirm client receipt. See [equipment enhancement](animation.md#equipment-enhancement).
 
 ## Open and submit a form
 

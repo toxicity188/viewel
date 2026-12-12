@@ -3,7 +3,6 @@ package io.github.toxicity188.viewel.paper;
 import io.github.toxicity188.gaml.annotation.YamlNullable;
 import io.github.toxicity188.viewel.render.Presentation;
 import io.github.toxicity188.viewel.render.Renderer;
-import io.github.toxicity188.viewel.session.ViewSession;
 import io.github.toxicity188.viewel.view.ViewContent;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.ItemLore;
@@ -252,8 +251,7 @@ record PaperContainer(
             if (event.getInventory().getHolder(false) instanceof Screen screen && screen.owner() == engine
                 && event.getPlayer() == screen.displayed.player() && !screen.disposed) {
                 screen.disposed = true;
-                engine.session(screen.displayed.player()).filter(session -> session.id().equals(screen.displayed.sessionId()))
-                    .ifPresent(ViewSession::close);
+                engine.screenClosed(screen.displayed, event.getReason());
             }
         }
     }

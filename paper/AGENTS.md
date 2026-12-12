@@ -70,7 +70,7 @@ Use the portable MeasuredComponent contract for Canvas image and sized item prov
 
 ## Named animation playback
 
-Use the existing owner task and frame clock. Freeze the frame on push and external input, and resume it on Back or input completion. Clock evaluation leaves dialog revisions and drafts intact. Accepted interaction or explicit host refresh can present the current Canvas snapshot. A verified owned inventory can apply animation changes at its refresh interval after any pending click.
+Use the existing owner task and frame clock. Freeze the frame on push and external input, and resume it on Back or input completion. Under the default `OWNED_ONLY`, clock evaluation leaves Dialog revisions and drafts intact. Only explicit `ALLOW_REOPEN` permits changed input-free Native and Canvas Dialogs to resend automatically. Preserve the final sample and document the risk after Escape or foreign replacement. A verified owned inventory can apply animation changes at its refresh interval after any pending click.
 
 Keep session-scoped playback in the owning session. Frame and session tracks share its scheduler. An input-free animation action that changes nothing needs no invalidation. Paper native and Canvas dialog clicks dismiss the client screen, so respond once to an accepted control click even when playback already matches.
 Use the revision's font metrics for Canvas literal runs and button labels. Keep

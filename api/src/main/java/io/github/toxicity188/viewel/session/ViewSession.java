@@ -13,6 +13,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletionStage;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 /**
  * Owner-thread logical session. Activity does not establish client screen ownership.
@@ -232,6 +233,38 @@ public interface ViewSession<P> extends AutoCloseable {
      */
     default void animation(String id, AnimationPlayback.Operation operation, long target) {
         throw new UnsupportedOperationException("Session does not support animation");
+    }
+
+    /**
+     * Registers a one-shot fallback on the active owner thread. Frame navigation does not trigger it.
+     * The session and its submissions are inactive before delivery. Callbacks must be short, thread-safe
+     * and independent of player, world and live session access. Retirement or shutdown can invoke them
+     * synchronously on a non-owner thread. A failing callback does not suppress other registrations.
+     *
+     * @param callback receives the last committed session snapshot
+     * @return an independent cancellation handle
+     * @throws IllegalStateException if the session is inactive, suspended or outside its owner thread
+     * @throws UnsupportedOperationException if the implementation lacks close notifications
+     * @since 1.0.0
+     */
+    default CloseRegistration onClose(Consumer<CloseContext> callback) {
+        return onClose(callback, displayed -> false);
+    }
+
+    /**
+     * Registers the same fallback as {@link #onClose(Consumer)} and cancels it after the first matching
+     * successful presentation. This signals a server send, not client receipt. The pure predicate runs
+     * on the owner thread after each send and must not mutate the session. A failure leaves it registered.
+     *
+     * @param callback  receives the last committed session snapshot
+     * @param presented tests the displayed context, including computed values and animation samples
+     * @return an independent cancellation handle
+     * @throws IllegalStateException if the session is inactive, suspended or outside its owner thread
+     * @throws UnsupportedOperationException if the implementation lacks close notifications
+     * @since 1.0.0
+     */
+    default CloseRegistration onClose(Consumer<CloseContext> callback, Predicate<Context> presented) {
+        throw new UnsupportedOperationException("Session does not support close notifications");
     }
 
     /**
