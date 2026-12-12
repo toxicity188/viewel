@@ -45,9 +45,9 @@ views:
         - {"type":"icon-button","x":14,"y":144,"width":104,"height":18,"index":0,"sprite":"attack_8_center"}
         - {"type":"icon-button","x":124,"y":144,"width":104,"height":18,"index":1,"sprite":"armor_8_center"}
         - {"type":"icon-button","x":234,"y":144,"width":104,"height":18,"index":2,"sprite":"book_8_center"}
-        - {"type":"icon-button","x":14,"y":162,"width":104,"height":18,"index":3,"sprite":"gem_8_center"}
-        - {"type":"icon-button","x":124,"y":162,"width":104,"height":18,"index":4,"sprite":"timer_8_center"}
-        - {"type":"icon-button","x":234,"y":162,"width":104,"height":18,"index":5,"sprite":"book_8_center"}
+        - {"type":"icon-button","x":14,"y":171,"width":104,"height":18,"index":3,"sprite":"gem_8_center"}
+        - {"type":"icon-button","x":124,"y":171,"width":104,"height":18,"index":4,"sprite":"timer_8_center"}
+        - {"type":"icon-button","x":234,"y":171,"width":104,"height":18,"index":5,"sprite":"book_8_center"}
         - {"type":"button","x":250,"y":198,"width":88,"height":18,"index":6,"sprite":"danger"}
     layout: {type: multi-action, columns: 2}
     title: {"value":"<#f0e0bd><bold>Player Profile","lang":{"ko":{"value":"<#f0e0bd><bold>플레이어 프로필"}}}
@@ -59,7 +59,7 @@ views:
       - {"label":{"value":"Stats","lang":{"ko":{"value":"능력치"}}},"action":{"type":"push","target":"stats","context":{"origin":"profile"}}}
       - {"label":{"value":"Equipment","lang":{"ko":{"value":"장비"}}},"action":{"type":"push","target":"equipment","context":{"origin":"profile"}}}
       - {"label":{"value":"Edit name","lang":{"ko":{"value":"이름 편집"}}},"action":{"type":"push","target":"rename","context":{"origin":"profile"}}}
-      - {"label":{"value":"Animation","lang":{"ko":{"value":"애니메이션"}}},"action":{"type":"push","target":"animation","context":{"origin":"profile"}}}
+      - {"label":{"value":"Enhance","lang":{"ko":{"value":"장비 강화"}}},"action":{"type":"push","target":"animation","context":{"origin":"profile"}}}
       - {"label":{"value":"Async data","lang":{"ko":{"value":"비동기 데이터"}}},"action":{"type":"push","target":"async","context":{"origin":"profile"}}}
       - {"label":{"value":"List","lang":{"ko":{"value":"목록"}}},"action":{"type":"push","target":"list","context":{"origin":"profile"}}}
       - {"preset":"exit"}
@@ -98,29 +98,30 @@ views:
         - {"type":"image","x":19,"y":45,"width":16,"height":16,"sprite":"attack"}
         - {"type":"text","x":42,"y":45,"width":170,"height":9,"value":"stat0","align":"start"}
         - {"type":"text","x":222,"y":45,"width":106,"height":9,"value":"val0","align":"end"}
-        - {"type":"image","x":14,"y":72,"width":176,"height":18,"sprite":"row_324_18_0"}
-        - {"type":"image","x":190,"y":72,"width":148,"height":18,"sprite":"row_324_18_176"}
-        - {"type":"image","x":19,"y":72,"width":16,"height":16,"sprite":"armor"}
-        - {"type":"text","x":42,"y":72,"width":170,"height":9,"value":"stat1","align":"start"}
-        - {"type":"text","x":222,"y":72,"width":106,"height":9,"value":"val1","align":"end"}
-        - {"type":"image","x":14,"y":90,"width":176,"height":18,"sprite":"row_324_18_0"}
-        - {"type":"image","x":190,"y":90,"width":148,"height":18,"sprite":"row_324_18_176"}
-        - {"type":"image","x":19,"y":90,"width":16,"height":16,"sprite":"timer"}
-        - {"type":"text","x":42,"y":90,"width":170,"height":9,"value":"stat2","align":"start"}
-        - {"type":"text","x":222,"y":90,"width":106,"height":9,"value":"val2","align":"end"}
+        - {"type":"image","x":14,"y":63,"width":176,"height":18,"sprite":"row_324_18_0"}
+        - {"type":"image","x":190,"y":63,"width":148,"height":18,"sprite":"row_324_18_176"}
+        - {"type":"image","x":19,"y":63,"width":16,"height":16,"sprite":"armor"}
+        - {"type":"text","x":42,"y":63,"width":170,"height":9,"value":"stat1","align":"start"}
+        - {"type":"text","x":222,"y":63,"width":106,"height":9,"value":"val1","align":"end"}
+        - {"type":"image","x":14,"y":81,"width":176,"height":18,"sprite":"row_324_18_0"}
+        - {"type":"image","x":190,"y":81,"width":148,"height":18,"sprite":"row_324_18_176"}
+        - {"type":"image","x":19,"y":81,"width":16,"height":16,"sprite":"timer"}
+        - {"type":"text","x":42,"y":81,"width":170,"height":9,"value":"stat2","align":"start"}
+        - {"type":"text","x":222,"y":81,"width":106,"height":9,"value":"val2","align":"end"}
+        - {"type":"image","x":14,"y":99,"width":176,"height":18,"sprite":"row_324_18_0"}
+        - {"type":"image","x":190,"y":99,"width":148,"height":18,"sprite":"row_324_18_176"}
+        - {"type":"image","x":19,"y":99,"width":16,"height":16,"sprite":"gem"}
+        - {"type":"text","x":42,"y":99,"width":170,"height":9,"value":"stat3","align":"start"}
+        - {"type":"text","x":222,"y":99,"width":106,"height":9,"value":"val3","align":"end"}
         - {"type":"image","x":14,"y":117,"width":176,"height":18,"sprite":"row_324_18_0"}
         - {"type":"image","x":190,"y":117,"width":148,"height":18,"sprite":"row_324_18_176"}
-        - {"type":"image","x":19,"y":117,"width":16,"height":16,"sprite":"gem"}
-        - {"type":"text","x":42,"y":117,"width":170,"height":9,"value":"stat3","align":"start"}
-        - {"type":"text","x":222,"y":117,"width":106,"height":9,"value":"val3","align":"end"}
-        - {"type":"image","x":14,"y":135,"width":176,"height":18,"sprite":"row_324_18_0"}
-        - {"type":"image","x":190,"y":135,"width":148,"height":18,"sprite":"row_324_18_176"}
-        - {"type":"image","x":19,"y":135,"width":16,"height":16,"sprite":"health"}
-        - {"type":"text","x":42,"y":135,"width":170,"height":9,"value":"stat4","align":"start"}
-        - {"type":"text","x":222,"y":135,"width":106,"height":9,"value":"val4","align":"end"}
+        - {"type":"image","x":19,"y":117,"width":16,"height":16,"sprite":"health"}
+        - {"type":"text","x":42,"y":117,"width":170,"height":9,"value":"stat4","align":"start"}
+        - {"type":"text","x":222,"y":117,"width":106,"height":9,"value":"val4","align":"end"}
+        - {"type":"text","x":14,"y":144,"width":324,"height":9,"index":7}
         - {"type":"text","x":15,"y":162,"width":177,"height":9,"index":5}
         - {"type":"text","x":200,"y":162,"width":133,"height":9,"value":"statProgress","align":"end"}
-        - {"type":"progress","x":15,"y":180,"width":322,"height":8,"value":"xp","sprite":"experience"}
+        - {"type":"progress","x":14,"y":180,"width":324,"height":8,"value":"xp","sprite":"experience"}
         - {"type":"button","x":14,"y":198,"width":104,"height":18,"index":0}
         - {"type":"button","x":124,"y":198,"width":104,"height":18,"index":1}
         - {"type":"button","x":234,"y":198,"width":104,"height":18,"index":2}
@@ -133,6 +134,7 @@ views:
       - {"type":"text","text":{"type":"demo:attribute","key":"health"}}
       - {"type":"text","text":{"value":"Equipment changes: [context:changesLabel]","lang":{"ko":{"value":"장비 변경 횟수: [context:changesLabel]"}}}}
       - {"type":"text","text":{"type":"demo:progress"}}
+      - {"type":"text","text":{"value":"<#80cca4>Demo • Dragon Sword +[context:demoLevel]   Attack [context:demoAttack]","lang":{"ko":{"value":"<#80cca4>테스트 • 용의 검 +[context:demoLevel]   공격력 [context:demoAttack]"}}}}
     buttons:
       - {"label":{"value":"Equipment","lang":{"ko":{"value":"장비"}}},"action":{"type":"push","target":"equipment","context":{"origin":"stats"}}}
       - {"preset":"update"}
@@ -259,6 +261,94 @@ views:
       - {"label":{"value":"Save","lang":{"ko":{"value":"저장"}}},"action":{"type":"submit","action":{"type":"callback","id":"demo:save"}}}
       - {"preset":"back","label":{"value":"Cancel","lang":{"ko":{"value":"취소"}}}}
   animation:
+    renderer: canvas
+    theme: rpg
+    canvas:
+      show-title: false
+      width: 352
+      height: 224
+      columns: 3
+      captions:
+        brand: {"value":"<#b8a98e>VIEWEL  /  CHARACTER JOURNAL","lang":{"ko":{"value":"<#b8a98e>VIEWEL  /  캐릭터 기록"}}}
+        folio: {"value":"<#b8a98e>05 / 07","lang":{"ko":{"value":"<#b8a98e>05 / 07"}}}
+        section: {"value":"<#d7b477>FORGE","lang":{"ko":{"value":"<#d7b477>강화소"}}}
+        sword: {"value":"<#f0e0bd><bold>Dragon Sword","lang":{"ko":{"value":"<#f0e0bd><bold>용의 검"}}}
+        grade: "<#e3bb77><bold>+[context:shownLevel]"
+        preview: {"value":"<#b8a98e><bold>ENHANCEMENT PREVIEW","lang":{"ko":{"value":"<#b8a98e><bold>강화 미리보기"}}}
+        level: {"value":"Level","lang":{"ko":{"value":"강화 단계"}}}
+        attack: {"value":"Attack damage","lang":{"ko":{"value":"공격력"}}}
+        materials: {"value":"<#b8a98e>Demo materials","lang":{"ko":{"value":"<#b8a98e>테스트 재료"}}}
+        policy: {"value":"<#b8a98e>Result policy","lang":{"ko":{"value":"<#b8a98e>실패 시"}}}
+        safe: {"value":"No downgrade","lang":{"ko":{"value":"단계 유지"}}}
+        levels: "<#e3bb77>[context:levelRange]"
+        damage: "<#80cca4>[context:attackRange]"
+        cost: "[context:cost]"
+        percent: "<#e3bb77><bold>[context:forgePercent]"
+        forgeREADY: {"value":"<#e3bb77><bold>Ready to enhance","lang":{"ko":{"value":"<#e3bb77><bold>강화 준비 완료"}}}
+        forging: {"value":"<#e3bb77><bold>Forging…","lang":{"ko":{"value":"<#e3bb77><bold>강화 중…"}}}
+        forgeSUCCESS: {"value":"<#80cca4><bold>Enhancement successful","lang":{"ko":{"value":"<#80cca4><bold>강화 성공"}}}
+        forgeFAILURE: {"value":"<#ef8680><bold>Enhancement failed","lang":{"ko":{"value":"<#ef8680><bold>강화 실패"}}}
+      elements:
+        - {"type":"image","x":0,"y":0,"width":176,"height":224,"sprite":"border_left"}
+        - {"type":"image","x":176,"y":0,"width":176,"height":224,"sprite":"border_right"}
+        - {"type":"text","x":14,"y":9,"width":220,"height":9,"value":"brand","align":"start"}
+        - {"type":"text","x":260,"y":9,"width":78,"height":9,"value":"folio","align":"end"}
+        - {"type":"text","x":14,"y":27,"width":212,"height":9,"value":"title"}
+        - {"type":"text","x":205,"y":27,"width":133,"height":9,"value":"section","align":"end"}
+        - {"type":"image","x":14,"y":45,"width":110,"height":108,"sprite":"forge_item"}
+        - {"type":"image","x":43,"y":54,"width":52,"height":56,"sprite":"well_52_56_0"}
+        - {"type":"item-slot","x":45,"y":63,"width":48,"height":40,"index":0,"align":"center"}
+        - {"type":"text","x":16,"y":117,"width":106,"height":9,"value":"sword","align":"center"}
+        - {"type":"text","x":16,"y":135,"width":106,"height":9,"value":"grade","align":"center"}
+        - {"type":"image","x":130,"y":45,"width":176,"height":108,"sprite":"forge_left"}
+        - {"type":"image","x":306,"y":45,"width":32,"height":108,"sprite":"forge_right"}
+        - {"type":"text","x":140,"y":54,"width":188,"height":9,"value":"preview","align":"start"}
+        - {"type":"text","x":140,"y":72,"width":96,"height":9,"value":"level","align":"start"}
+        - {"type":"text","x":236,"y":72,"width":92,"height":9,"value":"levels","align":"end"}
+        - {"type":"text","x":140,"y":90,"width":96,"height":9,"value":"attack","align":"start"}
+        - {"type":"text","x":236,"y":90,"width":92,"height":9,"value":"damage","align":"end"}
+        - {"type":"text","x":140,"y":108,"width":96,"height":9,"value":"materials","align":"start"}
+        - {"type":"text","x":236,"y":108,"width":92,"height":9,"value":"cost","align":"end"}
+        - {"type":"text","x":140,"y":126,"width":96,"height":9,"value":"policy","align":"start"}
+        - {"type":"text","x":236,"y":126,"width":92,"height":9,"value":"safe","align":"end"}
+        - {"type":"text","x":14,"y":162,"width":268,"height":9,"value":"forgeREADY","align":"start","visible":"forgeREADY"}
+        - {"type":"text","x":14,"y":162,"width":268,"height":9,"value":"forging","align":"start","visible":"forging"}
+        - {"type":"image","x":26,"y":63,"width":8,"height":8,"sprite":"forging","visible":"forging"}
+        - {"type":"image","x":26,"y":90,"width":8,"height":8,"sprite":"forging","visible":"forging"}
+        - {"type":"image","x":104,"y":63,"width":8,"height":8,"sprite":"forging","visible":"forging"}
+        - {"type":"image","x":104,"y":90,"width":8,"height":8,"sprite":"forging","visible":"forging"}
+        - {"type":"text","x":14,"y":162,"width":268,"height":9,"value":"forgeSUCCESS","align":"start","visible":"forgeSUCCESS"}
+        - {"type":"image","x":26,"y":63,"width":8,"height":8,"sprite":"success","visible":"forgeSUCCESS"}
+        - {"type":"image","x":26,"y":90,"width":8,"height":8,"sprite":"success","visible":"forgeSUCCESS"}
+        - {"type":"image","x":104,"y":63,"width":8,"height":8,"sprite":"success","visible":"forgeSUCCESS"}
+        - {"type":"image","x":104,"y":90,"width":8,"height":8,"sprite":"success","visible":"forgeSUCCESS"}
+        - {"type":"text","x":14,"y":162,"width":268,"height":9,"value":"forgeFAILURE","align":"start","visible":"forgeFAILURE"}
+        - {"type":"image","x":26,"y":63,"width":8,"height":8,"sprite":"failure","visible":"forgeFAILURE"}
+        - {"type":"image","x":26,"y":90,"width":8,"height":8,"sprite":"failure","visible":"forgeFAILURE"}
+        - {"type":"image","x":104,"y":63,"width":8,"height":8,"sprite":"failure","visible":"forgeFAILURE"}
+        - {"type":"image","x":104,"y":90,"width":8,"height":8,"sprite":"failure","visible":"forgeFAILURE"}
+        - {"type":"text","x":282,"y":162,"width":56,"height":9,"value":"percent","align":"end"}
+        - {"type":"progress","x":14,"y":180,"width":324,"height":8,"value":"forgeProgress"}
+        - {"type":"button","x":14,"y":198,"width":154,"height":18,"index":0,"enabled":"canCheck","value":"canAttempt"}
+        - {"type":"button","x":174,"y":198,"width":79,"height":18,"index":1}
+        - {"type":"button","x":259,"y":198,"width":79,"height":18,"index":2}
+    layout: {type: multi-action, columns: 3}
+    title: {"value":"<#f0e0bd><bold>Equipment Enhancement","lang":{"ko":{"value":"<#f0e0bd><bold>장비 강화"}}}
+    body:
+      - type: item
+        item:
+          material: minecraft:diamond_sword
+          name: {"value":"<gold>Dragon Sword +[context:shownLevel]","lang":{"ko":{"value":"<gold>용의 검 +[context:shownLevel]"}}}
+          lore: ['<gray>Viewel / Demo']
+      - {type: tween, id: forge, from: 0, to: 1, duration: 60, easing: smoothstep, auto-start: false}
+      - {"type":"text","text":{"value":"Level [context:levelRange]   Attack [context:attackRange]","lang":{"ko":{"value":"단계 [context:levelRange]   공격력 [context:attackRange]"}}}}
+      - {"type":"text","text":{"value":"Demo materials [context:cost]   No downgrade","lang":{"ko":{"value":"테스트 재료 [context:cost]   실패 시 단계 유지"}}}}
+      - {"type":"text","text":{"type":"demo:forge-status"}}
+    buttons:
+      - {"label":"[context:forgeAction]","action":{"type":"callback","id":"demo:enhance"}}
+      - {"label":{"value":"Stats","lang":{"ko":{"value":"능력치"}}},"action":{"type":"push","target":"stats","context":{"origin":"animation"}}}
+      - {"preset":"return"}
+  playback:
     renderer: canvas
     theme: rpg
     canvas:
@@ -406,7 +496,7 @@ views:
         - {"type":"text","x":88,"y":63,"width":235,"height":9,"value":"idleTitle","align":"start","visible":"idle"}
         - {"type":"text","x":88,"y":81,"width":235,"height":9,"value":"idleHint","align":"start","visible":"idle"}
         - {"type":"text","x":24,"y":135,"width":290,"height":9,"value":"idleBadge","align":"start","visible":"idle"}
-        - {"type":"image","x":36,"y":63,"width":28,"height":28,"sprite":"timer_28","visible":"loading"}
+        - {"type":"image","x":36,"y":63,"width":28,"height":28,"sprite":"timer_async","visible":"loading"}
         - {"type":"text","x":88,"y":63,"width":235,"height":9,"value":"loadingTitle","align":"start","visible":"loading"}
         - {"type":"text","x":88,"y":81,"width":235,"height":9,"value":"loadingHint","align":"start","visible":"loading"}
         - {"type":"text","x":24,"y":135,"width":290,"height":9,"value":"loadingBadge","align":"start","visible":"loading"}
@@ -414,7 +504,7 @@ views:
         - {"type":"text","x":88,"y":63,"width":235,"height":9,"value":"readyTitle","align":"start","visible":"ready"}
         - {"type":"text","x":88,"y":81,"width":235,"height":9,"value":"readyHint","align":"start","visible":"ready"}
         - {"type":"text","x":24,"y":135,"width":290,"height":9,"value":"readyBadge","align":"start","visible":"ready"}
-        - {"type":"image","x":36,"y":63,"width":28,"height":28,"sprite":"gem_28","visible":"error"}
+        - {"type":"image","x":36,"y":63,"width":28,"height":28,"sprite":"gem_async","visible":"error"}
         - {"type":"text","x":88,"y":63,"width":235,"height":9,"value":"errorTitle","align":"start","visible":"error"}
         - {"type":"text","x":88,"y":81,"width":235,"height":9,"value":"errorHint","align":"start","visible":"error"}
         - {"type":"text","x":24,"y":135,"width":290,"height":9,"value":"errorBadge","align":"start","visible":"error"}

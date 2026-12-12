@@ -13,7 +13,8 @@ const manifest = JSON.parse(await readFile(refs + "layout-manifest.json", "utf8"
 const rows = [];
 const images = [];
 const visual = [];
-for (const name of (await readdir(refs)).filter(f => f.endsWith(".svg")).sort()) {
+// The historical contact sheets contain only the numbered screens. The forge has separate captures.
+for (const name of (await readdir(refs)).filter(f => /^\d{2}-.*\.svg$/.test(f)).sort()) {
     const id = name.slice(0, -4), s = JSON.parse(await readFile(raw + id + ".json", "utf8"));
     const editor = id === "04-rename";
     const ref = await sharp(await readFile(refs + name)).resize(1056, 672, {fit: "contain", background: "#201b20"}).png().toBuffer();

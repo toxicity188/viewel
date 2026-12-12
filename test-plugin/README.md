@@ -11,11 +11,14 @@ The reference plugin is a runnable RPG journal and a set of examples for plugin 
 | `/vieweltest` or `/vt` | Open Profile. Accept the optional pack to see Canvas. Decline to use Native. |
 | **Stats** and **Equipment** | Read live attributes and six equipment slots. The demo toggles marked items in empty slots on the disposable player. |
 | **Edit name** | Validate a native text input, then return to Profile with the saved name. Cancel preserves the previous value. |
-| **Animation**, **Async**, and **List** | Sample item tracks and progress, retry an asynchronous load, and page through a list. |
+| **Enhance** | Spend two session-only demo materials. Use **Check progress** to sample the forge, then open **Stats** to see the result. |
+| **Async data** and **List** | Retry a load and page through the list. |
 | `/vieweltest container` | Open a read-only chest with live item updates. Choose **Edit name** for the Anvil renderer. |
 | `/vieweltest raster` | Move a marker across four map tiles. The new sample uses the same applied pack. |
 
 Use **Refresh** when you want to show updated logical state in a Dialog. The chest can update its owned slots in place.
+
+See the [client captures](../docs/client-testing.md#equipment-enhancement-and-alignment) for the four enhancement states and equipment alignment.
 
 ## Reuse the examples
 
@@ -28,4 +31,4 @@ See the [user guide](../docs/README.md) to adapt these examples to your own plug
 
 ## Development fixtures
 
-Use `-Pmctest26_3` for the separate 26.3 fixture. `/vieweltest fixture` opens comparison data, and `/vieweltest sample-frame` captures a predictable point in Showcase playback. `debug`, `probe`, `invalidate`, `refresh`, `burst`, `pack-fail`, and `pack-reload` exercise diagnostics and refresh or pack lifecycle behavior. See the [client test record](../docs/client-testing.md) and [visual comparison captures](../docs/design-comparison/README.md).
+Use `-Pmctest26_3` for the separate 26.3 fixture. `/vieweltest fixture` opens comparison data and alternates success and failure starting with success. Use `/vieweltest playback` for the original eight-frame controls or `/vieweltest playback-fixture` followed by `/vieweltest sample-frame` for a predictable frame. `debug`, `probe`, `invalidate`, `refresh`, `burst`, `pack-fail`, and `pack-reload` exercise diagnostics and refresh or pack lifecycle behavior. See the [client test record](../docs/client-testing.md) and [visual comparison captures](../docs/design-comparison/README.md).

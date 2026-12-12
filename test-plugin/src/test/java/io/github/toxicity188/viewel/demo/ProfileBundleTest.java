@@ -34,7 +34,7 @@ class ProfileBundleTest {
             var bundle = Objects.requireNonNull(binder.fromYaml(reader, ViewBundle.class));
             var lexel = Lexel.<Locale>builder().localeProvider(locale -> locale).create();
             var texts = new HashMap<String, Function<YamlElement, ComponentTemplate<Locale>>>();
-            for (var id : List.of("name", "vitals", "attribute", "progress", "frame", "status", "map-position")) {
+            for (var id : List.of("name", "vitals", "attribute", "progress", "frame", "status", "forge-status", "map-position")) {
                 texts.put("demo:" + id, _ -> (_, _) -> Component.text(id));
             }
             var items = new HashMap<String, Function<YamlElement, ItemTemplate<Locale, String>>>();
@@ -51,11 +51,14 @@ class ProfileBundleTest {
                 items.put("demo:" + id, _ -> (_, _) -> id);
             }
             var callbacks = new HashMap<String, ViewAction<Locale>>();
-            for (var id : List.of("equip", "save", "load", "fail", "move-marker")) {
+            for (var id : List.of("equip", "save", "load", "fail", "move-marker", "enhance")) {
                 callbacks.put("demo:" + id, _ -> {
                 });
             }
             var context = Context.builder().put("nickname", "Tester").put("account", "Tester").put("changesLabel", "0")
+                .put("levelRange", "+3 to +4").put("attackRange", "12 to 14").put("cost", "2 / 8")
+                .put("demoAttack", 12).put("demoLevel", 3).put("shownLevel", 3)
+                .put("forgeAction", "Enhance").put("forgePercent", "0%")
                 .put("names", List.of("One", "Two")).build();
             var views = new ViewCompiler<>(lexel, texts, Map.of(), items, UnaryOperator.identity(),
                 Map.of("container", _ -> _ -> Renderer.Handle.NONE, "anvil", _ -> _ -> Renderer.Handle.NONE),
@@ -66,6 +69,10 @@ class ProfileBundleTest {
                 var ko = template.render(Locale.KOREA, context);
                 assertNotEquals(en.title(), ko.title(), entry.getKey());
                 if (entry.getKey().equals("animation")) {
+                    assertEquals(new ViewContent.Item<>("minecraft:diamond_sword"), en.body().getFirst());
+                    assertTrue(template.animations().containsKey("forge"));
+                }
+                if (entry.getKey().equals("playback")) {
                     assertEquals(new ViewContent.Item<>("minecraft:emerald"), en.body().get(1));
                     var later = template.render(Locale.KOREA, context.toBuilder().put("animation.elapsed", 100L).build());
                     assertEquals(new ViewContent.Item<>("minecraft:diamond"), later.body().get(1));
@@ -88,5 +95,23 @@ class ProfileBundleTest {
                 }
             }
         }
+    }
+
+    @Test
+    void attemptsRejectOldBalancesAndInsufficientMaterials() {
+        var ready = Enhancement.INITIAL;
+        var success = ready.submit(ready, true);
+        assertEquals(4, success.level());
+        assertEquals(14, success.attack());
+        assertEquals(6, success.materials());
+        assertSame(success, success.submit(ready, true));
+        var failure = success.submit(success, false);
+        assertEquals(success.level(), failure.level());
+        assertEquals(4, failure.materials());
+        assertSame(failure, failure.submit(success, true));
+        var retry = failure.submit(failure, true);
+        var exhausted = retry.submit(retry, false);
+        assertEquals(0, exhausted.materials());
+        assertSame(exhausted, exhausted.submit(exhausted, true));
     }
 }

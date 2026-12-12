@@ -17,28 +17,27 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;
 
-import java.util.ArrayList;
 import java.util.Objects;
 
 /** Exercises a tween, title changes, invalid frames and refresh during a deferred click. */
 record ContainerProbe(PaperViewel engine) implements Listener {
-    private static final StateKey<Boolean> ARMED = new StateKey<>("containerProbe", Boolean.class);
-    private static final StateKey<Integer> STEP = new StateKey<>("refreshProbe", Integer.class);
-    private static final AnimationKey<Double> GAUGE = new AnimationKey<>("probeGauge", Double.class);
+    private static final StateKey<Boolean> ARMED = StateKey.flag("containerProbe");
+    private static final StateKey<Integer> STEP = StateKey.integer("refreshProbe");
+    private static final AnimationKey<Double> GAUGE = AnimationKey.decimal("probeGauge");
 
     static void open(PaperViewel engine, Player player, Context initial) {
         var base = engine.registry().get("container");
         ViewTemplate<Player, ItemStack> probe = (p, ctx) -> {
             var frame = base.renderSampled(p, ctx);
             var step = ctx.get(STEP.name(), Integer.class);
-            var body = new ArrayList<>(frame.body());
-            double gauge = Objects.requireNonNull(ctx.get("animation." + GAUGE.name() + ".value", GAUGE.type()));
-            body.set(3, new ViewContent.Text<>(Component.text("Gauge " + Math.round(gauge))));
-            if (Boolean.FALSE.equals(ctx.get(ARMED.name()))) {
-                body.set(0, new ViewContent.Text<>(Component.text("Rejected candidate")));
-                body.removeLast();
-            }
-            return new ViewContent<>(Component.text("Probe " + step), body, frame.buttons(), frame.inputs(), frame.layout());
+            double gauge = Objects.requireNonNull(ctx.get(GAUGE.valueKey().name(), GAUGE.type()));
+            return frame.withTitle(Component.text("Probe " + step)).editBody(body -> {
+                body.set(3, new ViewContent.Text<>(Component.text("Gauge " + Math.round(gauge))));
+                if (Boolean.FALSE.equals(ctx.get(ARMED.name()))) {
+                    body.set(0, new ViewContent.Text<>(Component.text("Rejected candidate")));
+                    body.removeLast();
+                }
+            });
         };
         var tween = AnimationTemplate.tween(0.0, 100.0, 60, AnimationTemplate.Easing.LINEAR,
             (from, to, progress) -> Timeline.interpolate(from, to, progress, false));

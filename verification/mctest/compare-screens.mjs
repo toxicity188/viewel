@@ -24,7 +24,7 @@ const body = s => s.widgets.find(w => w.class.endsWith("FocusableTextWidget"));
 
 async function click(index) {
     const s = await snap(), w = body(s);
-    const id = Object.entries({profile: "Player Profile", stats: "Player Stats", equipment: "Equipment", animation: "Animation Showcase", async: "Async Showcase", list: "List"}).find(([, title]) => journalTitle(s)?.includes(title))[0];
+    const id = Object.entries({profile: "Player Profile", stats: "Player Stats", equipment: "Equipment", playback: "Animation Showcase", async: "Async Showcase", list: "List"}).find(([, title]) => journalTitle(s)?.includes(title))[0];
     const r = buttonRect(id, index);
     const x = Math.round(sceneLeft(w) + r.x + r.width / 2), y = w.y + 4 + r.y + 10;
     await read("mc_click", {x, y});
@@ -98,7 +98,7 @@ try {
         const cancel = (await snap()).widgets.find(w => w.type === "button" && w.text?.endsWith("Cancel"));
         if (cancel) await read("mc_click_widget", {id: cancel.id}); else await read("mc_key", {key: "escape"});
         await wait(700);
-        await click(3);
+        await cmd("vieweltest playback-fixture");
         await cmd("vieweltest sample-frame");
         await wait(450);
         await capture("05-animation", "Animation Showcase", "%");

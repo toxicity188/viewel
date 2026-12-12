@@ -42,3 +42,7 @@ The Canvas animation regression repeats Stop and checks for exactly one dialog r
 Run the mixed-font framebuffer check after the 26.4 journal pack is applied.
 Measure marker separation in GUI pixels against the generated metrics and record
 the resource-pack revision and font options with the result.
+
+### Enhancement regression
+
+Exercise the session fixture through the profile's Enhance action. Capture Ready, Forging, Success and Failure. Verify the authoritative balance on duplicate clicks, retry, Back, closed-session submission and the stats route. Keep the separate playback controls in the Canvas scenario.

@@ -18,28 +18,28 @@ border_left: {png: border_left.png, codepoint: 58624}
 border_right: {png: border_right.png, codepoint: 58625}
 danger: {png: danger.png, codepoint: 58626}
 attack_8: {png: attack.png, codepoint: 58627, height: 8}
-attack_28: {png: attack.png, codepoint: 58628, height: 28}
-attack_40: {png: attack.png, codepoint: 58629, height: 40}
+attack_28: {png: attack.png, codepoint: 58628, height: 28, ascent: 10}
+attack_40: {png: attack.png, codepoint: 58629, height: 40, ascent: 8}
 armor_8: {png: armor.png, codepoint: 58630, height: 8}
-armor_28: {png: armor.png, codepoint: 58631, height: 28}
+armor_28: {png: armor.png, codepoint: 58631, height: 28, ascent: 10}
 armor_40: {png: armor.png, codepoint: 58632, height: 40}
 gem_8: {png: gem.png, codepoint: 58633, height: 8}
-gem_28: {png: gem.png, codepoint: 58634, height: 28}
+gem_28: {png: gem.png, codepoint: 58634, height: 28, ascent: 10}
 gem_40: {png: gem.png, codepoint: 58635, height: 40}
 timer_8: {png: timer.png, codepoint: 58636, height: 8}
-timer_28: {png: timer.png, codepoint: 58637, height: 28}
+timer_28: {png: timer.png, codepoint: 58637, height: 28, ascent: 10}
 timer_40: {png: timer.png, codepoint: 58638, height: 40}
 empty_8: {png: empty.png, codepoint: 58639, height: 8}
-empty_28: {png: empty.png, codepoint: 58640, height: 28}
+empty_28: {png: empty.png, codepoint: 58640, height: 14, ascent: 3}
 empty_40: {png: empty.png, codepoint: 58641, height: 40}
 slot_8: {png: slot.png, codepoint: 58642, height: 8}
-slot_28: {png: slot.png, codepoint: 58643, height: 28}
+slot_28: {png: slot.png, codepoint: 58643, height: 14, ascent: 3}
 slot_40: {png: slot.png, codepoint: 58644, height: 40}
 book_8: {png: book.png, codepoint: 58645, height: 8}
-book_28: {png: book.png, codepoint: 58646, height: 28}
+book_28: {png: book.png, codepoint: 58646, height: 28, ascent: 2}
 book_40: {png: book.png, codepoint: 58647, height: 40}
 head_8: {png: head.png, codepoint: 58648, height: 8}
-head_28: {png: head.png, codepoint: 58649, height: 28}
+head_28: {png: head.png, codepoint: 58649, height: 14, ascent: 3}
 head_40: {png: head.png, codepoint: 58650, height: 40}
 card_82_88_0: {png: card_82_88_0.png, codepoint: 58651}
 well_64_66_0: {png: well_64_66_0.png, codepoint: 58652}
@@ -69,3 +69,10 @@ armor_8_center: {png: armor.png, codepoint: 59205, height: 8, ascent: 2}
 gem_8_center: {png: gem.png, codepoint: 59206, height: 8, ascent: 2}
 timer_8_center: {png: timer.png, codepoint: 59207, height: 8, ascent: 2}
 book_8_center: {png: book.png, codepoint: 59208, height: 8, ascent: 2}
+health_16: {png: health.png, codepoint: 59209, region: [3, 0, 8, 8], height: 16, ascent: 4}
+timer_async: {png: timer.png, codepoint: 59210, height: 28, ascent: 2}
+gem_async: {png: gem.png, codepoint: 59211, height: 28, ascent: 1}
+attack_16: {png: attack.png, codepoint: 59212, height: 16, ascent: 6}
+armor_16: {png: armor.png, codepoint: 59213, height: 16, ascent: 6}
+timer_16: {png: timer.png, codepoint: 59214, height: 16, ascent: 6}
+gem_16: {png: gem.png, codepoint: 59215, height: 16, ascent: 6}

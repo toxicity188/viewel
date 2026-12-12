@@ -13,6 +13,7 @@ import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
+import net.kyori.adventure.text.object.ObjectContents;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -20,6 +21,8 @@ import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerResourcePackStatusEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.SkullMeta;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.IOException;
@@ -41,7 +44,6 @@ final class JournalPack implements Listener, AutoCloseable {
     final BitmapFont.Result catalog;
     private final FontMetrics fontMetrics;
     private final Map<String, Component> symbols = new HashMap<>();
-    private final Map<Integer, Component> spaces = new java.util.concurrent.ConcurrentHashMap<>();
     final Set<UUID> ready = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private final Map<UUID, Runnable> pendingOpen = new java.util.concurrent.ConcurrentHashMap<>();
     final JavaPlugin plugin;
@@ -71,41 +73,26 @@ final class JournalPack implements Listener, AutoCloseable {
         if (!sprites.keySet().containsAll(Set.of("panel", "button", "disabled", "selected", "progress", "track", "armor", "attack", "health", "timer", "empty", "gem", "slot", "head"))) {
             throw new IllegalArgumentException("Missing RPG skin sprite");
         }
-        var plates = new TreeMap<String, BitmapFont.Sprite>();
         var panel = NineSlice.tile(sprites.get("panel").image(), 2, 352, 224);
-        plates.put("journal_left", new BitmapFont.Sprite(0xe200, panel.getSubimage(0, 0, 176, 224)));
-        plates.put("journal_right", new BitmapFont.Sprite(0xe201, panel.getSubimage(176, 0, 176, 224)));
-        plates.put("editor_header", new BitmapFont.Sprite(0xe202, NineSlice.tile(sprites.get("panel").image(), 2, 176, 45)));
-        plates.put("chest_header", new BitmapFont.Sprite(0xe203, NineSlice.tile(sprites.get("panel").image(), 2, 176, 14), 14, 12));
-        int plateCode = 0xe300;
+        var compiler = BitmapFont.compiler("viewel")
+            .sprites(sprites)
+            .sprite("journal_left", panel.getSubimage(0, 0, 176, 224), 224, 7)
+            .sprite("journal_right", panel.getSubimage(176, 0, 176, 224), 224, 7)
+            .nineSlice("editor_header", "panel", 2, 176, 45)
+            .sprite("chest_header", NineSlice.tile(sprites.get("panel").image(), 2, 176, 14), 14, 12)
+            .nineSlice("forge_item", "card_110_90_0", 4, 110, 108)
+            .nineSlice("forge_left", "card_208_90_0", 4, 176, 108)
+            .nineSlice("forge_right", "card_208_90_176", 4, 32, 108)
+            .segments("button", "disabled", "selected", "progress", "track", "healthbar", "experience");
         for (int width : new int[]{79, 88, 102, 104, 154, 157, 159}) {
-            for (var skin : List.of("button", "selected", "disabled", "danger")) {
-                var image = NineSlice.tile(sprites.get(skin).image(), 5, width, 18);
-                plates.put(skin + "_face_" + width, new BitmapFont.Sprite(plateCode++, image));
-            }
-            var hit = new java.awt.image.BufferedImage(width, 9, java.awt.image.BufferedImage.TYPE_INT_ARGB);
-            for (int y = 0; y < 9; y++) {
-                for (int x = 0; x < width; x++) {
-                    hit.setRGB(x, y, 0x01ffffff);
-                }
-            }
-            plates.put("hit_" + width, new BitmapFont.Sprite(plateCode++, hit));
+            compiler.button(width, "button", "selected", "disabled", "danger");
         }
-        for (int width : new int[]{1, 2, 4, 8, 16, 32, 64, 128}) {
-            for (int idx = 0; idx < 7; idx++) {
-                String skin = List.of("button", "disabled", "selected", "progress", "track", "healthbar", "experience").get(idx);
-                var image = NineSlice.tile(sprites.get(skin).image(), width < 4 ? 0 : 1, width, 8);
-                plates.put(skin + "_" + width, new BitmapFont.Sprite(0xe210 + idx * 8 + Integer.numberOfTrailingZeros(width), image));
-            }
-        }
-        var compiled = BitmapFont.compileCatalog("viewel", sprites);
-        var portraits = new TreeMap<String, BitmapFont.SheetGlyph>();
         for (int i = 0; i < 18; i++) {
             String file = "minecraft:entity/player/" + (i < 9 ? "slim/" : "wide/") + SKINS.get(i % 9) + ".png";
-            portraits.put("portrait_" + i, new BitmapFont.SheetGlyph(file, 8, 8, 1, 1, 0xe710 + i, portraitSize, 7, 8, 8));
+            compiler.reference("portrait_" + i, new BitmapFont.SheetGlyph(file, 8, 8, 1, 1, 0xe710 + i, portraitSize, 7, 8, 8));
         }
-        catalog = BitmapFont.referenceCells("viewel", BitmapFont.plates("viewel", compiled, plates), portraits);
-        catalog.glyphs().forEach((name, g) -> symbols.put(name, Component.text(g.text()).font(Key.key("viewel", "journal"))));
+        catalog = compiler.compile();
+        symbols.putAll(catalog.components(Key.key("viewel", "journal")));
         try (var input = Objects.requireNonNull(plugin.getResource("journal/caption.metrics"))) {
             fontMetrics = FontMetrics.vanilla26_4()
                 .withBitmap(Key.key("viewel", "journal"), catalog)
@@ -118,7 +105,7 @@ final class JournalPack implements Listener, AutoCloseable {
             .append(Component.text(BitmapFont.space(60 - catalog.glyphs().get("rename_border").advance())).font(font))
             .append(glyph("rename_panel")));
         var target = ResourcePack.Target.find(Bukkit.getMinecraftVersion()).orElseThrow(() -> new IOException("Unknown Minecraft pack target: " + Bukkit.getMinecraftVersion()));
-        var entries = new java.util.ArrayList<>(catalog.pack().entries());
+        var entries = ResourcePack.builder().merge(catalog.pack());
         var heights = new TreeMap<Integer, Integer>();
         heights.put(1, 32);
         heights.put(2, 16);
@@ -127,16 +114,16 @@ final class JournalPack implements Listener, AutoCloseable {
             int scale = variant.getKey();
             var raster = RasterFont.compile(Key.key("viewel", "raster_" + scale), variant.getValue(), scale, 0xe100);
             rasterFonts.put(scale, raster);
-            entries.addAll(raster.catalog().pack().entries());
+            entries.merge(raster.catalog().pack());
         }
         JournalPlayback.compile(sprites, entries, symbols);
         for (var name : List.of("caption.json", "caption_ko.png")) {
             try (var source = Objects.requireNonNull(plugin.getResource("journal/" + name))) {
                 var folder = name.endsWith(".json") ? "font/" : "textures/font/";
-                entries.add(new io.github.toxicity188.viewel.pack.PackEntry("assets/viewel/" + folder + name, source.readAllBytes()));
+                entries.add("assets/viewel/" + folder + name, source.readAllBytes());
             }
         }
-        var pack = new ResourcePack(entries);
+        var pack = entries.build();
         if (plugin.getConfig().getBoolean("hide-canvas-focus-border")) pack = pack.withHiddenFocusBorder(target);
         var bytes = pack.zip(target);
         hash = ResourcePack.sha1(bytes);
@@ -273,34 +260,8 @@ final class JournalPack implements Listener, AutoCloseable {
         return Objects.requireNonNull(symbols.get(name), "Unknown journal sprite: " + name);
     }
 
-    io.github.toxicity188.viewel.paper.PaperCanvas style() {
-        var metrics = new HashMap<String, BitmapFont.Glyph>();
-        catalog.glyphs().values().forEach(glyph -> metrics.put(glyph.text(), glyph));
-        var largeIcons = new HashMap<String, Component>();
-        catalog.glyphs().forEach((name, _) -> {
-            int split = name.lastIndexOf('_');
-            if (split > 0) {
-                var source = catalog.glyphs().get(name.substring(0, split));
-                if (source != null) {
-                    largeIcons.put(source.text() + name.substring(split), glyph(name));
-                }
-            }
-        });
-        java.util.function.Function<org.bukkit.inventory.ItemStack, Component> resolver = item -> {
-            if (item.getItemMeta() instanceof org.bukkit.inventory.meta.SkullMeta head && head.getOwningPlayer() != null) {
-                return Component.object(net.kyori.adventure.text.object.ObjectContents.playerHead(head.getOwningPlayer().getUniqueId()));
-            }
-            return glyph(switch (item.getType()) {
-                case PLAYER_HEAD -> "head";
-                case DIAMOND_SWORD -> "attack";
-                case DIAMOND_CHESTPLATE, LEATHER_HELMET -> "armor";
-                case DIAMOND, EMERALD, GOLD_INGOT, QUARTZ -> "gem";
-                case AMETHYST_SHARD -> "timer";
-                case GRAY_STAINED_GLASS_PANE -> "empty";
-                default -> "slot";
-            });
-        };
-        return new io.github.toxicity188.viewel.paper.PaperCanvas(hash, p -> ready.contains(p.getUniqueId()), new io.github.toxicity188.viewel.paper.PaperCanvas.SpriteCatalog() {
+    PaperCanvas style() {
+        var sprites = new PaperCanvas.SpriteCatalog() {
             @Override
             public Component formButton(Component label) {
                 return Component.empty().append(glyph("gem_8")).append(Component.space()).append(label);
@@ -335,36 +296,39 @@ final class JournalPack implements Listener, AutoCloseable {
             public Component apply(String name) {
                 return glyph(name);
             }
-        },
-            px -> spaces.computeIfAbsent(px, n -> Component.text(BitmapFont.space(n)).font(Key.key("viewel", "journal"))), resolver,
-            icon -> icon instanceof net.kyori.adventure.text.TextComponent text && metrics.containsKey(text.content())
-                ? metrics.get(text.content()).advance() : 9,
-            (PaperCanvas.SizedIcons) (item, height) -> {
-                var icon = resolver.apply(item);
-                if (height >= portraitSize && item.getItemMeta() instanceof org.bukkit.inventory.meta.SkullMeta head && head.getOwningPlayer() != null) {
-                    var owner = head.getOwningPlayer().getUniqueId();
-                    var face = faces.get(owner);
-                    if (face == null) {
-                        icon = glyph("portrait_" + Math.floorMod(owner.hashCode(), 18));
-                    } else {
-                        var rendered = face.getNow(Optional.empty());
-                        if (rendered.isPresent()) {
-                            return rendered.get();
-                        }
-                    }
-                }
-                if (icon instanceof net.kyori.adventure.text.TextComponent text) {
-                    var large = largeIcons.get(text.content() + "_" + height);
-                    if (large != null) {
-                        icon = large;
-                    }
-                }
-                if (icon instanceof net.kyori.adventure.text.TextComponent text && metrics.containsKey(text.content())) {
-                    var g = metrics.get(text.content());
-                    return new PaperCanvas.Icon(icon, g.width(), g.height(), g.advance());
-                }
-                return new PaperCanvas.Icon(icon, 8, 8, 9);
-            });
+        };
+        return PaperCanvas.builder(hash, p -> ready.contains(p.getUniqueId()), Key.key("viewel", "journal"), catalog)
+            .sprites(sprites)
+            .build(this::icon);
+    }
+
+    private MeasuredComponent icon(ItemStack item, int height) {
+        if (item.getItemMeta() instanceof SkullMeta head && head.getOwningPlayer() != null) {
+            var owner = head.getOwningPlayer().getUniqueId();
+            if (height >= portraitSize) {
+                var face = faces.get(owner);
+                if (face == null) return icon("portrait_" + Math.floorMod(owner.hashCode(), 18));
+                var rendered = face.getNow(Optional.empty());
+                if (rendered.isPresent()) return rendered.get();
+            }
+            return new PaperCanvas.Icon(Component.object(ObjectContents.playerHead(owner)), 8, 8, 9);
+        }
+        var name = switch (item.getType()) {
+            case PLAYER_HEAD -> "head";
+            case DIAMOND_SWORD -> "attack";
+            case DIAMOND_CHESTPLATE, LEATHER_HELMET -> "armor";
+            case DIAMOND, EMERALD, GOLD_INGOT, QUARTZ -> "gem";
+            case AMETHYST_SHARD -> "timer";
+            case GRAY_STAINED_GLASS_PANE -> "empty";
+            default -> "slot";
+        };
+        var variant = name + "_" + height;
+        return icon(symbols.containsKey(variant) ? variant : name);
+    }
+
+    private PaperCanvas.Icon icon(String id) {
+        var metrics = catalog.glyphs().get(id);
+        return new PaperCanvas.Icon(glyph(id), metrics.width(), metrics.height(), metrics.advance());
     }
 
     private RasterFont.Rendered mapTile(int size, int step) {

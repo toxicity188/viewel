@@ -90,15 +90,20 @@ def sample(mode):
 
 
 original = CONFIG.read_bytes()
-if b"hide-canvas-focus-border: true" in original:
-    raise SystemExit("Start with the default shader disabled")
+
+
+def focus_config(enabled):
+    key = b"hide-canvas-focus-border:"
+    lines = [line for line in original.splitlines() if not line.startswith(key)]
+    CONFIG.write_bytes(b"\n".join(lines + [key + (b" true" if enabled else b" false")]) + b"\n")
+
+
 try:
     command("gamemode survival")
+    focus_config(False)
+    print("Baseline pack", reload(), flush=True)
     baseline = sample("default")
-    config = original.replace(b"hide-canvas-focus-border: false", b"hide-canvas-focus-border: true")
-    if config == original:
-        config += b"\nhide-canvas-focus-border: true\n"
-    CONFIG.write_bytes(config)
+    focus_config(True)
     print("Enabled pack", reload(), flush=True)
     enabled = sample("enabled")
     print("Inventory grid identical:", baseline.tobytes() == enabled.tobytes(), flush=True)

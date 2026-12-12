@@ -6,8 +6,8 @@ import io.github.toxicity188.lexel.Lexel;
 import io.github.toxicity188.lexel.context.Context;
 import io.github.toxicity188.viewel.action.ActionContext;
 import io.github.toxicity188.viewel.action.ViewAction;
+import io.github.toxicity188.viewel.animation.AnimationKey;
 import io.github.toxicity188.viewel.animation.AnimationPlayback;
-import io.github.toxicity188.viewel.animation.Timeline;
 import io.github.toxicity188.viewel.definition.ViewBundle;
 import io.github.toxicity188.viewel.definition.ViewelGaml;
 import io.github.toxicity188.viewel.paper.PaperViewel;
@@ -34,6 +34,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Permission-gated native Dialog reference consumer.
@@ -49,11 +50,13 @@ public final class ViewelTest extends JavaPlugin implements Listener {
     public ViewelTest() {
     }
 
-    private static final StateKey<Integer> MAP_STEP = new StateKey<>("mapStep", Integer.class);
-    private static final StateKey<String> NAME = new StateKey<>("nickname", String.class);
-    private static final StateKey<Integer> CHANGES = new StateKey<>("changes", Integer.class);
-    private static final StateKey<Double> XP = new StateKey<>("xp", Double.class);
-    private static final StateKey<String> STATUS = new StateKey<>("status", String.class);
+    private static final StateKey<Integer> MAP_STEP = StateKey.integer("mapStep");
+    private static final StateKey<String> NAME = StateKey.string("nickname");
+    private static final StateKey<Integer> CHANGES = StateKey.integer("changes");
+    private static final StateKey<Double> XP = StateKey.decimal("xp");
+    private static final StateKey<String> STATUS = StateKey.string("status");
+    private static final StateKey<Enhancement> GEAR = StateKey.of("demoGear", Enhancement.class);
+    private static final AnimationKey<Double> FORGE = AnimationKey.decimal("forge");
     private PaperViewel engine;
     private volatile JournalPack pack;
     private ViewBundle definitions;
@@ -73,10 +76,17 @@ public final class ViewelTest extends JavaPlugin implements Listener {
         var builder = PaperViewel.builder(this, lexel, itemel)
             .canvas(pack.style())
             .renderContext(ViewelTest::journalContext)
-            .computed(new ComputedState.Value<>(new StateKey<>("hasPrevious", Boolean.class), List.of("page"),
-                c -> Objects.requireNonNullElse(c.get("page", Integer.class), 0) > 0))
-            .computed(new ComputedState.Value<>(new StateKey<>("hasNext", Boolean.class), List.of("names", "page"),
-                c -> c.get("names") instanceof List<?> names && (long) (Objects.requireNonNullElse(c.get("page", Integer.class), 0) + 1) * 5 < names.size()))
+            .computed(ComputedState.of(
+                StateKey.flag("hasPrevious"),
+                c -> Objects.requireNonNullElse(c.get("page", Integer.class), 0) > 0,
+                "page"
+            ))
+            .computed(ComputedState.of(
+                StateKey.flag("hasNext"),
+                c -> c.get("names") instanceof List<?> names && (long) (Objects.requireNonNullElse(c.get("page", Integer.class), 0) + 1) * 5 < names.size(),
+                "names",
+                "page"
+            ))
             .textProvider("demo:map-position", _ -> (p, c) -> Component.text(
                 local(p, "Marker ", "표식 ") + Objects.requireNonNullElse(c.get(MAP_STEP.name(), Integer.class), 0)))
             .callback("demo:move-marker", allowed(a -> {
@@ -88,8 +98,11 @@ public final class ViewelTest extends JavaPlugin implements Listener {
                 var alias = Objects.requireNonNullElse(c.get("nickname", String.class), p.getName());
                 return Component.text(alias.equals(p.getName()) ? alias : alias + " · " + p.getName());
             })
-            .computed(new ComputedState.Value<>(new StateKey<>("changesLabel", String.class), List.of("changes"),
-                c -> String.valueOf(Objects.requireNonNullElse(c.get("changes", Integer.class), 0))))
+            .computed(ComputedState.of(
+                StateKey.string("changesLabel"),
+                c -> String.valueOf(Objects.requireNonNullElse(c.get("changes", Integer.class), 0)),
+                "changes"
+            ))
             .textProvider("demo:vitals", _ -> (p, _) -> Component.text(String.format(Locale.ROOT,
                 local(p, "Health %.1f / %.1f   •   Level %d   •   XP %.0f%%", "체력 %.1f / %.1f   •   레벨 %d   •   경험치 %.0f%%"),
                 p.getHealth(), attribute(p, Attribute.MAX_HEALTH), p.getLevel(), 100.0 * p.getExp())))
@@ -99,15 +112,19 @@ public final class ViewelTest extends JavaPlugin implements Listener {
                     String.format(Locale.ROOT, "%.3f", c.get(stat.key().name(), Double.class)));
             })
             .textProvider("demo:progress", _ -> (p, c) -> {
-                var progress = c.get("animation.showcase.progress", Double.class);
-                if (progress == null) {
-                    long tick = Objects.requireNonNullElse(c.get("animation.elapsed", Long.class), 0L);
-                    progress = Timeline.interpolate(0, 1, Math.min(tick, 159) / 159.0, true);
-                }
+                var progress = Objects.requireNonNullElse(c.get("animation.showcase.progress", Double.class), c.get(XP.name(), Double.class));
                 return Component.text(local(p, "Progress", "진행률") + "   " + Math.round(progress * 100) + "%");
             })
             .textProvider("demo:frame", _ -> (p, c) -> Component.text(local(p, "Frame ", "프레임 ") +
                 c.get("frameNumber") + " / 8 · " + c.get("animation.showcase.position") + " ticks"))
+            .textProvider("demo:forge-status", _ -> (p, c) -> {
+                var status = Boolean.TRUE.equals(c.get("forging")) ? local(p, "Forging", "강화 중") : switch (gear(c).outcome()) {
+                    case READY -> local(p, "Ready", "준비 완료");
+                    case SUCCESS -> local(p, "Success", "강화 성공");
+                    case FAILURE -> local(p, "Failure", "강화 실패");
+                };
+                return Component.text(status + "   " + c.get("forgePercent"));
+            })
             .textProvider("demo:status", _ -> (p, c) -> Component.text(switch (Objects.requireNonNullElse(c.get("status", String.class), "idle")) {
                 case "loading" -> local(p, "Loading…", "불러오는 중…");
                 case "ready" -> local(p, "Ready", "준비 완료");
@@ -129,6 +146,51 @@ public final class ViewelTest extends JavaPlugin implements Listener {
                     return empty;
                 };
             })
+            .computed(ComputedState.of(
+                StateKey.flag("forging"),
+                c -> "PLAYING".equals(c.get("animation.forge.state")),
+                "animation.forge.state"
+            ))
+            .computed(ComputedState.of(
+                StateKey.decimal("forgeProgress"),
+                c -> Boolean.TRUE.equals(c.get("forging"))
+                    ? Objects.requireNonNull(c.get(FORGE.valueKey().name(), Double.class))
+                    : gear(c).outcome() == Enhancement.Outcome.READY ? 0.0 : 1.0,
+                "forging",
+                FORGE.valueKey().name(),
+                GEAR.name()
+            ))
+            .computed(ComputedState.of(
+                StateKey.string("forgePercent"),
+                c -> Math.round(100 * Objects.requireNonNull(c.get("forgeProgress", Double.class))) + "%",
+                "forgeProgress"
+            ))
+            .computed(ComputedState.of(
+                StateKey.integer("shownLevel"),
+                c -> gear(c).level() - (Boolean.TRUE.equals(c.get("forging")) && gear(c).outcome() == Enhancement.Outcome.SUCCESS ? 1 : 0),
+                GEAR.name(),
+                "forging"
+            ))
+            .computed(ComputedState.of(
+                StateKey.string("forgeAction"),
+                c -> Objects.requireNonNull(c.get(Boolean.TRUE.equals(c.get("forging")) ? "checkLabel" : "attemptLabel", String.class)),
+                "forging",
+                "checkLabel",
+                "attemptLabel"
+            ))
+            .computed(ComputedState.of(
+                StateKey.flag("canAttempt"),
+                c -> !Boolean.TRUE.equals(c.get("forging")) && gear(c).materials() >= Enhancement.COST,
+                "forging",
+                GEAR.name()
+            ))
+            .computed(ComputedState.of(
+                StateKey.flag("canCheck"),
+                c -> Boolean.TRUE.equals(c.get("forging")) || Boolean.TRUE.equals(c.get("canAttempt")),
+                "forging",
+                "canAttempt"
+            ))
+            .callback("demo:enhance", allowed(this::enhance))
             .callback("demo:equip", allowed(this::toggleGear))
             .callback("demo:save", allowed(a -> {
                 var name = a.inputs().get("nickname", String.class).orElseThrow().strip();
@@ -142,22 +204,47 @@ public final class ViewelTest extends JavaPlugin implements Listener {
             }))
             .callback("demo:load", allowed(a -> load(a.session(), false)))
             .callback("demo:fail", allowed(a -> load(a.session(), true)));
-        builder.computed(new ComputedState.Value<>(new StateKey<>("frameNumber", Integer.class), List.of("animation.showcase.frame"),
-            c -> 1 + Objects.requireNonNullElse(c.get("animation.showcase.frame", Integer.class), 0)));
-        builder.computed(new ComputedState.Value<>(new StateKey<>("livePlayback", Boolean.class), List.of("animation.showcase.state", "fixture"),
-            c -> !Boolean.TRUE.equals(c.get("fixture")) && "PLAYING".equals(c.get("animation.showcase.state"))));
-        builder.computed(new ComputedState.Value<>(new StateKey<>("sampledPlayback", Boolean.class), List.of("livePlayback"),
-            c -> !Boolean.TRUE.equals(c.get("livePlayback"))));
-        builder.computed(new ComputedState.Value<>(new StateKey<>("playback", String.class), List.of("animation.showcase.state"),
+        builder.computed(ComputedState.of(
+            StateKey.integer("frameNumber"),
+            c -> 1 + Objects.requireNonNullElse(c.get("animation.showcase.frame", Integer.class), 0),
+            "animation.showcase.frame"
+        ));
+        builder.computed(ComputedState.of(
+            StateKey.flag("livePlayback"),
+            c -> !Boolean.TRUE.equals(c.get("fixture")) && "PLAYING".equals(c.get("animation.showcase.state")),
+            "animation.showcase.state",
+            "fixture"
+        ));
+        builder.computed(ComputedState.of(
+            StateKey.flag("sampledPlayback"),
+            c -> !Boolean.TRUE.equals(c.get("livePlayback")),
+            "livePlayback"
+        ));
+        builder.computed(ComputedState.of(
+            StateKey.string("playback"),
             c -> c.get(switch (Objects.requireNonNullElse(c.get("animation.showcase.state", String.class), "PLAYING")) {
                 case "STOPPED", "COMPLETED" -> "stoppedLabel";
                 case "PAUSED" -> "pausedLabel";
                 default -> "playingLabel";
-            }, String.class)));
+            }, String.class),
+            "animation.showcase.state"
+        ));
         for (int i = 0; i < 8; i++) {
             int number = i + 1;
-            builder.computed(new ComputedState.Value<>(new StateKey<>("frame" + i, Boolean.class), List.of("frameNumber", "sampledPlayback"),
-                c -> Boolean.TRUE.equals(c.get("sampledPlayback")) && Integer.valueOf(number).equals(c.get("frameNumber"))));
+            builder.computed(ComputedState.of(
+                StateKey.flag("frame" + i),
+                c -> Boolean.TRUE.equals(c.get("sampledPlayback")) && Integer.valueOf(number).equals(c.get("frameNumber")),
+                "frameNumber",
+                "sampledPlayback"
+            ));
+        }
+        for (var outcome : Enhancement.Outcome.values()) {
+            builder.computed(ComputedState.of(
+                StateKey.flag("forge" + outcome.name()),
+                c -> !Boolean.TRUE.equals(c.get("forging")) && gear(c).outcome() == outcome,
+                "forging",
+                GEAR.name()
+            ));
         }
         engine = builder.create();
         getServer().getPluginManager().registerEvents(this, this);
@@ -176,7 +263,7 @@ public final class ViewelTest extends JavaPlugin implements Listener {
                 return;
             }
             if (args.length == 1 && args[0].equals("sample-frame")) {
-                engine.session(p).filter(s -> s.state().get(new StateKey<>("fixture", Boolean.class)).orElse(false)).ifPresent(s -> {
+                engine.session(p).filter(s -> s.state().get(StateKey.flag("fixture")).orElse(false)).ifPresent(s -> {
                     if (s.animation("showcase").isEmpty()) return;
                     s.animation("showcase", AnimationPlayback.Operation.SEEK, 100);
                     s.refresh();
@@ -235,7 +322,7 @@ public final class ViewelTest extends JavaPlugin implements Listener {
             }
             if (args.length == 1 && args[0].equals("burst")) {
                 engine.session(p).ifPresent(s -> {
-                    var key = new StateKey<>("refreshProbe", Integer.class);
+                    var key = StateKey.integer("refreshProbe");
                     for (int i = 0; i < 8; i++) {
                         s.locals().set(key, s.locals().get(key).orElse(0) + 1);
                         s.refresh();
@@ -246,6 +333,7 @@ public final class ViewelTest extends JavaPlugin implements Listener {
             if (args.length == 1 && args[0].equals("debug")) {
                 engine.session(p).ifPresent(s -> {
                     p.sendMessage(s.id() + " " + s.diagnostics() + " " + s.locals().snapshot().values());
+                    p.sendMessage("Forge " + s.state().get(GEAR).orElseThrow() + " " + s.animation(FORGE).map(sample -> sample.state().name()).orElse("absent"));
                     for (var stat : Stat.values()) {
                         p.sendMessage(stat.name() + " state=" + s.state().get(stat.key()).orElseThrow()
                             + " live=" + attribute(p, stat.attribute));
@@ -253,8 +341,8 @@ public final class ViewelTest extends JavaPlugin implements Listener {
                 });
                 return;
             }
-            boolean fixture = args.length == 1 && args[0].equals("fixture");
             var route = args.length == 1 ? args[0] : "";
+            boolean fixture = route.equals("fixture") || route.equals("playback-fixture");
             var root = switch (route) {
                 case "container", "raster" -> route;
                 default -> "profile";
@@ -263,7 +351,8 @@ public final class ViewelTest extends JavaPlugin implements Listener {
             var previous = engine.session(p);
             Runnable open = () -> {
                 if (pack == journal && engine.session(p).equals(previous)) {
-                    openProfile(p, fixture, root);
+                    var session = engine.open(p, root, profileContext(p, fixture));
+                    if (route.equals("playback") || route.equals("playback-fixture")) session.push("playback");
                 }
             };
             if (args.length == 1 && args[0].equals("preview")) {
@@ -274,12 +363,34 @@ public final class ViewelTest extends JavaPlugin implements Listener {
         });
     }
 
-    private void openProfile(Player p, boolean fixture, String root) {
-        engine.open(p, root, profileContext(p, fixture));
+    private static Enhancement gear(Context context) {
+        return Objects.requireNonNull(context.get(GEAR.name(), GEAR.type()));
+    }
+
+    private void enhance(ActionContext<Player> action) {
+        var session = action.session();
+        var displayed = action.displayed();
+        // A progress click remains read-only even if the clock has since finished.
+        if (Boolean.TRUE.equals(displayed.get("forging"))
+            || session.animation(FORGE).orElseThrow().state() == AnimationPlayback.State.PLAYING) {
+            session.refresh();
+            return;
+        }
+        var current = session.state().get(GEAR).orElseThrow();
+        boolean success = Boolean.TRUE.equals(displayed.get("fixture"))
+            ? current.materials() % 4 == 0
+            : ThreadLocalRandom.current().nextBoolean();
+        var next = current.submit(gear(displayed), success);
+        if (next != current) {
+            session.state().set(GEAR, next);
+            session.animation(FORGE, AnimationPlayback.Operation.RESTART, 0);
+        }
+        session.refresh();
     }
 
     private Context profileContext(Player p, boolean fixture) {
-        var initial = Context.builder().put("fixture", fixture).put("account", p.getName()).put("nickname", fixture ? "Steve" : p.getName()).put(XP.name(), (double) p.getExp())
+        var initial = Context.builder().put(GEAR.name(), Enhancement.INITIAL)
+            .put("fixture", fixture).put("account", p.getName()).put("nickname", fixture ? "Steve" : p.getName()).put(XP.name(), (double) p.getExp())
             .put("changes", fixture ? 2 : 0).put("names", List.of("Ari", "Kai", "Steve", "Alex", "Morgan", "Reed", "Mira", "Beau", "Ada", "Fern", "Ash", "Rowan", "Lee"));
         for (var stat : Stat.values()) {
             initial.put(stat.key().name(), attribute(p, stat.attribute));
@@ -411,7 +522,7 @@ public final class ViewelTest extends JavaPlugin implements Listener {
         }
 
         StateKey<Double> key() {
-            return new StateKey<>("stat." + name().toLowerCase(Locale.ROOT), Double.class);
+            return StateKey.decimal("stat." + name().toLowerCase(Locale.ROOT));
         }
     }
 
@@ -450,6 +561,22 @@ public final class ViewelTest extends JavaPlugin implements Listener {
         for (String key : List.of("idle", "loading", "ready", "error")) {
             out.put(key, status.equals(key));
         }
+        var gear = gear(c);
+        int previous = gear.level() - (gear.outcome() == Enhancement.Outcome.SUCCESS ? 1 : 0);
+        int attack = gear.attack() - (gear.level() - previous) * 2;
+        var attempt = switch (gear.outcome()) {
+            case READY -> local(player, "Enhance", "강화");
+            case SUCCESS -> local(player, "Enhance again", "추가 강화");
+            case FAILURE -> local(player, "Retry", "재시도");
+        };
+        boolean available = gear.materials() >= Enhancement.COST;
+        out.put("levelRange", "+" + previous + " ➜ +" + (previous + 1))
+            .put("attackRange", attack + " ➜ " + (attack + 2))
+            .put("cost", Enhancement.COST + " / " + gear.materials())
+            .put("demoAttack", gear.attack())
+            .put("demoLevel", gear.level())
+            .put("checkLabel", local(player, "Check progress", "진행 확인"))
+            .put("attemptLabel", available ? attempt : local(player, "No materials", "재료 부족"));
         out.put("playingLabel", local(player, "Running", "재생 중"))
             .put("pausedLabel", local(player, "Paused", "일시 중단"))
             .put("stoppedLabel", local(player, "Stopped", "종료"));
