@@ -19,6 +19,28 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class ResourcePackTest {
     @Test
+    void dialogWarningOnlyOverridesTheIdleSpriteOnOptIn() throws Exception {
+        var base = ResourcePack.builder().build();
+        var path = "assets/minecraft/textures/gui/sprites/dialog/warning_button.png";
+        assertSame(base, base.withDialogWarning(ResourcePack.DialogWarning.SHOW));
+        var hidden = base.withDialogWarning(ResourcePack.DialogWarning.HIDE);
+        assertTrue(base.entries().isEmpty());
+        assertEquals(List.of(path), List.copyOf(hidden.toMap().keySet()));
+        var image = ImageIO.read(new ByteArrayInputStream(hidden.toMap().get(path)));
+        assertEquals(20, image.getWidth());
+        assertEquals(20, image.getHeight());
+        for (var pixel : image.getRGB(0, 0, 20, 20, null, 0, 20)) {
+            assertEquals(0, pixel >>> 24);
+        }
+        var host = Map.of(path, new byte[]{1});
+        assertThrows(IllegalArgumentException.class, () -> hidden.withDialogWarning(ResourcePack.DialogWarning.HIDE));
+        assertThrows(IllegalArgumentException.class, () -> hidden.merged(host, ResourcePack.Collision.FAIL));
+        assertThrows(IllegalArgumentException.class, () -> hidden.merged(host, ResourcePack.Collision.IDENTICAL));
+        assertArrayEquals(host.get(path), hidden.merged(host, ResourcePack.Collision.KEEP).get(path));
+        assertArrayEquals(hidden.toMap().get(path), hidden.merged(host, ResourcePack.Collision.REPLACE).get(path));
+    }
+
+    @Test
     void twoDisplaySizesShareTextureAndScaleTransparentInk() throws Exception {
         var image = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
         image.setRGB(7, 3, 0xffffffff);

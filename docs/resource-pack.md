@@ -79,6 +79,23 @@ The `MeasuredComponent` result carries a component, its logical dimensions, and 
 
 Try `/vieweltest raster`. Move the marker to update the view without generating another pack. [Actual raster captures](raster-verification/README.md)
 
+## Dialog warning button
+
+**Keep the default `SHOW` for public servers.** Minecraft puts a warning button beside the title of server dialogs. It tells players that a third party controls the content and provides a way to disconnect, even when Escape cannot dismiss the dialog. With `HIDE`, a player looking at the screen has no visible cue that the button exists. This makes the warning and the way out harder to find.
+
+```java
+var base = ResourcePack.builder().merge(font.pack()).build();
+var pack = base.withDialogWarning(ResourcePack.DialogWarning.SHOW);
+```
+
+- Omitting the call or selecting `SHOW` returns the original assets. It never removes a host override. To revert a previous `HIDE`, rebuild from the original base and replace the active pack.
+- `HIDE` contributes a transparent 20×20 PNG at `assets/minecraft/textures/gui/sprites/dialog/warning_button.png`. The change applies to **every dialog** using this sprite while the pack is active, including vanilla commands and other plugins. A resource pack cannot scope this to Viewel or an individual view.
+- Only the idle sprite changes. Hover over the button beside the title or use Tab to focus it. The vanilla highlighted icon and tooltip appear. Click or press Enter to open the warning and choose Back or Disconnect. Disabled and highlighted assets stay untouched. No shader, server internals or packet changes are involved.
+
+Generate the contribution once per pack. Duplicate paths fail during assembly. Use `pack.merged(host, ResourcePack.Collision.FAIL)` to detect another owner of this path before export. Check host overlays and other loaded packs separately. They can mask the warning or its focus feedback. Keep `SHOW` when you cannot verify those interactions.
+
+The test plugin reads `dialog-warning: SHOW` or `dialog-warning: HIDE` on startup and pack reload. The optional focus shader is independent. See the [client checks](client-testing.md#dialog-warning-button) for tested versions and limits.
+
 ## Optional focus border shader
 
 By default, the client draws its focus indicator. To opt in to the overlay, compile and export for the same exact target:

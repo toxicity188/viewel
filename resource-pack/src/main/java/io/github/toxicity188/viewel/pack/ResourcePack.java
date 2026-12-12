@@ -3,6 +3,8 @@ package io.github.toxicity188.viewel.pack;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.Unmodifiable;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -155,7 +157,49 @@ public final class ResourcePack {
         }
     }
 
+    /**
+     * Controls the idle warning sprite for all dialogs while the pack is active.
+     *
+     * @since 1.0.0
+     */
+    public enum DialogWarning {
+        /**
+         * Contributes no override. This is the default.
+         *
+         * @since 1.0.0
+         */
+        SHOW,
+
+        /**
+         * Hides the idle sprite. The warning and disconnect controls become harder to discover.
+         * Hover and keyboard focus still use the vanilla highlighted sprite.
+         *
+         * @since 1.0.0
+         */
+        HIDE
+    }
+
     private final NavigableMap<String, PackEntry> files;
+
+    /**
+     * Optionally contributes a transparent idle sprite for every Minecraft dialog, including
+     * those outside Viewel. The client owns the button, tooltip, warning screen and disconnect
+     * action. Other packs may override the highlighted sprite independently.
+     *
+     * @param policy idle visibility policy
+     * @return this pack for SHOW, or a new pack with the idle override for HIDE
+     * @throws IllegalArgumentException if HIDE would duplicate an asset or exceed pack limits
+     * @throws IOException if the PNG cannot be encoded
+     * @since 1.0.0
+     */
+    public ResourcePack withDialogWarning(DialogWarning policy) throws IOException {
+        if (Objects.requireNonNull(policy) == DialogWarning.SHOW) return this;
+        var png = new ByteArrayOutputStream();
+        ImageIO.write(new BufferedImage(20, 20, BufferedImage.TYPE_INT_ARGB), "png", png);
+        return builder().merge(this)
+            .add("assets/minecraft/textures/gui/sprites/dialog/warning_button.png", png.toByteArray())
+            .build();
+    }
 
     /**
      * Returns a new snapshot with an optional core GUI shader overlay. While applied, this

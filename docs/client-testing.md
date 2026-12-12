@@ -237,6 +237,31 @@ Both include italic text, Korean, Japanese, Chinese, a supplementary code point
 and a negative journal-font space. These measurements cover advances, not italic
 ink overhang or native TTF rasterization.
 
+## Dialog warning button
+
+[The warning policy](resource-pack.md#dialog-warning-button) was tested with matching local Paper and Fabric clients at 1280×720. The idle warning disappeared with `HIDE` in a vanilla notice and in the 26.4 Viewel Canvas profile. The pack has global scope. Without prior knowledge of the button's location, a mouse user has no visible indication of the warning or the disconnect route until hovering over the blank space. Keep `SHOW` for discoverability.
+
+| Client and Paper build | MCTest | Locale and GUI scale | SHOW idle | HIDE idle | HIDE hover | HIDE keyboard focus |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| 26.4 build 61 | 26.4.0.1 | English, 2 | 280 | 0 | 280 | 280 |
+| 26.3 build 273 | 26.3.0.4 | Korean, 3 | 630 | 0 | 630 | 630 |
+
+Counts are yellow pixels (R > 200, G > 160, B < 130) in the 20×20 GUI button rectangle on the original framebuffer. The widget stayed visible to the client UI, active and at the same coordinates in both modes. The 26.4 notice used (362, 7), the 26.3 notice (255, 7) and the 26.4 Canvas (315, 7). These are measurements for the specified titles and scales. Other titles can move the button.
+
+1. Use the loopback fixtures above. Set `hide-canvas-focus-border: false` and `dialog-warning: SHOW`. Request `/vieweltest pack` and verify the matching `SUCCESSFULLY_LOADED` hash. Repeat with `HIDE` using `/vieweltest pack-reload`.
+2. Run `/dialog show @s {type:"minecraft:notice",title:"Dialog accessibility",can_close_with_escape:false,body:{type:"minecraft:plain_message",contents:"Warning button verification",width:200}}`. Move the cursor away, capture the screen and inspect the ImageButton with `mc_snapshot`. Escape left the notice open.
+3. Hover over the button. The vanilla icon and localized tooltip appeared in both modes. Click to open the warning, then choose Back. With `HIDE`, move the pointer away and Tab through the text and OK to the warning. The third Tab revealed the icon and tooltip. Enter opened the warning. Pressing Enter on the focused Disconnect button ended the connection on both servers. Both logs recorded the player leaving.
+4. Restore the original local config after testing. No other resource packs were enabled. This test did not cover earlier clients, screen readers or competing overrides.
+
+The only ZIP difference within each pair was the added idle PNG. Both SHOW archives had 241 entries, no Minecraft namespace assets and no shaders. HIDE added one entry. The 26.3 fixture logged a pre-existing newer configuration version (32 vs 31) during startup and completed the test.
+
+| Client | Policy | ZIP bytes | SHA-1 |
+| --- | --- | ---: | --- |
+| 26.4 | SHOW | 107526 | `79d4a18b0b19d0eb33e9a2b6d660d3edc696aead` |
+| 26.4 | HIDE | 107817 | `144575d60e9e809141f45dfa6449410cda278f34` |
+| 26.3 | SHOW | 107525 | `8e190a12e68f0dc5eba9ad62698d565f6f1a483f` |
+| 26.3 | HIDE | 107816 | `b4eac10c1f7c5b09238fd10893e74bb3a2518f2c` |
+
 ## Optional focus shader comparison
 
 Start the loopback 26.4 server and 26.4 MCTest client, connect the client and accept

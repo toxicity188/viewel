@@ -123,7 +123,8 @@ final class JournalPack implements Listener, AutoCloseable {
                 entries.add("assets/viewel/" + folder + name, source.readAllBytes());
             }
         }
-        var pack = entries.build();
+        var warning = plugin.getConfig().getString("dialog-warning", "SHOW");
+        var pack = entries.build().withDialogWarning(ResourcePack.DialogWarning.valueOf(warning));
         if (plugin.getConfig().getBoolean("hide-canvas-focus-border")) pack = pack.withHiddenFocusBorder(target);
         var bytes = pack.zip(target);
         hash = ResourcePack.sha1(bytes);
