@@ -1,9 +1,14 @@
 package io.github.toxicity188.viewel.pack;
 
+import net.kyori.adventure.key.Key;
+import net.kyori.adventure.text.Component;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.awt.image.BufferedImage;
+import javax.imageio.ImageIO;
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -117,5 +122,43 @@ class ResourcePackTest {
         assertEquals(source.getRGB(3, 3), result.getRGB(8, 6));
         assertEquals(source.getRGB(1, 1), result.getRGB(5, 3));
         assertThrows(IllegalArgumentException.class, () -> NineSlice.tile(source, 2, 9, 7));
+    }
+
+    @Test
+    void compilerReservesExplicitSymbolsAndSnapshotsPixelsInIdOrder() throws Exception {
+        var image = new BufferedImage(8, 8, BufferedImage.TYPE_INT_ARGB);
+        image.setRGB(7, 0, -1);
+        var fixed = Map.of("fixed", new BitmapFont.Sprite(0xe100, image));
+        var first = BitmapFont.compiler("demo").sprite("z", image, 8, 7).sprites(fixed).sprite("a", image, 8, 7);
+        var second = BitmapFont.compiler("demo").sprites(fixed).sprite("a", image, 8, 7).sprite("z", image, 8, 7);
+        image.setRGB(7, 0, 0);
+        var result = first.compile();
+        assertEquals(second.compile().glyphs(), result.glyphs());
+        assertEquals(9, result.glyphs().get("z").advance());
+        var font = Key.key("demo", "journal");
+        assertEquals(Component.text("\ue101").font(font), result.components(font).get("a"));
+        assertThrows(IllegalArgumentException.class, () -> first.sprite("a", image, 8, 7));
+    }
+
+    @Test
+    void animatedTilesAndPackMergesOwnTheirData() throws Exception {
+        var frame = new BufferedImage(16, 8, BufferedImage.TYPE_INT_ARGB);
+        frame.setRGB(8, 0, -1);
+        var blank = new BufferedImage(16, 8, BufferedImage.TYPE_INT_ARGB);
+        var animation = GuiAnimation.compile(Key.key("demo", "glow"), List.of(blank, frame), 3);
+        frame.setRGB(8, 0, 0);
+        assertEquals(2, animation.rows().getFirst().children().size());
+        var path = "assets/demo/textures/gui/sprites/glow_0_1.png";
+        var builder = ResourcePack.builder().merge(animation.pack());
+        var pack = builder.build();
+        var files = pack.toMap();
+        var strip = ImageIO.read(new ByteArrayInputStream(files.get(path)));
+        assertEquals(0, strip.getRGB(0, 0));
+        assertEquals(-1, strip.getRGB(0, 8));
+        assertEquals("{\"animation\":{\"frametime\":3}}", new String(files.get(path + ".mcmeta"), StandardCharsets.UTF_8));
+        builder.add(path, new byte[1]);
+        assertThrows(IllegalArgumentException.class, builder::build);
+        assertEquals(4, pack.entries().size());
+        assertThrows(IllegalArgumentException.class, () -> GuiAnimation.compile(Key.key("demo", "bad"), List.of(frame), 0));
     }
 }

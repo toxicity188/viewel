@@ -134,4 +134,18 @@ public final class ComputedState {
         }
         return result;
     }
+
+    /**
+     * Declares a computation with a snapshot of its dependency names.
+     *
+     * @param key typed output key
+     * @param compute pure calculation on the render context
+     * @param dependencies state or animation context names
+     * @param <T> output type
+     * @return a reusable value declaration
+     * @since 1.0.0
+     */
+    public static <T> Value<T> of(StateKey<T> key, Function<Context, T> compute, String... dependencies) {
+        return new Value<>(key, List.of(dependencies), compute);
+    }
 }

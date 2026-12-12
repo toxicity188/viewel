@@ -7,6 +7,7 @@ import io.github.toxicity188.viewel.action.ActionIntent;
 import io.github.toxicity188.viewel.action.ViewAction;
 import io.github.toxicity188.viewel.layout.CanvasLayout;
 import io.github.toxicity188.viewel.session.ViewSession;
+import net.kyori.adventure.text.Component;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -241,5 +242,68 @@ public final class ViewBuilder<P, I> {
             result.addAll(elements);
         }
         return result;
+    }
+
+    /**
+     * Appends fixed text without parsing markup.
+     *
+     * @param text immutable text
+     * @return this builder
+     * @since 1.0.0
+     */
+    public ViewBuilder<P, I> text(Component text) {
+        Objects.requireNonNull(text);
+        return text((player, context) -> text);
+    }
+
+    /**
+     * Snapshots an item now and makes a fresh copy on every render.
+     *
+     * @param item source item
+     * @param copy independent copy operation, or identity for immutable items
+     * @return this builder
+     * @since 1.0.0
+     */
+    public ViewBuilder<P, I> itemSnapshot(I item, UnaryOperator<I> copy) {
+        var snapshot = Objects.requireNonNull(copy.apply(Objects.requireNonNull(item)));
+        return item((player, context) -> snapshot, copy);
+    }
+
+    /**
+     * Adds a fixed input declaration.
+     *
+     * @param input immutable field definition
+     * @return this builder
+     * @since 1.0.0
+     */
+    public ViewBuilder<P, I> input(ViewContent.Input input) {
+        Objects.requireNonNull(input);
+        return input((player, context) -> input);
+    }
+
+    /**
+     * Adds a submit button with a fixed label.
+     *
+     * @param label immutable label
+     * @param action guarded action receiving validated inputs
+     * @return this builder
+     * @since 1.0.0
+     */
+    public ViewBuilder<P, I> button(Component label, ViewAction<P> action) {
+        return button(label, ActionIntent.SUBMIT, action);
+    }
+
+    /**
+     * Adds a fixed label with explicit input handling.
+     *
+     * @param label immutable label
+     * @param intent input handling policy
+     * @param action guarded callback
+     * @return this builder
+     * @since 1.0.0
+     */
+    public ViewBuilder<P, I> button(Component label, ActionIntent intent, ViewAction<P> action) {
+        Objects.requireNonNull(label);
+        return button((player, context) -> label, intent, action);
     }
 }

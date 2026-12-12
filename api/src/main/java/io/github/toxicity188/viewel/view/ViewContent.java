@@ -6,6 +6,7 @@ import net.kyori.adventure.text.Component;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
+import java.util.function.Consumer;
 
 /**
  * Detached logical presentation. Buttons receive the session and displayed context.
@@ -445,5 +446,29 @@ public record ViewContent<P, I>(
         public boolean readsInputs() {
             return intent == ActionIntent.SUBMIT;
         }
+    }
+
+    /**
+     * Copies this presentation with a new title. Body elements, including items, are shared.
+     *
+     * @param title replacement title
+     * @return a shallow copy
+     * @since 1.0.0
+     */
+    public ViewContent<P, I> withTitle(Component title) {
+        return new ViewContent<>(title, body, buttons, inputs, layout);
+    }
+
+    /**
+     * Edits a temporary body list. Elements are shared, so replace mutable items before editing them.
+     *
+     * @param edit synchronous edit of an independent list
+     * @return a shallow copy with a snapshot of the edited list
+     * @since 1.0.0
+     */
+    public ViewContent<P, I> editBody(Consumer<List<Body<I>>> edit) {
+        var entries = new ArrayList<>(body);
+        edit.accept(entries);
+        return new ViewContent<>(title, entries, buttons, inputs, layout);
     }
 }

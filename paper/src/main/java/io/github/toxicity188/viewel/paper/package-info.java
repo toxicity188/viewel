@@ -9,6 +9,8 @@
  * <p>A {@link PaperCanvas} mapping describes glyphs and metrics for the resource-pack revision
  * that the host confirms the player has applied.</p>
  *
+ * <p>{@link PaperCanvas.Builder} binds a compiled font and owner-thread item resolver to that revision.</p>
+ *
  * @since 1.0.0
  */
 package io.github.toxicity188.viewel.paper;

@@ -98,3 +98,22 @@ The ZIP declares a format-matched overlay at `viewel_focus_<major>`. For asset-o
 The overlay replaces Minecraft's global untextured GUI fragment shader. It discards fully opaque white fragments whose modulated color remains fully opaque white. The shader has no screen or widget identity, so it can also remove focus feedback or matching decorations outside Viewel. Review the host's base and overlay shader paths and any separately installed packs. Leave the option off when keyboard focus needs to stay visible or another pack owns that shader.
 
 The demo reads `hide-canvas-focus-border` on pack reload. Shader interfaces were checked for the listed formats. The [26.4 comparison](client-testing.md#optional-focus-shader-comparison) records observed effects. The optional overlay was informed by the [MIT-licensed Canvas implementation](https://github.com/Chubbyduck1/Canvas/tree/2fd2f0eeaf36d4103dea260d0bcf014b0e8c3d59/canvas-pack/src/main/java/me/chubbyduck/canvas/pack).
+
+## Compose a Canvas pack
+
+Given the journal's loaded sprite manifest and a list of same-sized images, compile the assets once.
+
+```java
+var font = BitmapFont.compiler("demo")
+    .sprites(sprites)
+    .button(104, "button", "disabled", "selected")
+    .segments("track", "progress")
+    .compile();
+var icons = font.components(Key.key("demo", "journal"));
+var spark = GuiAnimation.compile(Key.key("demo", "spark"), frames, 2);
+var pack = ResourcePack.builder().merge(font.pack()).merge(spark.pack()).build();
+```
+
+The compiler copies source pixels and preserves explicit manifest and sheet symbols. Use `sprite(id, image, height, ascent)` or `nineSlice(id, skin, border, width, height)` for automatic symbols. Sorted IDs take the first available code points in U+E100 through U+F8FF. Adding an earlier ID can change the assignment, so publish the glyph map and ZIP as one revision. A button includes a low-alpha second hit row. Segments cover powers of two from 1 through 128 pixels. The builder rejects duplicate paths at build time. Use `ResourcePack.merged` for an explicit host collision policy.
+
+GUI frames must be multiples of eight pixels, with up to 256 frames and 1024 tiles per frame. Map each component in `spark.rows()` to a separate image row through the sprite catalog. The GUI atlas reads the generated PNG strips and their animation metadata. The client clock has no server-side completion callback.

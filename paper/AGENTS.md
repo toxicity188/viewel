@@ -76,3 +76,7 @@ Keep session-scoped playback in the owning session. Frame and session tracks sha
 Use the revision's font metrics for Canvas literal runs and button labels. Keep
 measured raster and item ink bounds independent of text advance. Preserve style
 inheritance when wrapping or truncating a line.
+
+### Bitmap-backed Canvas
+
+Keep the default sprite lookup, signed spacing and width metrics bound to one font and pack revision. Custom SpriteCatalog and SizedIcons implementations remain supported. Client atlas playback gives no evidence of dialog ownership or transaction completion.

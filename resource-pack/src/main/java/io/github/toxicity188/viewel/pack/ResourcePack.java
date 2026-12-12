@@ -1,5 +1,6 @@
 package io.github.toxicity188.viewel.pack;
 
+import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.Unmodifiable;
 
 import java.io.ByteArrayOutputStream;
@@ -343,7 +344,7 @@ public final class ResourcePack {
         out.closeEntry();
     }
 
-    private String focusOverlay() {
+    private @Nullable String focusOverlay() {
         String selected = null;
         for (var path : files.navigableKeySet()) {
             if (!FocusBorder.isOverlay(path)) continue;
@@ -365,6 +366,66 @@ public final class ResourcePack {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-1").digest(zip));
         } catch (NoSuchAlgorithmException impossible) {
             throw new AssertionError(impossible);
+        }
+    }
+
+    /**
+     * Starts an asset-only pack.
+     *
+     * @return a new single-threaded builder
+     * @since 1.0.0
+     */
+    public static Builder builder() {
+        return new Builder();
+    }
+
+    /**
+     * Collects immutable entries. Each build takes an independent snapshot.
+     *
+     * @since 1.0.0
+     */
+    public static final class Builder {
+        private final List<PackEntry> entries = new ArrayList<>();
+
+        private Builder() {}
+
+        /**
+         * Adds an asset, copying the supplied bytes.
+         *
+         * @param path normalized asset path
+         * @param bytes asset data
+         * @return this builder
+         * @throws IllegalArgumentException for an invalid path or oversized asset
+         * @since 1.0.0
+         */
+        public Builder add(String path, byte[] bytes) {
+            entries.add(new PackEntry(path, bytes));
+            return this;
+        }
+
+        /**
+         * Includes all entries from a pack. Duplicate paths fail at build time.
+         *
+         * @param pack immutable asset snapshot
+         * @return this builder
+         * @since 1.0.0
+         */
+        public Builder merge(ResourcePack pack) {
+            entries.addAll(pack.files.values());
+            return this;
+        }
+
+        /**
+         * Validates the combined assets.
+         *
+         * @return an immutable, path-sorted pack
+         * @throws IllegalArgumentException on duplicate paths, incompatible overlays or pack limit violations
+         * @since 1.0.0
+         */
+        public ResourcePack build() {
+            var result = new ResourcePack(entries);
+            result.focusOverlay();
+            return result;
         }
     }
 }

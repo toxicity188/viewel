@@ -1,5 +1,6 @@
 package io.github.toxicity188.viewel.animation;
 
+import io.github.toxicity188.viewel.state.StateKey;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
@@ -27,5 +28,41 @@ public record AnimationKey<T>(
     public AnimationKey {
         if (!name.matches("[a-zA-Z0-9_-]+")) throw new IllegalArgumentException("Invalid animation name: " + name);
         if (Objects.requireNonNull(type).isPrimitive()) throw new IllegalArgumentException("Expected a reference animation type: " + type);
+    }
+
+    /**
+     * Creates a typed key.
+     *
+     * @param name entry name
+     * @param type runtime value type
+     * @param <T> value type
+     * @return the validated key
+     * @throws IllegalArgumentException if the name is invalid or the type is primitive
+     * @since 1.0.0
+     */
+    public static <T> AnimationKey<T> of(String name, Class<T> type) {
+        return new AnimationKey<>(name, type);
+    }
+
+    /**
+     * Creates a {@link Double} key.
+     *
+     * @param name entry name
+     * @return the validated key
+     * @throws IllegalArgumentException if the name is invalid
+     * @since 1.0.0
+     */
+    public static AnimationKey<Double> decimal(String name) {
+        return of(name, Double.class);
+    }
+
+    /**
+     * Identifies the sampled value in the render context.
+     *
+     * @return the typed animation dependency
+     * @since 1.0.0
+     */
+    public StateKey<T> valueKey() {
+        return StateKey.of("animation." + name + ".value", type);
     }
 }

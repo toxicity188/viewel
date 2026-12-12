@@ -27,3 +27,12 @@ Implement `PaperCanvas.SpriteCatalog.measured(name, bounds, context)` to resolve
 Use `PaperCanvas.SizedIcons` for measured item icons. Canvas reserves room for the stack count and can request a smaller icon when the first result does not fit. A result must fit the slot and have a nonnegative advance. For bitmap spacing, an image without a suffix can advance one trailing pixel beyond its box. Unsupported sizes leave the slot and count empty. Real items supply the tooltip.
 
 The reference plugin's raster images read the marker from frame-local state. Its Move player action explicitly presents another sample using the same pack. Start with the [raster example](resource-pack.md#draw-dynamic-rasters).
+
+## Build a mapping
+
+```java
+var style = PaperCanvas.builder(revision, applied, Key.key("demo", "journal"), font)
+    .build((stack, height) -> resolveMeasuredIcon(stack, height));
+```
+
+Here `font` is a `BitmapFont.Result`, `applied` checks that exact revision, and the host resolves the owned stack into a measured icon. The builder supplies signed spaces, sprite lookup, bitmap advances and default 26.4 metrics. Use `sprites(catalog)` to supply a complete custom catalog including caption metrics and dynamic rasters. Existing constructors still accept independent functions.

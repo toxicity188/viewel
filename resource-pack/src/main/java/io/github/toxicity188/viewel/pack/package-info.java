@@ -9,6 +9,8 @@
  * {@link RasterFont} turns immutable {@link Raster} pixels into measured components
  * using a row font that the host can reuse across updates.</p>
  *
+ * <p>{@link BitmapFont.Compiler} and {@link GuiAnimation} produce assets for {@link ResourcePack.Builder}.</p>
+ *
  * @since 1.0.0
  */
 @NotNullByDefault

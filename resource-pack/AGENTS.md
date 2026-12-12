@@ -38,3 +38,7 @@ Use exact release identifiers when selecting a target. Minecraft 1.21.6 through 
 Compile bounded RasterFont row masks once per font key and scale. Keep pixel snapshots and runtime Adventure composition independent of Paper. Test cursor movement across transparent rows and the final right edge.
 
 Keep MeasuredComponent independent of Paper. Test maximum-size rasters under a decorated parent and measure rendering separately from serialization.
+
+### Fluent compilation
+
+Reserve manifest and sheet code points before allocating automatic bitmap symbols in sorted ID order. Keep the 256-sprite limit, spacing range and bitmap metrics. Compile GUI animations into eight-pixel tiles and detached PNG and metadata assets at pack build time. Reject duplicate pack paths by default.

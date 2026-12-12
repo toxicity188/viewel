@@ -7,6 +7,8 @@ import io.github.toxicity188.viewel.animation.AnimationTemplate;
 import io.github.toxicity188.viewel.definition.ViewBundle;
 import io.github.toxicity188.viewel.definition.ViewelGaml;
 import io.github.toxicity188.viewel.pack.BitmapFont;
+import io.github.toxicity188.viewel.state.ComputedState;
+import io.github.toxicity188.viewel.state.StateKey;
 import io.github.toxicity188.viewel.view.ViewBuilder;
 import io.github.toxicity188.viewel.view.ViewContent;
 import net.kyori.adventure.text.Component;
@@ -35,18 +37,36 @@ public final class Consumer {
         var bundle = binder.fromYaml("config-version: 1\nviews: {profile: {title: Profile}}", ViewBundle.class);
         if (!bundle.views().containsKey("profile")) throw new AssertionError("Missing bundled view");
         var lexel = Lexel.<String>builder().create();
-        var view = new ViewBuilder<String, String>(lexel.parse("Profile"))
-            .text((_, context) -> Component.text(String.valueOf(context.get("animation.health.value", Double.class))))
-            .button(lexel.parse("Close"), ActionIntent.CANCEL, action -> action.session().close())
+        var key = AnimationKey.decimal("health");
+        var output = StateKey.string("display");
+        var label = ComputedState.of(output, c -> String.valueOf(c.get(key.valueKey().name())), key.valueKey().name());
+        var source = new StringBuilder("gem");
+        var view = new ViewBuilder<String, StringBuilder>(lexel.parse("Profile"))
+            .text((_, context) -> Component.text(label.compute().apply(context)))
+            .text(Component.text("Preview"))
+            .itemSnapshot(source, StringBuilder::new)
+            .input(new ViewContent.TextInput("name", Component.text("Name"), "", 16))
+            .button(Component.text("Close"), ActionIntent.CANCEL, action -> action.session().close())
             .build();
-        var key = new AnimationKey<>("health", Double.class);
+        source.append(" changed");
         var tween = AnimationTemplate.tween(0.0, 100.0, 10, t -> t * t, (a, b, t) -> a + (b - a) * t);
         var animated = view.withAnimation(key, tween);
         var sample = animated.render("player", Context.builder().put("animation.elapsed", 5L).build());
         if (!new ViewContent.Text<>(Component.text("25.0")).equals(sample.body().getFirst())) {
             throw new AssertionError("Incorrect typed tween sample");
         }
-        if (view.render("player", Context.empty()).buttons().getFirst().intent() != ActionIntent.CANCEL) {
+        var changed = sample.withTitle(Component.text("Changed")).editBody(body -> body.removeFirst());
+        if (sample.body().size() != 3 || changed.body().size() != 2 || changed.inputs().size() != 1) {
+            throw new AssertionError("Invalid presentation copy");
+        }
+        var item = ((ViewContent.Item<StringBuilder>) changed.body().getLast()).value();
+        if (!item.toString().equals("gem")) throw new AssertionError("Borrowed source item");
+        item.append(" changed");
+        var fresh = view.render("player", Context.empty());
+        if (!((ViewContent.Item<StringBuilder>) fresh.body().getLast()).value().toString().equals("gem")) {
+            throw new AssertionError("Shared rendered item");
+        }
+        if (fresh.buttons().getFirst().intent() != ActionIntent.CANCEL) {
             throw new AssertionError("Missing cancel intent");
         }
     }

@@ -1,5 +1,8 @@
 package io.github.toxicity188.viewel.pack;
 
+import net.kyori.adventure.key.Key;
+import net.kyori.adventure.text.Component;
+
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
@@ -60,6 +63,19 @@ public final class BitmapFont {
          */
         public Result {
             glyphs = Map.copyOf(glyphs);
+        }
+
+        /**
+         * Binds all glyphs to their Adventure font.
+         *
+         * @param font font key in the delivered pack
+         * @return an immutable sprite lookup
+         * @since 1.0.0
+         */
+        public Map<String, Component> components(Key font) {
+            var result = new HashMap<String, Component>();
+            glyphs.forEach((id, glyph) -> result.put(id, Component.text(glyph.text()).font(font)));
+            return Map.copyOf(result);
         }
     }
 
@@ -381,5 +397,185 @@ public final class BitmapFont {
         ImageIO.write(atlas, "png", png);
         return new Result(new ResourcePack(List.of(new PackEntry("assets/" + namespace + "/font/" + name + ".json", font.getBytes(StandardCharsets.UTF_8)),
             new PackEntry("assets/" + namespace + "/textures/font/" + texture + ".png", png.toByteArray()))), glyphs);
+    }
+
+    /**
+     * Starts a compiler for the namespace's journal font.
+     *
+     * @param namespace lowercase letters, digits and underscores
+     * @return a new single-threaded compiler
+     * @since 1.0.0
+     */
+    public static Compiler compiler(String namespace) {
+        return new Compiler(namespace);
+    }
+
+    /**
+     * Compiles up to 256 bitmap sprites. Explicit code points are reserved first.
+     * Automatic sprites use free private characters in ascending ID order.
+     *
+     * @since 1.0.0
+     */
+    public static final class Compiler {
+        private final String namespace;
+        private final Map<String, Sprite> sprites = new TreeMap<>();
+        private final Map<String, SheetGlyph> cells = new TreeMap<>();
+
+        private Compiler(String namespace) {
+            this.namespace = Objects.requireNonNull(namespace);
+        }
+
+        /**
+         * Snapshots a manifest with explicit code points.
+         *
+         * @param manifest named bitmap declarations
+         * @return this compiler
+         * @throws IllegalArgumentException for duplicate IDs or invalid code points
+         * @since 1.0.0
+         */
+        public Compiler sprites(Map<String, Sprite> manifest) {
+            manifest.forEach((id, sprite) -> {
+                if (sprite.codepoint < 0xe100 || sprite.codepoint > 0xf8ff) {
+                    throw new IllegalArgumentException("Invalid code point: " + id);
+                }
+                snapshot(id, sprite);
+            });
+            return this;
+        }
+
+        /**
+         * Reserves an existing texture cell.
+         *
+         * @param id sprite name
+         * @param cell explicit sheet and code point
+         * @return this compiler
+         * @throws IllegalArgumentException for a duplicate ID
+         * @since 1.0.0
+         */
+        public Compiler reference(String id, SheetGlyph cell) {
+            if (sprites.containsKey(id) || cells.putIfAbsent(id, Objects.requireNonNull(cell)) != null) {
+                throw new IllegalArgumentException("Duplicate sprite: " + id);
+            }
+            return this;
+        }
+
+        /**
+         * Snapshots a sprite with automatic code point allocation.
+         *
+         * @param id sprite name
+         * @param image source pixels
+         * @param height logical height
+         * @param ascent font ascent
+         * @return this compiler
+         * @throws IllegalArgumentException for a duplicate ID or invalid bitmap metrics
+         * @since 1.0.0
+         */
+        public Compiler sprite(String id, BufferedImage image, int height, int ascent) {
+            snapshot(id, new Sprite(0, image, height, ascent));
+            return this;
+        }
+
+        private void snapshot(String id, Sprite sprite) {
+            var source = sprite.image;
+            var image = new BufferedImage(source.getWidth(), source.getHeight(), BufferedImage.TYPE_INT_ARGB);
+            int width = image.getWidth();
+            int height = image.getHeight();
+            image.setRGB(0, 0, width, height, source.getRGB(0, 0, width, height, null, 0, width), 0, width);
+            add(id, new Sprite(sprite.codepoint, image, sprite.displayHeight, sprite.ascent));
+        }
+
+        private void add(String id, Sprite sprite) {
+            if (sprites.size() >= 256) throw new IllegalArgumentException("Invalid font catalog size");
+            if (cells.containsKey(id) || sprites.putIfAbsent(id, sprite) != null) {
+                throw new IllegalArgumentException("Duplicate sprite: " + id);
+            }
+        }
+
+        /**
+         * Tiles a registered skin at native size.
+         *
+         * @param id new sprite name
+         * @param skin registered source ID
+         * @param border fixed corner size
+         * @param width output width
+         * @param height output height
+         * @return this compiler
+         * @throws IllegalArgumentException for an unknown skin, invalid dimensions or duplicate ID
+         * @since 1.0.0
+         */
+        public Compiler nineSlice(String id, String skin, int border, int width, int height) {
+            var source = sprites.get(skin);
+            if (source == null) throw new IllegalArgumentException("Unknown skin: " + skin);
+            add(id, new Sprite(0, NineSlice.tile(source.image, border, width, height)));
+            return this;
+        }
+
+        /**
+         * Builds an 18-pixel Canvas face for each skin and a shared low-alpha second hit row.
+         *
+         * @param width button width in logical pixels
+         * @param skins registered button skins with five-pixel corners
+         * @return this compiler
+         * @throws IllegalArgumentException for invalid dimensions, duplicate faces or missing skins
+         * @since 1.0.0
+         */
+        public Compiler button(int width, String... skins) {
+            if (width < 10 || width > MAX_CELL_SIZE) throw new IllegalArgumentException("Invalid button width");
+            for (var skin : skins) {
+                nineSlice(skin + "_face_" + width, skin, 5, width, 18);
+            }
+            var hit = new BufferedImage(width, 9, BufferedImage.TYPE_INT_ARGB);
+            for (int y = 0; y < 9; y++) {
+                for (int x = 0; x < width; x++) {
+                    hit.setRGB(x, y, 0x01ffffff);
+                }
+            }
+            add("hit_" + width, new Sprite(0, hit));
+            return this;
+        }
+
+        /**
+         * Generates eight-pixel-high Canvas segments of widths 1 through 128 in powers of two.
+         *
+         * @param skins registered track, fill or button skins
+         * @return this compiler
+         * @throws IllegalArgumentException for duplicate segments or unknown skins
+         * @since 1.0.0
+         */
+        public Compiler segments(String... skins) {
+            for (var skin : skins) {
+                for (int width = 1; width <= 128; width *= 2) {
+                    nineSlice(skin + "_" + width, skin, width < 4 ? 0 : 1, width, 8);
+                }
+            }
+            return this;
+        }
+
+        /**
+         * Allocates automatic symbols and encodes the registered assets.
+         *
+         * @return a detached font snapshot
+         * @throws IOException if PNG encoding fails
+         * @throws IllegalArgumentException for invalid catalogs, duplicate symbols or exhausted code points
+         * @since 1.0.0
+         */
+        public Result compile() throws IOException {
+            var used = new HashSet<Integer>();
+            sprites.values().forEach(sprite -> used.add(sprite.codepoint));
+            cells.values().forEach(cell -> used.add(cell.codepoint));
+            var assigned = new TreeMap<>(sprites);
+            int next = 0xe100;
+            for (var entry : assigned.entrySet()) {
+                var sprite = entry.getValue();
+                if (sprite.codepoint != 0) continue;
+                while (used.contains(next)) {
+                    next++;
+                }
+                if (next > 0xf8ff) throw new IllegalArgumentException("Bitmap code points exhausted");
+                entry.setValue(new Sprite(next++, sprite.image, sprite.displayHeight, sprite.ascent));
+            }
+            var result = compileCatalog(namespace, assigned);
+            return cells.isEmpty() ? result : referenceCells(namespace, result, cells);
+        }
     }
 }

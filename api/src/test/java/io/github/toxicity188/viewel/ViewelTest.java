@@ -13,8 +13,10 @@ import io.github.toxicity188.viewel.state.StateKey;
 import io.github.toxicity188.viewel.state.ViewState;
 import io.github.toxicity188.viewel.view.ViewBuilder;
 import io.github.toxicity188.viewel.view.ViewContent;
+import net.kyori.adventure.text.Component;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -137,5 +139,25 @@ class ViewelTest {
         var lexel = Lexel.<String>builder().create();
         var expected = new ViewBuilder<String, String>(lexel.parse("Hello")).text(lexel.parse("World")).build();
         assertEquals(expected.render("player", Context.empty()), new ViewCompiler<String, String>(lexel, java.util.Map.of(), java.util.Map.of(), java.util.Map.of(), java.util.function.UnaryOperator.identity()).compile(restored).render("player", Context.empty()));
+    }
+
+    @Test
+    void fixedDeclarationsKeepTheirSnapshotAndSubmitIntent() {
+        var label = Component.text("Save");
+        var source = new StringBuilder("original");
+        var template = new ViewBuilder<String, StringBuilder>((player, context) -> label)
+            .itemSnapshot(source, StringBuilder::new)
+            .input(new ViewContent.TextInput("name", label, "", 16))
+            .button(label, action -> {})
+            .build();
+        source.append(" edited");
+        var frame = template.render("player", Context.empty());
+        assertTrue(frame.buttons().getFirst().readsInputs());
+        assertEquals("original", ((ViewContent.Item<StringBuilder>) frame.body().getFirst()).value().toString());
+        var copy = frame.withTitle(Component.text("New")).editBody(List::clear);
+        assertTrue(copy.body().isEmpty());
+        assertEquals(1, frame.body().size());
+        assertEquals(frame.inputs(), copy.inputs());
+        assertEquals(frame.buttons(), copy.buttons());
     }
 }

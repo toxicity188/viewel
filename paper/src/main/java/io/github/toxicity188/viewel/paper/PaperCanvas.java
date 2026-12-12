@@ -2,6 +2,7 @@ package io.github.toxicity188.viewel.paper;
 
 import io.github.toxicity188.lexel.context.Context;
 import io.github.toxicity188.viewel.layout.CanvasLayout;
+import io.github.toxicity188.viewel.pack.BitmapFont;
 import io.github.toxicity188.viewel.pack.FontMetrics;
 import io.github.toxicity188.viewel.pack.MeasuredComponent;
 import io.github.toxicity188.viewel.view.ViewContent;
@@ -21,6 +22,7 @@ import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.*;
 
 /**
@@ -505,5 +507,109 @@ public record PaperCanvas(
             }
         }
         return out.build();
+    }
+
+    /**
+     * Starts an RPG mapping with signed spacing, glyph lookup and Minecraft 26.4 font metrics.
+     *
+     * @param revision exact delivered pack revision
+     * @param applied owner-thread check for this revision
+     * @param font font containing the compiled glyphs
+     * @param catalog bitmap font result
+     * @return a new single-threaded builder
+     * @since 1.0.0
+     */
+    public static Builder builder(String revision, Predicate<Player> applied, Key font, BitmapFont.Result catalog) {
+        return new Builder(revision, applied, font, catalog);
+    }
+
+    /**
+     * Configures a font-backed Canvas. Supplied resolvers are retained for the pack lifetime.
+     *
+     * @since 1.0.0
+     */
+    public static final class Builder {
+        private final String revision;
+        private final Predicate<Player> applied;
+        private final Key font;
+        private final Map<String, Component> symbols;
+        private final Map<Component, BitmapFont.Glyph> metrics = new HashMap<>();
+        private SpriteCatalog sprites;
+        private String theme = "rpg";
+
+        private Builder(String revision, Predicate<Player> applied, Key font, BitmapFont.Result catalog) {
+            this.revision = revision;
+            this.applied = applied;
+            this.font = font;
+            symbols = catalog.components(font);
+            symbols.forEach((name, component) -> metrics.put(component, catalog.glyphs().get(name)));
+            var widths = FontMetrics.vanilla26_4().withBitmap(font, catalog);
+            sprites = new SpriteCatalog() {
+                @Override
+                public FontMetrics fontMetrics() {
+                    return widths;
+                }
+
+                @Override
+                public boolean contains(String name) {
+                    return symbols.containsKey(name);
+                }
+
+                @Override
+                public Component apply(String name) {
+                    return Objects.requireNonNull(symbols.get(name), "Missing sprite: " + name);
+                }
+            };
+        }
+
+        /**
+         * Overrides static sprite lookup, text metrics and optional dynamic rendering.
+         *
+         * @param sprites revision-scoped catalog including any required bitmap glyphs
+         * @return this builder
+         * @since 1.0.0
+         */
+        public Builder sprites(SpriteCatalog sprites) {
+            this.sprites = Objects.requireNonNull(sprites);
+            return this;
+        }
+
+        /**
+         * Selects a theme instead of the default RPG theme.
+         *
+         * @param theme nonblank theme ID
+         * @return this builder
+         * @since 1.0.0
+         */
+        public Builder theme(String theme) {
+            this.theme = Objects.requireNonNull(theme);
+            return this;
+        }
+
+        /**
+         * Builds the mapping. Item resolution runs on the player owner thread.
+         *
+         * @param icons measured resolver for owned stacks, queried at height eight for inline icons
+         * @return a revision-scoped mapping
+         * @throws IllegalArgumentException if the theme is blank
+         * @since 1.0.0
+         */
+        public PaperCanvas build(SizedIcons icons) {
+            var spaces = new ConcurrentHashMap<Integer, Component>();
+            var catalog = sprites;
+            return new PaperCanvas(
+                revision,
+                applied,
+                catalog,
+                pixels -> spaces.computeIfAbsent(pixels, n -> Component.text(BitmapFont.space(n)).font(font)),
+                item -> icons.apply(item, 8),
+                component -> {
+                    var glyph = metrics.get(component);
+                    return glyph == null ? (int) Math.ceil(catalog.fontMetrics().advance(component)) : glyph.advance();
+                },
+                icons,
+                theme
+            );
+        }
     }
 }

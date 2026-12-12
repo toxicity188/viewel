@@ -25,4 +25,66 @@ public record StateKey<T>(
         if (name.isBlank()) throw new IllegalArgumentException("Blank state key");
         Objects.requireNonNull(type);
     }
+
+    /**
+     * Creates a typed key.
+     *
+     * @param name entry name
+     * @param type runtime value type
+     * @param <T> value type
+     * @return the validated key
+     * @throws IllegalArgumentException if the name is blank
+     * @since 1.0.0
+     */
+    public static <T> StateKey<T> of(String name, Class<T> type) {
+        return new StateKey<>(name, type);
+    }
+
+    /**
+     * Creates a {@link Integer} key.
+     *
+     * @param name entry name
+     * @return the validated key
+     * @throws IllegalArgumentException if the name is blank
+     * @since 1.0.0
+     */
+    public static StateKey<Integer> integer(String name) {
+        return of(name, Integer.class);
+    }
+
+    /**
+     * Creates a {@link Double} key.
+     *
+     * @param name entry name
+     * @return the validated key
+     * @throws IllegalArgumentException if the name is blank
+     * @since 1.0.0
+     */
+    public static StateKey<Double> decimal(String name) {
+        return of(name, Double.class);
+    }
+
+    /**
+     * Creates a {@link String} key.
+     *
+     * @param name entry name
+     * @return the validated key
+     * @throws IllegalArgumentException if the name is blank
+     * @since 1.0.0
+     */
+    public static StateKey<String> string(String name) {
+        return of(name, String.class);
+    }
+
+    /**
+     * Creates a {@link Boolean} key.
+     *
+     * @param name entry name
+     * @return the validated key
+     * @throws IllegalArgumentException if the name is blank
+     * @since 1.0.0
+     */
+    public static StateKey<Boolean> flag(String name) {
+        return of(name, Boolean.class);
+    }
 }
