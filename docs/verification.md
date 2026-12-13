@@ -1,5 +1,11 @@
 # Verification levels
 
+## README examples on 20876e2
+
+The examples were checked against local Viewel 1.0.0 publications with JDK 25. Gradle compiled the [starter plugin](getting-started.md) and both [README snippets](../README.md#quick-start). Maven 3.9.6 compiled the starter using the [Maven dependencies](installation.md#maven). These checks used local artifacts and did not verify remote publication.
+
+With Bukkit and the session mocked, the example test compiled the YAML, rendered the player's name, invoked the callback twice, and checked that the level appeared and disappeared. It also checked both refresh calls, the named reference, and the inline template's title and Close button. The seven reference plugin tests passed separately. The [client run](client-testing.md#readme-showcase) covered the demo, not the starter plugin.
+
 ## 1.0.0 documentation verification
 
 The release documentation was checked against master at `3631f68` with Temurin 25.0.4.1 and Gradle 9.9.4. The existing client results below describe earlier recorded runs.

@@ -1,47 +1,47 @@
 # Viewel
 
-Viewel is a declarative, reactive GUI framework for Minecraft plugins. Define player interfaces in Java or YAML, then use session state, actions, and navigation to drive them.
+Viewel is a configuration-driven Minecraft UI framework for Paper and Folia. Build stateful, reactive interfaces with declarative YAML views and keep game logic in your plugin.
 
-![The RPG journal open in Minecraft, showing the player portrait, vitals, and navigation buttons](docs/screenshots/profile-en.jpg)
+![Player Profile in Minecraft with a portrait, health and XP bars, and journal navigation](docs/screenshots/showcase/profile.png)
 
-The RPG journal running in Minecraft 26.4. Try it with the [reference plugin](test-plugin/README.md).
+[Quick Start](#quick-start) · [User guide](docs/README.md) · [Run the demo](test-plugin/README.md)
 
-- Define localized text with Lexel, items with Itemel, and YAML bundles with gaml. Register your own providers for plugin data.
-- Share typed state across views. Keep frame-local values, validate form submissions, and display asynchronous results and sampled animations.
-- Choose a native Dialog, a pack-backed Canvas, a read-only chest container, or an Anvil text editor. Register your own presentation through the renderer SPI.
-- Generate a standalone resource pack or export assets into your existing pack pipeline.
+## Overview
 
-**Dialog safety.** Native and Canvas require full Dialog sends. The default `owned-only` policy prevents unsolicited Dialog sends. Opting into [`allow-reopen`](docs/sessions.md#automatic-presentation) can reopen a dismissed Dialog or cover another UI. Use [session close callbacks](docs/sessions.md#session-close-callbacks) for work pending at termination.
+In the RPG journal above, a player can upgrade an item and see the new attack value in Stats. Both screens read the same session state. Each screen also has its own frame, so going back can restore a page selection without undoing the upgrade.
 
-## Install
+Viewel compiles YAML or Java declarations into reusable templates. When a player opens a view, providers read game data and actions call your plugin. You can change the layout, translations, or button order without rewriting the upgrade rules.
 
-Use JDK 25 for the Paper integration. Set `GITHUB_USERNAME` and `GITHUB_TOKEN` in the build environment. The token needs read access to the Viewel, Itemel, Lexel and gaml packages on GitHub.
+## Features
 
-### Gradle Kotlin DSL
+- **State and navigation.** Use `StateKey<T>` for typed session or frame state. `ComputedState` derives values from declared dependencies. Push a child view, replace the current frame, or go back.
+- **Data binding.** gaml binds YAML to declarations and typed provider options. Lexel resolves localized text against the render `Context`. Itemel builds item templates for the same player and context.
+- **One lifecycle.** Native Dialogs, pack-backed Canvas views, read-only Containers, and Anvil editors share navigation, actions, and cleanup. Inject existing engines, providers, and callbacks, or register a renderer through the SPI.
+- **Visuals and motion.** Sample animation tracks and tweens on server ticks. The Java resource pack compiler builds fonts and sprites, supplies font metrics for layout, and lets Canvas draw dynamic rasters with the same applied pack.
+
+## Showcase
+
+These Minecraft 26.4 captures use the [reference plugin](test-plugin/README.md). Run `/vt fixture` for the sample profile above or `/vt` for your own stats. Accept the journal pack to see Canvas.
+
+| Equipment Enhancement | Container |
+| --- | --- |
+| ![The forge halfway through a Dragon Sword upgrade](docs/screenshots/showcase/enhancement.png) | ![Read-only journal chest with equipment, name tag and close actions](docs/screenshots/showcase/container.png) |
+| Select **Enhance** to spend two demo materials and watch the result. | Run `/vt container` to inspect live values in a chest. |
+| **Anvil** | **Dynamic Raster** |
+| ![Profile Editor using the vanilla Anvil text field](docs/screenshots/showcase/anvil.png) | ![Four raster maps showing the marker after a move](docs/screenshots/showcase/raster.png) |
+| Select the name tag to edit your display name. | Run `/vt raster` and select **Move player** to move the markers. |
+
+In the [64 × 64 raster benchmark](docs/raster-verification/README.md), grouping runs of the same color reduced the journal gem's Adventure JSON from 33,179 to 22,201 bytes (33%). The random RGB sample saved only 15 bytes. These figures measure serialized JSON. Network traffic was not measured.
+
+## Quick Start
+
+### Install
+
+Use JDK 25 for Paper. Configure [GitHub Packages for Gradle or Maven](docs/installation.md) with `GITHUB_USERNAME` and `GITHUB_TOKEN` for Viewel, Itemel, Lexel, and gaml. The dependencies below bring in Lexel 1.1.0 and gaml 1.0.0.
+
+The version shown matches this checkout. If it is not yet published, [build Viewel locally](docs/installation.md#use-a-local-build).
 
 ```kotlin
-repositories {
-    for (project in listOf("viewel", "itemel", "lexel", "gaml")) {
-        val repository = maven("https://maven.pkg.github.com/toxicity188/$project") {
-            credentials {
-                username = providers.environmentVariable("GITHUB_USERNAME").orNull
-                password = providers.environmentVariable("GITHUB_TOKEN").orNull
-            }
-        }
-        exclusiveContent {
-            forRepositories(repository)
-            filter { includeGroup("io.github.toxicity188.$project") }
-        }
-    }
-    mavenCentral()
-    maven("https://repo.papermc.io/repository/maven-public/")
-    maven("https://repo.redlance.org/public") {
-        content { includeGroup("org.redlance.mochafloats") }
-    }
-}
-
-java.toolchain.languageVersion.set(JavaLanguageVersion.of(25))
-
 dependencies {
     compileOnly("io.papermc.paper:paper-api:26.4.build.56-alpha")
     implementation("io.github.toxicity188.viewel:viewel-paper:1.0.0")
@@ -49,82 +49,11 @@ dependencies {
 }
 ```
 
-### Maven
+Bundle the implementation dependencies with your plugin or load them at runtime. The server supplies Paper. Viewel runs inside your plugin.
 
-In `~/.m2/settings.xml`, add a `<server>` entry for each GitHub repository ID below (`viewel`, `itemel`, `lexel`, `gaml`). Use `${env.GITHUB_USERNAME}` for `<username>` and `${env.GITHUB_TOKEN}` for `<password>`.
+### Define a profile
 
-```xml
-<properties>
-    <maven.compiler.release>25</maven.compiler.release>
-    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-</properties>
-<repositories>
-    <repository>
-        <id>viewel</id>
-        <url>https://maven.pkg.github.com/toxicity188/viewel</url>
-    </repository>
-    <repository>
-        <id>itemel</id>
-        <url>https://maven.pkg.github.com/toxicity188/itemel</url>
-    </repository>
-    <repository>
-        <id>lexel</id>
-        <url>https://maven.pkg.github.com/toxicity188/lexel</url>
-    </repository>
-    <repository>
-        <id>gaml</id>
-        <url>https://maven.pkg.github.com/toxicity188/gaml</url>
-    </repository>
-    <repository>
-        <id>papermc</id>
-        <url>https://repo.papermc.io/repository/maven-public/</url>
-    </repository>
-    <repository>
-        <id>redlance</id>
-        <url>https://repo.redlance.org/public</url>
-    </repository>
-</repositories>
-<dependencies>
-    <dependency>
-        <groupId>io.papermc.paper</groupId>
-        <artifactId>paper-api</artifactId>
-        <version>26.4.build.56-alpha</version>
-        <scope>provided</scope>
-    </dependency>
-    <dependency>
-        <groupId>io.github.toxicity188.viewel</groupId>
-        <artifactId>viewel-paper</artifactId>
-        <version>1.0.0</version>
-    </dependency>
-    <dependency>
-        <groupId>io.github.toxicity188.itemel</groupId>
-        <artifactId>itemel-paper</artifactId>
-        <version>1.1.0</version>
-    </dependency>
-</dependencies>
-```
-
-Include the implementation dependencies in your plugin distribution or load them through your plugin's library loader. A dependency declaration alone does not bundle them. Keep the Paper API server-provided. For standalone asset generation, use `io.github.toxicity188.viewel:viewel-resource-pack:1.0.0`.
-
-## Open your first view
-
-In your plugin's `onEnable()`, create one engine and store it in a field. Use the same Lexel instance for the engine and PaperItemel.
-
-```java
-var lexel = Lexel.<Player>builder().localeProvider(Player::locale).create();
-var itemel = PaperItemel.builder(lexel).create();
-var profile = new ViewBuilder<Player, ItemStack>(lexel.parse("Profile"))
-    .text((player, context) -> Component.text(player.getName()))
-    .button(lexel.parse("Close"), ActionIntent.CANCEL, action -> action.session().close())
-    .build();
-engine = PaperViewel.builder(this, lexel, itemel)
-    .view("profile", profile)
-    .create();
-```
-
-Call `engine.open(player, "profile")` from a command on the Paper main thread or from the player's entity scheduler on Folia. Call `engine.close()` in `onDisable()` on either server. A Folia plugin must also declare `folia-supported: true` in its plugin descriptor.
-
-For a YAML-defined profile, put `profile.yml` in your plugin resources:
+Save this as `src/main/resources/profile.yml`. The default Native Dialog needs no resource pack. **Toggle details** reveals the player's XP level for this session.
 
 ```yaml
 config-version: 1
@@ -132,36 +61,71 @@ views:
   profile:
     title: '<gold>Profile'
     body:
-      - {type: text, text: {type: literal, value: 'Equipment'}}
+      - type: text
+        text: {type: 'journal:player', prefix: 'Player: '}
+      - type: text
+        text: 'XP level: [context:level]'
+        visible-when: {context: details, equals: true}
     buttons:
+      - label: Toggle details
+        action: {type: callback, id: 'journal:toggle'}
       - {preset: close}
 ```
 
-Use the builder's declaration binder to load the initial bundle before Paper registers listeners.
+### Bind data and actions
+
+In `onEnable()`, pass your declaration binder, Lexel, and Itemel to the builder. Use the same Lexel instance for Itemel. Here `reader` reads the bundled YAML and `engine` is a `PaperViewel` field. The [complete plugin](docs/getting-started.md) includes initialization, imports, and the command.
 
 ```java
-var builder = PaperViewel.builder(this, lexel, itemel);
-var bundle = builder.gaml().fromYaml(reader, ViewBundle.class);
-engine = builder.create(Objects.requireNonNull(bundle));
+record Caption(String prefix) {}
+var details = new StateKey<>("details", Boolean.class);
+var builder = PaperViewel.builder(this, gaml, lexel, itemel);
+builder.renderContext((player, state) -> state.with("level", player.getLevel()))
+    .textProvider("journal:player", Caption.class, caption ->
+        (player, context) -> Component.text(caption.prefix() + player.getName()))
+    .callback("journal:toggle", action -> {
+        var state = action.session().state();
+        state.set(details, !state.get(details).orElse(false));
+        action.session().refresh();
+    });
+engine = builder.create(Objects.requireNonNull(gaml.fromYaml(reader, ViewBundle.class)));
 ```
 
-If your application already owns a configured binder, use `PaperViewel.builder(this, gaml, lexel, itemel)`. See [Getting started](docs/getting-started.md) for the plugin lifecycle and [provider and template injection](docs/schema.md#inject-providers-and-templates) for application configuration and reloads.
+Viewel binds `Caption` when it compiles the bundle. The provider reads the player's name at render time. Each click changes typed session state and explicitly refreshes the Dialog so the visibility rule runs again.
 
-## Guides
+Call `engine.open(player, "profile")` on the Paper main thread or the player's entity scheduler on Folia. Call `engine.close()` in `onDisable()`.
 
-- [User guide](docs/README.md) for views, providers, state, forms, animation, renderers, and resource packs.
-- [Compatibility and limits](docs/compatibility.md) for observed server and client coverage, pack targets, and presentation constraints.
-- [Reference plugin](test-plugin/README.md) for the RPG journal, equipment enhancement, read-only chest, Anvil editor, and raster map.
-- [Development verification](docs/verification.md) for source builds and independent artifact consumers.
+### Inject templates into services
 
-## Publishing
+For a named view, inject a reference that follows bundle reloads. For a self-contained view in your own configuration, bind a fixed template with the [engine's template binder](docs/schema.md#inject-providers-and-templates).
 
-The [release workflow](.github/workflows/release.yml) publishes `viewel-api`, `viewel-resource-pack`, and `viewel-paper` to [GitHub Packages](https://github.com/toxicity188/viewel/packages). Maven Central publishing and signing are temporarily disabled. The test plugin stays local.
+```java
+var latest = engine.reference("profile"); // Resolves the current template on each get().
+record Menu(ViewTemplate<Player, ItemStack> welcome) {}
+var menu = Objects.requireNonNull(engine.templateGaml().fromYaml("""
+    welcome:
+      title: {type: 'journal:player', prefix: 'Welcome, '}
+      buttons: [{preset: close}]
+    """, Menu.class));
+```
 
-1. Both workflows use the GitHub actor as `GITHUB_USERNAME` and the workflow's `GITHUB_TOKEN`. Ensure the workflows can read the Itemel, Lexel and gaml packages. Only the release workflow requests package write access.
-2. Set `project_version` in `gradle.properties`. Run `./gradlew clean build javadoc`, then `./gradlew publishAllPublicationsToVerificationRepository`. Inspect the artifacts in `build/verification-repo`.
-3. Publish a stable GitHub Release with a tag that matches the version exactly, such as `1.0.0`. Prereleases are skipped. Manual runs also require a matching tag.
+Open the inline view with `engine.open(player, menu.welcome())`.
+
+## Documentation
+
+- [User guide](docs/README.md) · [YAML and providers](docs/schema.md) · [Sessions, actions, and forms](docs/sessions.md)
+- [Renderer SPI](docs/renderers.md) · [Canvas](docs/canvas.md) · [Animation](docs/animation.md) · [Resource packs](docs/resource-pack.md)
+- [Demo YAML](test-plugin/src/main/resources/profile.yml) · [Java registrations](test-plugin/src/main/java/io/github/toxicity188/viewel/demo/ViewelTest.java)
+- [Build verification](docs/verification.md) · [Client tests](docs/client-testing.md) · [Publishing](docs/installation.md#publishing)
+
+## Compatibility
+
+**Dialog refresh replaces the whole screen.** Paper cannot tell whether a Native or Canvas Dialog is still visible. The default `owned-only` policy lets state advance without unsolicited Dialog sends. [`allow-reopen`](docs/sessions.md#automatic-presentation) can reopen a dismissed Dialog, cover another UI, or reset focus and scroll. Background refresh skips active forms and editors. Server ticks do not guarantee smooth client animation.
+
+**Pack effects can be global.** The [optional focus shader](docs/resource-pack.md#optional-focus-border-shader) can hide focus indicators on unrelated screens and conflict with other packs. The demo also hides the idle Dialog warning, which makes the disconnect control harder to find.
+
+**Tested versions.** Paper 26.4 is the primary target. Paper 26.3 and Folia 26.3 have narrower client coverage. Folia 26.4, Spigot, and 1.21.x lack equivalent runtime verification. See the [compatibility matrix](docs/compatibility.md) for tested builds and separate pack targets.
 
 ## License
 
-[MIT](LICENSE.md). Run `./gradlew applyLicenses` to add the [source header](LICENSE_HEADER) to new Java files. The `check` task verifies headers.
+[MIT](LICENSE.md) · [Third-party notices](THIRD-PARTY.md)

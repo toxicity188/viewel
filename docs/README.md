@@ -1,6 +1,8 @@
 # Viewel user guide
 
-1. [Getting started](getting-started.md) creates a plugin, opens a Java view, and loads a YAML bundle.
+[Installation](installation.md) covers GitHub Packages, Gradle, Maven, and packaging a plugin.
+
+1. [Getting started](getting-started.md) opens the README profile from a command and shows a Java-only alternative.
 2. [View bundles and providers](schema.md) covers gaml binding, Lexel, Itemel, custom providers, and reusable declarations.
 3. [Sessions, actions, and forms](sessions.md) covers navigation, state, computed values, input, and asynchronous data.
 4. [Animation and playback](animation.md) covers tracks, tweens, easing, and presentation timing.

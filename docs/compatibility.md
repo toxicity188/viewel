@@ -6,6 +6,7 @@ The Paper artifact is built with JDK 25 against Paper API `26.4.build.56-alpha`.
 
 | Server runtime | Observed client coverage |
 | --- | --- |
+| Paper 26.4 build 64 | [Journal showcase](client-testing.md#readme-showcase), automatic forge progress, Container and Anvil interactions, and [raster comparisons](raster-verification/README.md). |
 | Paper 26.4 build 58 | Native and Canvas journal flows, native forms, chest updates, Anvil editing, pack failure and reload, raster updates, font advances, and the optional focus shader. |
 | Paper 26.3 build 273 stable | Native navigation, Escape, inventory preservation, input editing, and explicit-action animation in the 26.3 fixture. |
 | Folia 26.3 build 30 | Independent sessions across regions, Native and Canvas navigation, chest actions, and Anvil input in the 26.3 fixture. |

@@ -2,6 +2,15 @@
 
 The primary fixture runs Paper 26.4 build 58, Minecraft 26.4, Fabric Loader 0.20.1, Fabric API 0.169.3+26.4 and the released MCTest Fabric 26.4.0.1 with stdio bridge 0.4.0. Use JDK 25 and Node 22 or newer. A separate native fixture uses Paper 26.3 build 273, matching client, Fabric API 0.169.0+26.3 and MCTest Fabric 26.3.0.4.
 
+## README showcase
+
+The [Profile and gallery](../README.md#showcase) use original Minecraft 26.4 screenshots from the loopback fixture at `20876e2` on Paper 26.4 build 64, Fabric MCTest 26.4.0.1, English, GUI scale 2. The journal pack reported `SUCCESSFULLY_LOADED` with SHA-1 `6a35c58c49d0bfcf4769203dd51ba68d0ed248b1`. The demo hides the idle Dialog warning and enables the focus shader.
+
+- At 1000 × 710, `/vieweltest fixture` showed the sample profile. Selecting **Enhance** and confirming once showed 50% forge progress, then success at +4 without another click.
+- At 704 × 500, `/vieweltest container` opened the four-row journal. Selecting the name tag in slot 31 opened the Anvil editor. In `/vieweltest raster`, **Move player** changed Marker 0 to Marker 3.
+
+The captures below retain the layouts and settings of their original test runs.
+
 ## Canvas on 26.4
 
 Install the bridge as described below. Use `test-plugin/run/canvas.properties` containing `server-ip=127.0.0.1`, `server-port=25574`, `online-mode=false`, `enable-query=false` and `enable-rcon=false` for the disposable offline identity. Use the existing instance EULA only after accepting it yourself. Run the following commands in separate terminals:
