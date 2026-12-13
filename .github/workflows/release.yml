@@ -18,6 +18,9 @@ jobs:
     if: github.ref_type == 'tag' && !github.event.release.prerelease
     runs-on: ubuntu-latest
     environment: release
+    env:
+      GITHUB_USERNAME: ${{ github.actor }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -35,16 +38,12 @@ jobs:
           java-version: '25'
       - uses: gradle/actions/setup-gradle@v4
       - run: bash gradlew clean test check build javadoc
-      - name: Publish to Maven Central
-        run: bash gradlew -Prelease=true publishAndReleaseToMavenCentral --stacktrace
-        env:
-          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
-          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
-          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_KEY }}
-          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_PASSWORD }}
+      # - name: Publish to Maven Central
+      #   run: bash gradlew -Prelease=true publishAndReleaseToMavenCentral --stacktrace
+      #   env:
+      #     ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+      #     ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+      #     ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_KEY }}
+      #     ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_PASSWORD }}
       - name: Publish to GitHub Packages
-        run: bash gradlew -Prelease=true publishAllPublicationsToGitHubPackagesRepository --stacktrace
-        env:
-          PACKAGES_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_KEY }}
-          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_PASSWORD }}
+        run: bash gradlew --no-configuration-cache -Prelease=true publishAllPublicationsToGitHubPackagesRepository --stacktrace

@@ -9,9 +9,9 @@ package io.github.toxicity188.viewel.demo;
 
 import io.github.toxicity188.gaml.GamlBuilder;
 import io.github.toxicity188.gaml.tree.YamlElement;
-import io.github.toxicity188.itemel.ItemDefinition;
 import io.github.toxicity188.itemel.ItemTemplate;
-import io.github.toxicity188.itemel.ItemelGaml;
+import io.github.toxicity188.itemel.definition.ItemDefinition;
+import io.github.toxicity188.itemel.gaml.ItemelGaml;
 import io.github.toxicity188.lexel.ComponentTemplate;
 import io.github.toxicity188.lexel.Lexel;
 import io.github.toxicity188.lexel.context.Context;

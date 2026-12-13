@@ -7,8 +7,8 @@
 
 import io.github.toxicity188.gaml.reflect.TypeToken;
 import io.github.toxicity188.gaml.tree.YamlMapping;
-import io.github.toxicity188.itemel.ItemDefinition;
 import io.github.toxicity188.itemel.ItemTemplate;
+import io.github.toxicity188.itemel.definition.ItemDefinition;
 import io.github.toxicity188.itemel.paper.PaperItemel;
 import io.github.toxicity188.lexel.ComponentTemplate;
 import io.github.toxicity188.lexel.Lexel;
@@ -152,7 +152,8 @@ final class InjectionConsumerTest {
                     """, Menu.class);
                 assertNotNull(menu);
                 assertNotNull(menu.icon());
-                assertEquals(Component.text("Example"), menu.caption().build(player, Context.empty()));
+                assertEquals(1, itemBindings.get());
+                assertEquals(Component.text("host-Example"), menu.caption().build(player, Context.empty()));
                 @SuppressWarnings("unchecked")
                 ViewSession<Player> session = mock(ViewSession.class);
                 var context = new ActionContext<>(player, session, Context.empty(), InputValues.EMPTY, new YamlMapping());
@@ -171,7 +172,7 @@ final class InjectionConsumerTest {
                         title: Items
                         body: [{type: item, item: {source: {type: custom, id: badge}}}]
                     """, ViewBundle.class));
-                assertEquals(1, itemBindings.get());
+                assertEquals(2, itemBindings.get());
                 checkTitle(original, player, "Profile");
                 checkTitle(latest.get(), player, "host-New");
                 checkTitle(menu.pages().getFirst(), player, "Inline");

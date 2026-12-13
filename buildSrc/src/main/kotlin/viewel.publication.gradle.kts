@@ -39,16 +39,16 @@ mavenPublishing {
 }
 
 if (providers.gradleProperty("release").map(String::toBooleanStrict).getOrElse(false)) {
-    mavenPublishing {
-        publishToMavenCentral()
-        signAllPublications()
-    }
+    // mavenPublishing {
+    //     publishToMavenCentral()
+    //     signAllPublications()
+    // }
     publishing.repositories.maven {
         name = "GitHubPackages"
         url = uri("https://maven.pkg.github.com/toxicity188/viewel")
         credentials {
-            username = providers.environmentVariable("GITHUB_ACTOR").orNull
-            password = providers.environmentVariable("PACKAGES_API_TOKEN").orNull
+            username = providers.environmentVariable("GITHUB_USERNAME").orNull
+            password = providers.environmentVariable("GITHUB_TOKEN").orNull
         }
     }
 }

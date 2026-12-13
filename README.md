@@ -15,10 +15,24 @@ The RPG journal running in Minecraft 26.4. Try it with the [reference plugin](te
 
 ## Install
 
-Use JDK 25 for the Paper integration. Gradle Kotlin DSL:
+Use JDK 25 for the Paper integration. Set `GITHUB_USERNAME` and `GITHUB_TOKEN` in the build environment. The token needs read access to the Viewel, Itemel, Lexel and gaml packages on GitHub.
+
+### Gradle Kotlin DSL
 
 ```kotlin
 repositories {
+    for (project in listOf("viewel", "itemel", "lexel", "gaml")) {
+        val repository = maven("https://maven.pkg.github.com/toxicity188/$project") {
+            credentials {
+                username = providers.environmentVariable("GITHUB_USERNAME").orNull
+                password = providers.environmentVariable("GITHUB_TOKEN").orNull
+            }
+        }
+        exclusiveContent {
+            forRepositories(repository)
+            filter { includeGroup("io.github.toxicity188.$project") }
+        }
+    }
     mavenCentral()
     maven("https://repo.papermc.io/repository/maven-public/")
     maven("https://repo.redlance.org/public") {
@@ -31,11 +45,13 @@ java.toolchain.languageVersion.set(JavaLanguageVersion.of(25))
 dependencies {
     compileOnly("io.papermc.paper:paper-api:26.4.build.56-alpha")
     implementation("io.github.toxicity188.viewel:viewel-paper:1.0.0")
-    implementation("io.github.toxicity188.itemel:itemel-paper:1.0.0")
+    implementation("io.github.toxicity188.itemel:itemel-paper:1.1.0")
 }
 ```
 
-Maven:
+### Maven
+
+In `~/.m2/settings.xml`, add a `<server>` entry for each GitHub repository ID below (`viewel`, `itemel`, `lexel`, `gaml`). Use `${env.GITHUB_USERNAME}` for `<username>` and `${env.GITHUB_TOKEN}` for `<password>`.
 
 ```xml
 <properties>
@@ -43,6 +59,22 @@ Maven:
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 </properties>
 <repositories>
+    <repository>
+        <id>viewel</id>
+        <url>https://maven.pkg.github.com/toxicity188/viewel</url>
+    </repository>
+    <repository>
+        <id>itemel</id>
+        <url>https://maven.pkg.github.com/toxicity188/itemel</url>
+    </repository>
+    <repository>
+        <id>lexel</id>
+        <url>https://maven.pkg.github.com/toxicity188/lexel</url>
+    </repository>
+    <repository>
+        <id>gaml</id>
+        <url>https://maven.pkg.github.com/toxicity188/gaml</url>
+    </repository>
     <repository>
         <id>papermc</id>
         <url>https://repo.papermc.io/repository/maven-public/</url>
@@ -67,7 +99,7 @@ Maven:
     <dependency>
         <groupId>io.github.toxicity188.itemel</groupId>
         <artifactId>itemel-paper</artifactId>
-        <version>1.0.0</version>
+        <version>1.1.0</version>
     </dependency>
 </dependencies>
 ```
@@ -124,9 +156,9 @@ If your application already owns a configured binder, use `PaperViewel.builder(t
 
 ## Publishing
 
-The [release workflow](.github/workflows/release.yml) publishes signed `viewel-api`, `viewel-resource-pack`, and `viewel-paper` artifacts to Maven Central and [GitHub Packages](https://github.com/toxicity188/viewel/packages). The test plugin stays local.
+The [release workflow](.github/workflows/release.yml) publishes `viewel-api`, `viewel-resource-pack`, and `viewel-paper` to [GitHub Packages](https://github.com/toxicity188/viewel/packages). Maven Central publishing and signing are temporarily disabled. The test plugin stays local.
 
-1. Configure `MAVEN_CENTRAL_USERNAME` and `MAVEN_CENTRAL_PASSWORD` with a Central Portal user token authorized for `io.github.toxicity188.viewel`. Set `SIGNING_KEY` to the ASCII-armored private PGP key and `SIGNING_PASSWORD` to its passphrase. Store these four secrets in the GitHub Actions `release` environment. GitHub Packages uses the workflow's `GITHUB_TOKEN`.
+1. Both workflows use the GitHub actor as `GITHUB_USERNAME` and the workflow's `GITHUB_TOKEN`. Ensure the workflows can read the Itemel, Lexel and gaml packages. Only the release workflow requests package write access.
 2. Set `project_version` in `gradle.properties`. Run `./gradlew clean build javadoc`, then `./gradlew publishAllPublicationsToVerificationRepository`. Inspect the artifacts in `build/verification-repo`.
 3. Publish a stable GitHub Release with a tag that matches the version exactly, such as `1.0.0`. Prereleases are skipped. Manual runs also require a matching tag.
 

@@ -20,7 +20,7 @@ import io.github.toxicity188.gaml.tree.YamlElement;
 import io.github.toxicity188.gaml.tree.YamlMapping;
 import io.github.toxicity188.gaml.tree.YamlNull;
 import io.github.toxicity188.gaml.tree.YamlScalar;
-import io.github.toxicity188.itemel.ItemelGaml;
+import io.github.toxicity188.itemel.gaml.ItemelGaml;
 import io.github.toxicity188.lexel.gaml.LexelGaml;
 import io.github.toxicity188.viewel.Viewel;
 import io.github.toxicity188.viewel.internal.CanvasCompiler;
