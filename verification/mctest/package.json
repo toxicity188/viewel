@@ -1,4 +1,4 @@
 {
   "private": true,
-  "dependencies": { "mctest-mcp": "0.4.0" }
+  "dependencies": { "mctest-mcp": "0.4.1" }
 }
